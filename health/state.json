@@ -1,9 +1,9 @@
 {
- "checked": "2026-11-30T23:23:49.350Z",
+ "checked": "2026-12-02T07:58:20.058Z",
  "counts": {
-  "ok": 253,
-  "blocked": 25,
-  "error": 13,
+  "ok": 256,
+  "blocked": 24,
+  "error": 11,
   "broken": 1
  },
  "links": {
@@ -211,7 +211,7 @@
   "https://www.history.navy.mil/content/history/museums/seabee/visit-us.html": {
    "kind": "error",
    "code": "UNABLE_TO_VERIFY_LEAF_SIGNATURE",
-   "streak": 23,
+   "streak": 24,
    "reported": true
   },
   "https://www.independent.com/2026/09/23/overnight-camping-to-resume-on-portions-of-santa-rosa-island-on-october-14/": {
@@ -320,7 +320,7 @@
   "https://lamitopsail.org/about/": {
    "kind": "error",
    "code": 502,
-   "streak": 10,
+   "streak": 11,
    "reported": true
   },
   "https://fieldtrips.oceaninstitute.org/before-the-mast-overnight/": {
@@ -346,7 +346,7 @@
   "https://islandpackers.com/whale-watching-tours": {
    "kind": "broken",
    "code": 404,
-   "streak": 23,
+   "streak": 24,
    "reported": true
   },
   "https://visitmdr.com/?p=5029": {
@@ -357,9 +357,10 @@
    "reported": false
   },
   "https://mrca.ca.gov/press/mrca-opens-la-river-recreation-zone-for-its-11th-season": {
-   "kind": "error",
-   "code": "AbortError",
-   "streak": 1,
+   "kind": "ok",
+   "code": 200,
+   "moved": "",
+   "streak": 0,
    "reported": false
   },
   "https://www.recreation.gov/camping/poi/120990": {
@@ -400,7 +401,7 @@
   "https://pstramway.com/camping/": {
    "kind": "error",
    "code": 520,
-   "streak": 10,
+   "streak": 11,
    "reported": true
   },
   "https://hikingguy.com/hikes/bridge-to-nowhere/": {
@@ -593,7 +594,7 @@
   "https://mtwilson.edu/": {
    "kind": "error",
    "code": "UND_ERR_SOCKET",
-   "streak": 10,
+   "streak": 11,
    "reported": true
   },
   "https://www.laas.org/activities-1": {
@@ -641,7 +642,7 @@
   "https://adamsforge.org/": {
    "kind": "error",
    "code": "UND_ERR_SOCKET",
-   "streak": 10,
+   "streak": 11,
    "reported": true
   },
   "https://www.ocblacksmith.com/Intro-to-Blacksmithing.html": {
@@ -896,7 +897,7 @@
   "https://www.bigmorongo.org/": {
    "kind": "error",
    "code": "UND_ERR_SOCKET",
-   "streak": 10,
+   "streak": 11,
    "reported": true
   },
   "https://www.getty.edu/visit/center/": {
@@ -1102,9 +1103,10 @@
    "reported": false
   },
   "https://mrca.ca.gov/coastal-access": {
-   "kind": "error",
-   "code": "ECONNRESET",
-   "streak": 1,
+   "kind": "ok",
+   "code": 200,
+   "moved": "",
+   "streak": 0,
    "reported": false
   },
   "https://www.hikespeak.com/trails/grotto-hike-malibu/": {
@@ -1171,7 +1173,7 @@
   "https://lyonairmuseum.org/group-tours/": {
    "kind": "error",
    "code": "UND_ERR_SOCKET",
-   "streak": 10,
+   "streak": 11,
    "reported": true
   },
   "https://palmspringsairmuseum.org/school-and-youth-tours/": {
@@ -1224,8 +1226,9 @@
    "reported": false
   },
   "https://greatruns.com/ventura-river-ojai-valley-trail/": {
-   "kind": "blocked",
-   "code": 403,
+   "kind": "ok",
+   "code": 200,
+   "moved": "",
    "streak": 0,
    "reported": false
   },
@@ -1420,7 +1423,7 @@
   "https://pstramway.com/wp-content/uploads/2026/03/Media-Kit-Campground-Regulations.pdf": {
    "kind": "error",
    "code": 520,
-   "streak": 10,
+   "streak": 11,
    "reported": true
   },
   "https://hikingguy.com/hiking-trails/best-la-hikes/san-gorgonio-hike": {
@@ -1527,7 +1530,7 @@
   "https://www.gdscc.nasa.gov/index.php/tours": {
    "kind": "error",
    "code": "ERR_TLS_CERT_ALTNAME_INVALID",
-   "streak": 23,
+   "streak": 24,
    "reported": true
   },
   "https://dornsife.usc.edu/hyperbaric/chamber-tours/": {
@@ -1655,7 +1658,7 @@
   "https://flightpathmuseum.com/": {
    "kind": "error",
    "code": "ERR_SSL_TLSV1_ALERT_INTERNAL_ERROR",
-   "streak": 23,
+   "streak": 24,
    "reported": true
   },
   "https://www.museumofflying.com/": {
@@ -1918,7 +1921,7 @@
   "https://scoutcampsnw.org/camps/camp-meriwether/": {
    "kind": "error",
    "code": 526,
-   "streak": 23,
+   "streak": 24,
    "reported": true
   },
   "https://en.wikipedia.org/wiki/Goshen_Scout_Reservation": {
@@ -2015,25 +2018,53 @@
  },
  "alerts": [
   {
+   "id": "57A4F4CF-02A1-49E6-83E1-FE5FB911CFC7",
+   "park": "deva",
+   "category": "Danger",
+   "title": "Roads closed within Death Valley National Park",
+   "url": "https://www.nps.gov/deva/planyourvisit/conditions.htm"
+  },
+  {
+   "id": "AE68A6AB-31A2-4945-AE1D-88B9C15916FF",
+   "park": "seki",
+   "category": "Caution",
+   "title": "Tire Chain Restrictions in Effect Due to Snow and/or Ice On Roadways",
+   "url": "https://www.nps.gov/seki/planyourvisit/road-conditions.htm"
+  },
+  {
+   "id": "84E452A4-5FB5-4C79-920B-A378297DDAF3",
+   "park": "chis",
+   "category": "Park Closure",
+   "title": "Visitor center closed on December 1",
+   "url": "https://www.weather.gov/lox#"
+  },
+  {
    "id": "FFA5927E-AD2A-441D-AE2F-2ECF76B18D85",
    "park": "jotr",
    "category": "Park Closure",
-   "title": "Cholla Cactus Garden Full Closure",
-   "url": "https://www.nps.gov/jotr/learn/news/20261130trailclosures.htm"
-  },
-  {
-   "id": "90416B70-FEBA-4F14-9089-5674D4DD02D3",
-   "park": "jotr",
-   "category": "Park Closure",
-   "title": "Barker Dam Trail Partial Closure",
+   "title": "Cholla Cactus Garden Trail & Parking Lot Full Closure",
    "url": "https://www.nps.gov/jotr/learn/news/20261130trailclosures.htm"
   },
   {
    "id": "DA05F274-2C1C-4A7E-919F-CF50DFE0271B",
    "park": "jotr",
-   "category": "Park Closure",
+   "category": "Caution",
    "title": "Skull Rock Trail Partial Weekday Closure",
    "url": "https://www.nps.gov/jotr/learn/news/20261130trailclosures.htm"
+  },
+  {
+   "id": "90416B70-FEBA-4F14-9089-5674D4DD02D3",
+   "park": "jotr",
+   "category": "Caution",
+   "title": "Barker Dam Trail Partial Closure",
+   "url": "https://www.nps.gov/jotr/learn/news/20261130trailclosures.htm"
+  },
+  {
+   "id": "6CEF7059-58D0-4A3A-9209-76E22927E1DA",
+   "park": "jotr",
+   "category": "Danger",
+   "title": "Heavy Rain and Flooding",
+   "url": "https://www.nps.gov/jotr/planyourvisit/conditions.htm"
   },
   {
    "id": "D4F7FEC2-8E4E-4E00-821E-B67DC178DCFC",
@@ -2134,5 +2165,7 @@
    "url": "https://www.nps.gov/subjects/digital/nps-apps.htm"
   }
  ],
- "expiredDates": []
+ "expiredDates": [
+  "date:Horse Trek: Butte Creek to Camp Baldwin (summer 2027)|Lottery open"
+ ]
 }
