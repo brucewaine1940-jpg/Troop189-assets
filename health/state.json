@@ -1,8 +1,8 @@
 {
- "checked": "2026-12-02T07:58:20.058Z",
+ "checked": "2026-12-03T12:35:12.232Z",
  "counts": {
-  "ok": 256,
-  "blocked": 24,
+  "ok": 255,
+  "blocked": 25,
   "error": 11,
   "broken": 1
  },
@@ -211,7 +211,7 @@
   "https://www.history.navy.mil/content/history/museums/seabee/visit-us.html": {
    "kind": "error",
    "code": "UNABLE_TO_VERIFY_LEAF_SIGNATURE",
-   "streak": 24,
+   "streak": 25,
    "reported": true
   },
   "https://www.independent.com/2026/09/23/overnight-camping-to-resume-on-portions-of-santa-rosa-island-on-october-14/": {
@@ -320,7 +320,7 @@
   "https://lamitopsail.org/about/": {
    "kind": "error",
    "code": 502,
-   "streak": 11,
+   "streak": 12,
    "reported": true
   },
   "https://fieldtrips.oceaninstitute.org/before-the-mast-overnight/": {
@@ -346,7 +346,7 @@
   "https://islandpackers.com/whale-watching-tours": {
    "kind": "broken",
    "code": 404,
-   "streak": 24,
+   "streak": 25,
    "reported": true
   },
   "https://visitmdr.com/?p=5029": {
@@ -401,7 +401,7 @@
   "https://pstramway.com/camping/": {
    "kind": "error",
    "code": 520,
-   "streak": 11,
+   "streak": 12,
    "reported": true
   },
   "https://hikingguy.com/hikes/bridge-to-nowhere/": {
@@ -594,7 +594,7 @@
   "https://mtwilson.edu/": {
    "kind": "error",
    "code": "UND_ERR_SOCKET",
-   "streak": 11,
+   "streak": 12,
    "reported": true
   },
   "https://www.laas.org/activities-1": {
@@ -642,7 +642,7 @@
   "https://adamsforge.org/": {
    "kind": "error",
    "code": "UND_ERR_SOCKET",
-   "streak": 11,
+   "streak": 12,
    "reported": true
   },
   "https://www.ocblacksmith.com/Intro-to-Blacksmithing.html": {
@@ -897,7 +897,7 @@
   "https://www.bigmorongo.org/": {
    "kind": "error",
    "code": "UND_ERR_SOCKET",
-   "streak": 11,
+   "streak": 12,
    "reported": true
   },
   "https://www.getty.edu/visit/center/": {
@@ -1173,7 +1173,7 @@
   "https://lyonairmuseum.org/group-tours/": {
    "kind": "error",
    "code": "UND_ERR_SOCKET",
-   "streak": 11,
+   "streak": 12,
    "reported": true
   },
   "https://palmspringsairmuseum.org/school-and-youth-tours/": {
@@ -1226,9 +1226,8 @@
    "reported": false
   },
   "https://greatruns.com/ventura-river-ojai-valley-trail/": {
-   "kind": "ok",
-   "code": 200,
-   "moved": "",
+   "kind": "blocked",
+   "code": 403,
    "streak": 0,
    "reported": false
   },
@@ -1423,7 +1422,7 @@
   "https://pstramway.com/wp-content/uploads/2026/03/Media-Kit-Campground-Regulations.pdf": {
    "kind": "error",
    "code": 520,
-   "streak": 11,
+   "streak": 12,
    "reported": true
   },
   "https://hikingguy.com/hiking-trails/best-la-hikes/san-gorgonio-hike": {
@@ -1530,7 +1529,7 @@
   "https://www.gdscc.nasa.gov/index.php/tours": {
    "kind": "error",
    "code": "ERR_TLS_CERT_ALTNAME_INVALID",
-   "streak": 24,
+   "streak": 25,
    "reported": true
   },
   "https://dornsife.usc.edu/hyperbaric/chamber-tours/": {
@@ -1658,7 +1657,7 @@
   "https://flightpathmuseum.com/": {
    "kind": "error",
    "code": "ERR_SSL_TLSV1_ALERT_INTERNAL_ERROR",
-   "streak": 24,
+   "streak": 25,
    "reported": true
   },
   "https://www.museumofflying.com/": {
@@ -1921,7 +1920,7 @@
   "https://scoutcampsnw.org/camps/camp-meriwether/": {
    "kind": "error",
    "code": 526,
-   "streak": 24,
+   "streak": 25,
    "reported": true
   },
   "https://en.wikipedia.org/wiki/Goshen_Scout_Reservation": {
@@ -2018,11 +2017,39 @@
  },
  "alerts": [
   {
+   "id": "EF614A2C-8A9A-4188-AED2-768723DD55A3",
+   "park": "seki",
+   "category": "Park Closure",
+   "title": "Some Side Roads Closed Due to Winter Storm Impacts",
+   "url": "https://www.nps.gov/seki/planyourvisit/road-conditions.htm"
+  },
+  {
    "id": "57A4F4CF-02A1-49E6-83E1-FE5FB911CFC7",
    "park": "deva",
-   "category": "Danger",
+   "category": "Caution",
    "title": "Roads closed within Death Valley National Park",
    "url": "https://www.nps.gov/deva/planyourvisit/conditions.htm"
+  },
+  {
+   "id": "EF20651E-2C2D-45C9-8B89-8ADB969B4FDD",
+   "park": "jotr",
+   "category": "Park Closure",
+   "title": "Lost Horse Mine Road Closure",
+   "url": "https://www.nps.gov/jotr/planyourvisit/conditions.htm"
+  },
+  {
+   "id": "874F5DE0-E262-4CE7-97B4-C480AE3206D4",
+   "park": "jotr",
+   "category": "Park Closure",
+   "title": "Bighorn Complex Closed Due to Flooding",
+   "url": "https://www.nps.gov/jotr/planyourvisit/conditions.htm"
+  },
+  {
+   "id": "57E02AB2-BF75-4765-A78C-B01F4B06B6EB",
+   "park": "jotr",
+   "category": "Park Closure",
+   "title": "Geology Tour Road Closed Due to Flooding",
+   "url": "https://www.nps.gov/jotr/planyourvisit/conditions.htm"
   },
   {
    "id": "AE68A6AB-31A2-4945-AE1D-88B9C15916FF",
@@ -2030,13 +2057,6 @@
    "category": "Caution",
    "title": "Tire Chain Restrictions in Effect Due to Snow and/or Ice On Roadways",
    "url": "https://www.nps.gov/seki/planyourvisit/road-conditions.htm"
-  },
-  {
-   "id": "84E452A4-5FB5-4C79-920B-A378297DDAF3",
-   "park": "chis",
-   "category": "Park Closure",
-   "title": "Visitor center closed on December 1",
-   "url": "https://www.weather.gov/lox#"
   },
   {
    "id": "FFA5927E-AD2A-441D-AE2F-2ECF76B18D85",
@@ -2058,27 +2078,6 @@
    "category": "Caution",
    "title": "Barker Dam Trail Partial Closure",
    "url": "https://www.nps.gov/jotr/learn/news/20261130trailclosures.htm"
-  },
-  {
-   "id": "6CEF7059-58D0-4A3A-9209-76E22927E1DA",
-   "park": "jotr",
-   "category": "Danger",
-   "title": "Heavy Rain and Flooding",
-   "url": "https://www.nps.gov/jotr/planyourvisit/conditions.htm"
-  },
-  {
-   "id": "D4F7FEC2-8E4E-4E00-821E-B67DC178DCFC",
-   "park": "deva",
-   "category": "Danger",
-   "title": "Flooding Forecast",
-   "url": "https://www.nps.gov/deva/learn/nature/flash-floods.htm"
-  },
-  {
-   "id": "EF614A2C-8A9A-4188-AED2-768723DD55A3",
-   "park": "seki",
-   "category": "Park Closure",
-   "title": "Some Side Roads Closed Due to Winter Storm Impacts",
-   "url": "https://www.nps.gov/seki/planyourvisit/road-conditions.htm"
   },
   {
    "id": "B28BDD5D-BBC4-454C-A34B-BE47D64A1C3A",
