@@ -1,9 +1,9 @@
 {
- "checked": "2026-12-05T18:47:25.631Z",
+ "checked": "2026-12-06T18:43:23.360Z",
  "counts": {
-  "ok": 254,
-  "blocked": 24,
-  "error": 13,
+  "ok": 256,
+  "blocked": 23,
+  "error": 12,
   "broken": 1
  },
  "links": {
@@ -211,7 +211,7 @@
   "https://www.history.navy.mil/content/history/museums/seabee/visit-us.html": {
    "kind": "error",
    "code": "UNABLE_TO_VERIFY_LEAF_SIGNATURE",
-   "streak": 27,
+   "streak": 28,
    "reported": true
   },
   "https://www.independent.com/2026/09/23/overnight-camping-to-resume-on-portions-of-santa-rosa-island-on-october-14/": {
@@ -320,7 +320,7 @@
   "https://lamitopsail.org/about/": {
    "kind": "error",
    "code": 502,
-   "streak": 14,
+   "streak": 15,
    "reported": true
   },
   "https://fieldtrips.oceaninstitute.org/before-the-mast-overnight/": {
@@ -346,7 +346,7 @@
   "https://islandpackers.com/whale-watching-tours": {
    "kind": "broken",
    "code": 404,
-   "streak": 27,
+   "streak": 28,
    "reported": true
   },
   "https://visitmdr.com/?p=5029": {
@@ -357,9 +357,10 @@
    "reported": false
   },
   "https://mrca.ca.gov/press/mrca-opens-la-river-recreation-zone-for-its-11th-season": {
-   "kind": "error",
-   "code": "AbortError",
-   "streak": 1,
+   "kind": "ok",
+   "code": 200,
+   "moved": "",
+   "streak": 0,
    "reported": false
   },
   "https://www.recreation.gov/camping/poi/120990": {
@@ -400,7 +401,7 @@
   "https://pstramway.com/camping/": {
    "kind": "error",
    "code": 520,
-   "streak": 14,
+   "streak": 15,
    "reported": true
   },
   "https://hikingguy.com/hikes/bridge-to-nowhere/": {
@@ -594,7 +595,7 @@
   "https://mtwilson.edu/": {
    "kind": "error",
    "code": "UND_ERR_SOCKET",
-   "streak": 14,
+   "streak": 15,
    "reported": true
   },
   "https://www.laas.org/activities-1": {
@@ -642,7 +643,7 @@
   "https://adamsforge.org/": {
    "kind": "error",
    "code": "UND_ERR_SOCKET",
-   "streak": 14,
+   "streak": 15,
    "reported": true
   },
   "https://www.ocblacksmith.com/Intro-to-Blacksmithing.html": {
@@ -897,7 +898,7 @@
   "https://www.bigmorongo.org/": {
    "kind": "error",
    "code": "UND_ERR_SOCKET",
-   "streak": 14,
+   "streak": 15,
    "reported": true
   },
   "https://www.getty.edu/visit/center/": {
@@ -1103,9 +1104,10 @@
    "reported": false
   },
   "https://mrca.ca.gov/coastal-access": {
-   "kind": "error",
-   "code": "AbortError",
-   "streak": 1,
+   "kind": "ok",
+   "code": 200,
+   "moved": "",
+   "streak": 0,
    "reported": false
   },
   "https://www.hikespeak.com/trails/grotto-hike-malibu/": {
@@ -1172,7 +1174,7 @@
   "https://lyonairmuseum.org/group-tours/": {
    "kind": "error",
    "code": "UND_ERR_SOCKET",
-   "streak": 14,
+   "streak": 15,
    "reported": true
   },
   "https://palmspringsairmuseum.org/school-and-youth-tours/": {
@@ -1225,8 +1227,9 @@
    "reported": false
   },
   "https://greatruns.com/ventura-river-ojai-valley-trail/": {
-   "kind": "blocked",
-   "code": 403,
+   "kind": "ok",
+   "code": 200,
+   "moved": "",
    "streak": 0,
    "reported": false
   },
@@ -1421,7 +1424,7 @@
   "https://pstramway.com/wp-content/uploads/2026/03/Media-Kit-Campground-Regulations.pdf": {
    "kind": "error",
    "code": 520,
-   "streak": 14,
+   "streak": 15,
    "reported": true
   },
   "https://hikingguy.com/hiking-trails/best-la-hikes/san-gorgonio-hike": {
@@ -1528,7 +1531,7 @@
   "https://www.gdscc.nasa.gov/index.php/tours": {
    "kind": "error",
    "code": "ERR_TLS_CERT_ALTNAME_INVALID",
-   "streak": 27,
+   "streak": 28,
    "reported": true
   },
   "https://dornsife.usc.edu/hyperbaric/chamber-tours/": {
@@ -1552,10 +1555,9 @@
    "reported": false
   },
   "https://www.portoflosangeles.org/community/events/free-harbor-boat-tours": {
-   "kind": "ok",
-   "code": 200,
-   "moved": "",
-   "streak": 0,
+   "kind": "error",
+   "code": 503,
+   "streak": 1,
    "reported": false
   },
   "https://www.timeout.com/los-angeles/attractions/the-japanese-garden": {
@@ -1656,7 +1658,7 @@
   "https://flightpathmuseum.com/": {
    "kind": "error",
    "code": "ERR_SSL_TLSV1_ALERT_INTERNAL_ERROR",
-   "streak": 27,
+   "streak": 28,
    "reported": true
   },
   "https://www.museumofflying.com/": {
@@ -1919,7 +1921,7 @@
   "https://scoutcampsnw.org/camps/camp-meriwether/": {
    "kind": "error",
    "code": 526,
-   "streak": 27,
+   "streak": 28,
    "reported": true
   },
   "https://en.wikipedia.org/wiki/Goshen_Scout_Reservation": {
