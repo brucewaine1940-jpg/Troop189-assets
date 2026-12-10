@@ -79,6 +79,14 @@ label.tog{display:flex;align-items:center;gap:6px;font-size:14px}
 .fld select,.fld input{display:block;width:100%;margin-top:2px;padding:7px;border:1px solid var(--line);border-radius:6px;font:15px var(--body);color:var(--ink);background:var(--surface)}
 .grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .wpm.auto{border-style:dashed;opacity:.92}
+.pk{width:100%;height:100%;background:#2d5e86;color:#fff;font:700 12px/16px var(--body);text-align:center;border-radius:4px;border:1.5px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.4)}
+.park{font-size:13.5px;border:1px solid var(--line);border-radius:6px;padding:6px 9px;margin:8px 0}
+.park b.h{display:block;font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+.park div{margin:3px 0}.park small{color:var(--muted)}
+.kinds{font-size:13px;margin:6px 0}
+.sw{display:inline-block;width:22px;height:5px;border-radius:3px;vertical-align:middle;margin:0 3px 0 6px;background:#c4561b}
+.sw.f{background:repeating-linear-gradient(90deg,#c4561b 0 5px,#fff 5px 9px)}
+.sw.r{background:repeating-linear-gradient(90deg,#c4561b 0 3px,#1d2a22 3px 6px)}
 .tag{font-size:11px;background:var(--forest-soft);color:var(--forest);border-radius:4px;padding:0 5px;margin-left:4px}
 .stopsTbl{width:100%;border-collapse:collapse;font-size:12px;margin:6px 0}
 .stopsTbl th,.stopsTbl td{border:1px solid #bbb;padding:3px 5px;text-align:left}
@@ -106,6 +114,7 @@ label.tog{display:flex;align-items:center;gap:6px;font-size:14px}
   <select id="trip" class="noprint" aria-label="Trailhead"></select>
   <p class="hint noprint">Or click anywhere on the map to start from there.</p>
   <div id="status"></div>
+  <div id="parking"></div>
 
   <div class="noprint">
     <h2>Plot your route</h2>
@@ -113,6 +122,12 @@ label.tog{display:flex;align-items:center;gap:6px;font-size:14px}
     <p class="hint">Finds the shortest trail route from your start. Camps, peaks, falls and water come from OpenStreetMap; you can also click their round icons on the map.</p>
     <div id="routeMsg"></div>
     <p class="hint">Or click along the trail yourself. Points <b>snap to the nearest trail</b> (within about 500 m) and the route follows the trails between clicks. <b>Drag</b> a point to move it; <b>click</b> a point to name it, mark it as a stop, or delete it.</p>
+    <label class="fld">Route along<select id="mode">
+      <option value="trails">Trails first, roads only if needed</option>
+      <option value="fire">Prefer fire roads</option>
+      <option value="noroad">Trails and fire roads only (no paved roads)</option>
+      <option value="any">Shortest way, roads OK</option></select></label>
+    <p class="hint"><b>Detour around a section</b> (by road or fire road): click the orange route to add a bend point, then drag it onto the road. The route follows the road and rejoins the trail. <span id="roadNote">Roads and parking load after the trails.</span></p>
     <div class="row">
       <label class="tog"><input type="checkbox" id="snap" checked> Snap to trails</label>
       <label class="tog"><input type="checkbox" id="oab"> Out and back</label>
@@ -146,6 +161,7 @@ label.tog{display:flex;align-items:center;gap:6px;font-size:14px}
     <div class="stat"><b id="sClass">–</b><span>Award</span></div>
   </div>
   <div id="rating" class="rating" style="display:none"></div>
+  <div id="kinds" class="kinds"></div>
   <svg id="profile" viewBox="0 0 340 120" preserveAspectRatio="none" aria-label="Elevation profile"></svg>
   <p class="hint" id="profHint">Elevation profile appears once you plot a route.</p>
 
@@ -224,7 +240,7 @@ const base={
   "Satellite (USGS)":L.tileLayer("https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/{z}/{y}/{x}",{maxZoom:16,attribution:"USGS The National Map"})
 };
 base["USGS Topo"].addTo(map);L.control.layers(base).addTo(map);L.control.scale({imperial:true,metric:false}).addTo(map);
-const trailLayer=L.layerGroup().addTo(map), routeLine=L.polyline([],{color:"#c4561b",weight:5,opacity:.9}).addTo(map), wpLayer=L.layerGroup().addTo(map), poiLayer=L.layerGroup().addTo(map);
+const roadLayer=L.layerGroup().addTo(map), trailLayer=L.layerGroup().addTo(map), routeLine=L.polyline([],{color:"#c4561b",weight:6,opacity:.9,bubblingMouseEvents:false}).addTo(map), kindLayer=L.layerGroup().addTo(map), parkLayer=L.layerGroup().addTo(map), wpLayer=L.layerGroup().addTo(map), poiLayer=L.layerGroup().addTo(map);
 let thMarker=null, hiLite=null;
 
 // ---------- state ----------
@@ -235,6 +251,13 @@ let pins=[];                  // stops placed along the route but not shaping it
 let autos=[];                 // automatic breaks, recomputed from the pace settings: {d, t:"b", n, auto:true}
 let noAuto=[];                // spots where the leader deleted an automatic break
 let pois=[];                  // destinations from OpenStreetMap: {ll, t, kind, n}
+let roadLoaded=false, lots=[], loadSeq=0;
+// what each mapped line is: t = trail, f = fire road / dirt road, r = paved or public road
+const KIND={t:"trail",f:"fire road",r:"road"}, RANK={t:0,f:1,r:2};
+// how strongly each route choice avoids a kind of line (multiplies its length when finding the best way)
+const MODES={trails:{t:1,f:1.15,r:4},fire:{t:1.4,f:1,r:4},noroad:{t:1,f:1,r:Infinity},any:{t:1,f:1,r:1}};
+let edgeKind=new Map(), nodeKind=new Map(), posId=new Map();
+const ekey=(a,b)=>a<b?a+"_"+b:b+"_"+a, pkey=ll=>ll[0].toFixed(7)+","+ll[1].toFixed(7);
 let elev=null, prof=null;     // elev: {pts:[[lat,lon,distM]], z:[m]}; prof: smoothed {d,z,g,l} (cumulative gain/loss in m)
 
 // ---------- geometry ----------
@@ -249,39 +272,68 @@ const mi=m=>(m/M_PER_MI).toFixed(1), ft=m=>Math.round(m*FT).toLocaleString();
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 
 // ---------- trails and destinations from OpenStreetMap ----------
+// ask the free OpenStreetMap servers in turn; the busy ones can be slow, so each gets a time limit
+async function overpass(q,onRetry){
+  for(const[k,url]of OVERPASS.entries()){
+    const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),k===OVERPASS.length-1?45000:20000);
+    try{const r=await fetch(url,{method:"POST",body:"data="+encodeURIComponent(q),headers:{"Content-Type":"application/x-www-form-urlencoded"},signal:ac.signal});
+      if(r.ok){const d=JSON.parse(await r.text());if(d&&Array.isArray(d.elements)){clearTimeout(tm);return d}}}catch(e){}
+    clearTimeout(tm);if(onRetry)onRetry();
+  }
+  return null;
+}
 async function loadTrails(lat,lon){
-  trailLayer.clearLayers();poiLayer.clearLayers();graph=null;pois=[];fillDest();$("#trails").innerHTML='<span class="hint">Loading trails…</span>';
+  const seq=++loadSeq;
+  roadLayer.clearLayers();trailLayer.clearLayers();poiLayer.clearLayers();parkLayer.clearLayers();graph=null;pois=[];lots=[];roadLoaded=false;
+  edgeKind=new Map();nodeKind=new Map();posId=new Map();fillDest();drawParking();
+  $("#roadNote").textContent="Roads and parking load after the trails.";
+  $("#trails").innerHTML='<span class="hint">Loading trails and destinations (usually 10–30 seconds)…</span>';
   const A=`(around:${RADIUS_M},${lat},${lon})`;
   const q=`[out:json][timeout:30];(way["highway"~"^(path|footway|track|bridleway|steps)$"]${A};way["highway"]["sac_scale"]${A};)->.t;.t out body;.t >;out skel qt;`+
     `(node["tourism"~"^(camp_site|wilderness_hut|viewpoint)$"]${A};way["tourism"~"^(camp_site|wilderness_hut)$"]${A};node["natural"~"^(peak|spring|saddle)$"]${A};node["waterway"="waterfall"]${A};node["amenity"="drinking_water"]${A};);out center tags;`;
-  try{
-    let j=null;
-    $("#trails").innerHTML='<span class="hint">Loading trails and destinations (usually 10–30 seconds)…</span>';
-    for(const[k,url]of OVERPASS.entries()){
-      // the free servers can be slow when busy: give each one a time limit, then move to the next
-      const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),k===OVERPASS.length-1?45000:20000);
-      try{const r=await fetch(url,{method:"POST",body:"data="+encodeURIComponent(q),headers:{"Content-Type":"application/x-www-form-urlencoded"},signal:ac.signal});
-        if(r.ok){const d=JSON.parse(await r.text());if(d&&Array.isArray(d.elements)){j=d;clearTimeout(tm);break}}}catch(e){}
-      clearTimeout(tm);
-      $("#trails").innerHTML='<span class="hint">Trail server busy, trying a backup…</span>';
-    }
-    if(!j)throw new Error("all servers busy");
-    buildGraph(j);
-  }catch(e){graph=null;$("#trails").innerHTML='<span class="msg warn">Couldn\'t load trail lines right now (the free OpenStreetMap server may be busy). You can still plot a route by clicking; turn off "Snap to trails".</span>';fillDest()}
+  const j=await overpass(q,()=>{$("#trails").innerHTML='<span class="hint">Trail server busy, trying a backup…</span>'});
+  if(seq!==loadSeq)return;
+  if(!j){graph=null;$("#trails").innerHTML='<span class="msg warn">Couldn\'t load trail lines right now (the free OpenStreetMap server may be busy). You can still plot a route by clicking; turn off "Snap to trails".</span>';fillDest();return}
+  buildGraph(j);
+  loadRoads(lat,lon,seq);
+}
+// roads (for detours and road walks) and parking near the start, loaded second so the trails show up sooner
+async function loadRoads(lat,lon,seq){
+  $("#roadNote").textContent="Loading roads and parking…";
+  const q=`[out:json][timeout:40];(way["highway"~"^(primary|secondary|tertiary|unclassified)$"](around:${RADIUS_M},${lat},${lon});way["highway"~"^(service|residential|living_street)$"](around:3000,${lat},${lon}););out body;>;out skel qt;`+
+    `(node["amenity"="parking"](around:2500,${lat},${lon});way["amenity"="parking"](around:2500,${lat},${lon}););out center tags;`;
+  const j=await overpass(q);
+  if(seq!==loadSeq||!graph)return;
+  if(!j){$("#roadNote").textContent="Couldn't load roads and parking right now; trails still work.";return}
+  addWays(j.elements);roadLoaded=true;
+  lots=j.elements.filter(e=>e.tags&&e.tags.amenity==="parking").map(e=>({ll:e.type==="node"?[e.lat,e.lon]:e.center?[e.center.lat,e.center.lon]:null,t:e.tags})).filter(l=>l.ll);
+  $("#roadNote").textContent="Roads are loaded (thin gray lines).";
+  drawParking();updateLinks();
 }
 const poiKind=t=>t.tourism==="camp_site"||t.tourism==="wilderness_hut"?["c","Camp"]:t.natural==="peak"?["v","Peak"]:t.waterway==="waterfall"?["v","Waterfall"]:t.tourism==="viewpoint"?["v","Viewpoint"]:t.natural==="saddle"?["v","Saddle"]:t.natural==="spring"?["w","Spring"]:t.amenity==="drinking_water"?["w","Drinking water"]:null;
-function buildGraph(j){
-  const nodes=new Map(),adj=new Map(),names=new Map();
-  j.elements.forEach(e=>{if(e.type==="node")nodes.set(e.id,[e.lat,e.lon])});
-  const link=(a,b)=>{const pa=nodes.get(a),pb=nodes.get(b);if(!pa||!pb)return;const d=hav(pa,pb);(adj.get(a)||adj.set(a,[]).get(a)).push([b,d]);(adj.get(b)||adj.set(b,[]).get(b)).push([a,d])};
-  j.elements.filter(e=>e.type==="way"&&Array.isArray(e.nodes)).forEach(w=>{
-    for(let i=1;i<w.nodes.length;i++)link(w.nodes[i-1],w.nodes[i]);
-    const ll=w.nodes.map(n=>nodes.get(n)).filter(Boolean), nm=(w.tags&&w.tags.name)||"";
-    const road=w.tags&&w.tags.highway==="track";
-    L.polyline(ll,{color:road?"#8a6a2c":"#24553f",weight:3,opacity:.75,dashArray:road?"6 4":null}).bindTooltip(nm||(road?"Unnamed fire road":"Unnamed trail"),{sticky:true}).addTo(trailLayer);
-    if(nm)(names.get(nm)||names.set(nm,[]).get(nm)).push(ll);
+const wayKind=t=>t.highway==="track"?"f":/^(path|footway|bridleway|steps)$/.test(t.highway)||t.sac_scale?"t":"r";
+// add mapped lines to the routing network; trails, fire roads and roads join wherever they share a point
+function addWays(els){
+  const {nodes,adj,names}=graph;
+  els.forEach(e=>{if(e.type==="node"&&!nodes.has(e.id)){nodes.set(e.id,[e.lat,e.lon]);posId.set(pkey([e.lat,e.lon]),e.id)}});
+  const link=(a,b,k,nm)=>{const pa=nodes.get(a),pb=nodes.get(b);if(!pa||!pb)return;const d=hav(pa,pb),key=ekey(a,b),old=edgeKind.get(key);
+    if(old&&RANK[old.k]<=RANK[k])return;
+    if(!old){(adj.get(a)||adj.set(a,[]).get(a)).push([b,d,k]);(adj.get(b)||adj.set(b,[]).get(b)).push([a,d,k])}
+    else{adj.get(a).forEach(x=>{if(x[0]===b)x[2]=k});adj.get(b).forEach(x=>{if(x[0]===a)x[2]=k})}
+    edgeKind.set(key,{k,nm});[a,b].forEach(n=>{if(!nodeKind.has(n)||RANK[k]<RANK[nodeKind.get(n)])nodeKind.set(n,k)})};
+  els.filter(e=>e.type==="way"&&Array.isArray(e.nodes)&&e.tags&&e.tags.highway).forEach(w=>{
+    const k=wayKind(w.tags),nm=w.tags.name||w.tags.ref||"";
+    for(let i=1;i<w.nodes.length;i++)link(w.nodes[i-1],w.nodes[i],k,nm);
+    const ll=w.nodes.map(n=>nodes.get(n)).filter(Boolean);
+    const st=k==="t"?{color:"#24553f",weight:3,opacity:.75}:k==="f"?{color:"#8a6a2c",weight:3,opacity:.75,dashArray:"6 4"}:{color:"#6b6b6b",weight:2.5,opacity:.6};
+    L.polyline(ll,st).bindTooltip(nm||("Unnamed "+KIND[k]),{sticky:true}).addTo(k==="r"?roadLayer:trailLayer);
+    if(nm&&k!=="r")(names.get(nm)||names.set(nm,[]).get(nm)).push(ll);
   });
-  graph={nodes,adj,names};
+}
+function buildGraph(j){
+  graph={nodes:new Map(),adj:new Map(),names:new Map()};
+  addWays(j.elements);
+  const {nodes,names}=graph;
   // destinations (camps, peaks, falls, water)
   const seen=new Set();
   pois=j.elements.map(e=>{if(!e.tags)return null;const k=poiKind(e.tags);if(!k)return null;const ll=e.type==="node"?[e.lat,e.lon]:e.center?[e.center.lat,e.center.lon]:null;if(!ll)return null;
@@ -297,13 +349,15 @@ function buildGraph(j){
 }
 $("#trails").onclick=e=>{const d=e.target.closest("[data-n]");if(!d||!graph)return;if(hiLite)map.removeLayer(hiLite);hiLite=L.polyline(graph.names.get(d.dataset.n),{color:"#2d5e86",weight:7,opacity:.6}).addTo(map);map.fitBounds(hiLite.getBounds(),{padding:[30,30]})};
 
-function nearestNode(ll,maxM=SNAP_M){if(!graph)return null;let best=null,bd=maxM;for(const[id,p]of graph.nodes){if(!graph.adj.has(id))continue;const d=hav(ll,p);if(d<bd){bd=d;best=id}}return best}
+// nearest point on the network; a road point counts as farther away, so clicks next to a trail land on the trail
+function nearestNode(ll,maxM=SNAP_M){if(!graph)return null;let best=null,bd=maxM;for(const[id,p]of graph.nodes){if(!graph.adj.has(id))continue;const nk=nodeKind.get(id);if(nk==="r"&&$("#mode").value==="noroad")continue;const d=hav(ll,p)*(nk==="r"?1.6:1);if(d<bd){bd=d;best=id}}return best}
 function shortest(a,b){ // Dijkstra with a binary heap
   if(a===b)return[graph.nodes.get(a)];
   const dist=new Map([[a,0]]),prev=new Map(),h=[[0,a]];
   const push=x=>{h.push(x);let i=h.length-1;while(i){const p=(i-1)>>1;if(h[p][0]<=h[i][0])break;[h[p],h[i]]=[h[i],h[p]];i=p}};
   const pop=()=>{const t=h[0],l=h.pop();if(h.length){h[0]=l;let i=0;for(;;){let m=i;const L1=2*i+1,R1=L1+1;if(L1<h.length&&h[L1][0]<h[m][0])m=L1;if(R1<h.length&&h[R1][0]<h[m][0])m=R1;if(m===i)break;[h[m],h[i]]=[h[i],h[m]];i=m}}return t};
-  while(h.length){const[d,u]=pop();if(u===b)break;if(d>dist.get(u))continue;for(const[v,w]of graph.adj.get(u)||[]){const nd=d+w;if(nd<(dist.has(v)?dist.get(v):Infinity)){dist.set(v,nd);prev.set(v,u);push([nd,v])}}}
+  const M=MODES[$("#mode").value]||MODES.trails;
+  while(h.length){const[d,u]=pop();if(u===b)break;if(d>dist.get(u))continue;for(const[v,w,k]of graph.adj.get(u)||[]){const nd=d+w*M[k||"t"];if(!isFinite(nd))continue;if(nd<(dist.has(v)?dist.get(v):Infinity)){dist.set(v,nd);prev.set(v,u);push([nd,v])}}}
   if(!dist.has(b))return null;const out=[];for(let u=b;u!==undefined;u=prev.get(u))out.push(graph.nodes.get(u));return out.reverse();
 }
 function legBetween(a,b){let leg=null;if(graph&&a.node&&b.node)leg=shortest(a.node,b.node);return leg&&leg.length?leg:[a.ll,b.ll]}
@@ -342,6 +396,19 @@ function addPoint(ll){
   if(wps.length)legs.push(legBetween(wps[wps.length-1],w));
   wps.push(w);redraw();if(wps.length===1)fillDest();
 }
+// click the route to add a bend point in that spot (then drag it onto a road or another trail)
+routeLine.on("click",e=>{
+  if(wps.length<2)return;const ll=[e.latlng.lat,e.latlng.lng];let bk=0,bd=Infinity;
+  legs.forEach((l,k)=>l.forEach(q=>{const d=hav(q,ll);if(d<bd){bd=d;bk=k}}));
+  const node=graph?nearestNode(ll,80):null,w={ll:node?graph.nodes.get(node):ll,node,t:"",n:""};
+  wps.splice(bk+1,0,w);legs.splice(bk,1,legBetween(wps[bk],w),legBetween(w,wps[bk+2]));
+  routeMsg("Added a bend point. Drag it where you want the route to go.");redraw();
+});
+$("#mode").onchange=()=>{
+  // "no paved roads": points sitting on a road move to the nearest trail or fire road
+  if($("#mode").value==="noroad"&&graph)wps=wps.map(w=>{if(nodeKind.get(w.node)!=="r")return w;const n=nearestNode(w.ll,SNAP_M*2);return n?{...w,ll:graph.nodes.get(n),node:n}:w});
+  if(wps.length>1){legs=wps.slice(1).map((w,i)=>legBetween(wps[i],w));redraw()}else saveHash();
+  if($("#mode").value==="noroad"&&wps.some(w=>nodeKind.get(w.node)==="r"))routeMsg("A route point is on a road with no trail nearby, so that part is drawn as a straight line. Drag the point onto a trail, or pick another “Route along” choice.",1)};
 map.on("click",e=>{
   if(skipClick){skipClick=false;return}
   if(!tripId&&!wps.length){setStart([e.latlng.lat,e.latlng.lng],"");return}
@@ -478,8 +545,21 @@ function refresh(){
   $("#printMeta").textContent=`${P.lab.replace("…","")} · ${P.mph} mph pace · ${+$("#every").value?`breaks every ${$("#every").selectedOptions[0].text} for ${$("#blen").value} min`:"no automatic breaks"} · start ${clock(toMin($("#t0").value))} · ${mi(sched.tot)} mi${prof?", +"+ft(prof.g[prof.g.length-1])+" ft":""} · about ${dur(sched.totalH)}`;
   drawProfile(sched);saveHash();
 }
+// split the route into runs of trail / fire road / road / unmapped straight line
+function runs(p){const out=[];for(let i=1;i<p.length;i++){const a=posId.get(pkey(p[i-1])),b=posId.get(pkey(p[i])),e=a!=null&&b!=null?edgeKind.get(ekey(a,b)):null,k=e?e.k:"x",nm=e?e.nm:"";
+  const last=out[out.length-1];if(last&&last.k===k){last.pts.push(p[i]);last.d+=hav(p[i-1],p[i]);if(nm)last.nm.add(nm)}else out.push({k,pts:[p[i-1],p[i]],d:hav(p[i-1],p[i]),nm:new Set(nm?[nm]:[])})}return out}
+function drawKinds(p){
+  kindLayer.clearLayers();const rs=runs(p),tot={t:0,f:0,r:0,x:0},rn=new Set();
+  rs.forEach(r=>{tot[r.k]+=r.d;if(r.k==="r")r.nm.forEach(n=>rn.add(n));
+    if(r.k==="f")L.polyline(r.pts,{color:"#fff",weight:2.5,dashArray:"5 7",interactive:false}).addTo(kindLayer);
+    if(r.k==="r")L.polyline(r.pts,{color:"#1d2a22",weight:3,dashArray:"3 6",interactive:false}).addTo(kindLayer)});
+  if(p.length<2){$("#kinds").innerHTML="";return}
+  const part=(k,cls,lab)=>tot[k]>15?`<span class="sw ${cls}"></span>${mi(tot[k])} mi ${lab}`:"";
+  $("#kinds").innerHTML=`<b>On the route:</b> `+[part("t","","trail"),part("f","f","fire road"),part("r","r","road"+(rn.size?" ("+esc([...rn].slice(0,3).join(", "))+")":"")),tot.x>15?`${mi(tot.x)} mi off mapped trails (straight line)`:""].filter(Boolean).join(" · ")+
+    (tot.r>15?`<div class="msg warn">Part of this route is on a road${rn.size?" ("+esc([...rn].slice(0,3).join(", "))+")":""}. Walk single file facing traffic, keep the group together, and wear something bright.</div>`:"");
+}
 function redraw(){
-  const p=fullPath();routeLine.setLatLngs(p);
+  const p=fullPath();routeLine.setLatLngs(p);drawKinds(p);
   $("#sMi").textContent=mi(pathLen(p));
   updateLinks();refresh();
   clearTimeout(redraw.t);redraw.t=setTimeout(()=>fetchElevation(p),600);
@@ -526,7 +606,7 @@ function drawProfile(sched){
 function setStart(ll,id){
   tripId=id;wps=[];legs=[];pins=[];noAuto=[];elev=null;prof=null;routeMsg("");
   if(thMarker)map.removeLayer(thMarker);thMarker=L.marker(ll).addTo(map).bindTooltip(id?COORDS[id].at:"Start");
-  map.setView(ll,14);loadTrails(ll[0],ll[1]);
+  map.setView(ll,14);loadTrails(ll[0],ll[1]);setTimeout(drawParking,0);
   const r=rows[id];$("#ttl").textContent=r?r[1]:"Custom start";
   $("#byg").innerHTML=r?beforeYouGo({id,cat:r[2],link:r[11],...(r[12]||{})}):"";
   const s=r&&statusFor({id,...(r[12]||{})});
@@ -534,6 +614,25 @@ function setStart(ll,id){
   addPoint(ll);
 }
 $("#trip").onchange=e=>{const id=e.target.value;if(id)setStart(COORDS[id].ll,id)};
+
+// ---------- parking near the start ----------
+function parkNotes(r){const out=new Set(),walk=v=>{if(typeof v==="string")v.split(/(?<=[.!?])\s+/).forEach(s=>{if(/\bpark(ing|ed)?\b|adventure pass|carpool|\blots?\b|gate/i.test(s)&&!/national park|state park|park service|regional park|county park|\bpark (and|&)/i.test(s))out.add(s.trim())});else if(Array.isArray(v))v.forEach(walk);else if(v&&typeof v==="object")Object.values(v).forEach(walk)};walk(r);return[...out].slice(0,3)}
+function lotText(l){const t=l.t,b=[];if(t.capacity)b.push(t.capacity+(t.capacity==="1"?" space":" spaces"));if(t.surface)b.push(t.surface);
+  if(t.fee==="yes")b.push("fee or pass required");else if(t.fee==="no")b.push("free");if(/^(private|permit|customers|no)$/.test(t.access||""))b.push(t.access==="permit"?"permit only":"not public");return b.join(" · ")}
+function drawParking(){
+  parkLayer.clearLayers();const box=$("#parking");const s=wps[0]&&wps[0].ll,r=rows[tripId];
+  if(!s){box.innerHTML="";return}
+  // lots within 40 m of each other are one lot
+  // lots within 40 m of each other are one lot; keep the one with the most detail (capacity, name)
+  const info=l=>(+l.t.capacity||0)+(l.t.name?1000:0)+(l.t.surface?1:0),L2=[];
+  lots.slice().sort((a,b)=>hav(s,a.ll)-hav(s,b.ll)).forEach(l=>{const k=L2.findIndex(m=>hav(m.ll,l.ll)<40);if(k<0)L2.push(l);else if(info(l)>info(L2[k]))L2[k]=l});
+  L2.forEach(l=>L.marker(l.ll,{icon:L.divIcon({className:"wpi",iconSize:[18,18],html:'<div class="pk">P</div>'}),keyboard:false}).bindTooltip(`${esc(l.t.name||"Parking")}${lotText(l)?" · "+esc(lotText(l)):""} · ${Math.round(hav(s,l.ll)*FT).toLocaleString()} ft from the start`).addTo(parkLayer));
+  const pub=L2.filter(l=>!/^(private|customers|no)$/.test(l.t.access||"")).slice(0,4),notes=r?parkNotes(r):[];
+  const dl=ll=>`https://www.google.com/maps/dir/?api=1&destination=${ll[0].toFixed(5)},${ll[1].toFixed(5)}`;
+  box.innerHTML=(pub.length||notes.length||roadLoaded)?`<div class="park"><b class="h">Parking near the start</b>${
+    pub.length?pub.map(l=>`<div><b>${esc(l.t.name||"Parking area")}</b> · ${Math.round(hav(s,l.ll)*FT).toLocaleString()} ft from the start${lotText(l)?" · "+esc(lotText(l)):""} · <a class="noprint" href="${dl(l.ll)}" target="_blank" rel="noopener">Directions ↗</a></div>`).join(""):roadLoaded?'<div><small>No parking lots are mapped near this start in OpenStreetMap.</small></div>':""}${
+    notes.map(n=>`<div><small>Trailbook: ${esc(n)}</small></div>`).join("")}<div><small>Lot details come from OpenStreetMap and may be missing or out of date; check the agency page for passes and gate hours.</small></div></div>`:"";
+}
 
 // ---------- outputs ----------
 function center(){const p=fullPath();if(p.length)return L.latLngBounds(p).getCenter();const c=map.getCenter();return c}
@@ -544,7 +643,7 @@ function updateLinks(){
     [`https://earth.google.com/web/@${la},${lo},1500a,6000d,35y,0h,60t,0r`,"3D flyover in Google Earth"],
     [`https://ngmdb.usgs.gov/topoview/viewer/#14/${la}/${lo}`,"Official USGS topo sheets"],
     [`https://forecast.weather.gov/MapClick.php?lat=${s[0].toFixed(4)}&lon=${s[1].toFixed(4)}`,"7-day forecast at the start"],
-    [`https://www.google.com/maps/dir/?api=1&destination=${s[0].toFixed(5)},${s[1].toFixed(5)}`,"Driving directions"]
+    ...(()=>{const l=wps[0]&&lots.length?lots.slice().sort((a,b)=>hav(s,a.ll)-hav(s,b.ll)).find(l=>!/^(private|customers|no)$/.test(l.t.access||"")):null,d=l?l.ll:s;return[[`https://www.google.com/maps/dir/?api=1&destination=${d[0].toFixed(5)},${d[1].toFixed(5)}`,l?"Driving directions to the nearest parking":"Driving directions"]]})()
   ].map(([u,t])=>`<a href="${u}" target="_blank" rel="noopener">${t} ↗</a>`).join("");
 }
 $("#gpx").onclick=()=>{
@@ -581,6 +680,7 @@ async function renderPrintMap(){
   x.fillStyle="rgba(255,255,255,.12)";x.fillRect(0,0,W,H);
   const line=(w,c)=>{x.beginPath();p.forEach((q,i)=>{const[a,b]=P(q);i?x.lineTo(a,b):x.moveTo(a,b)});x.lineWidth=w;x.strokeStyle=c;x.lineJoin=x.lineCap="round";x.stroke()};
   line(11,"#fff");line(6,"#c4561b");
+  runs(p).forEach(r=>{if(r.k!=="f"&&r.k!=="r")return;x.beginPath();r.pts.forEach((q,i)=>{const[a,b]=P(q);i?x.lineTo(a,b):x.moveTo(a,b)});x.setLineDash(r.k==="f"?[10,12]:[5,10]);x.lineWidth=r.k==="f"?3:4;x.strokeStyle=r.k==="f"?"#fff":"#1d2a22";x.stroke();x.setLineDash([])});
   const label=(t,a,b,size=20)=>{x.font=`700 ${size}px "Source Sans 3",Arial,sans-serif`;x.lineWidth=5;x.strokeStyle="#fff";x.strokeText(t,a,b);x.fillStyle="#1d2a22";x.fillText(t,a,b)};
   const dot=(a,b,r,col,t)=>{x.beginPath();x.arc(a,b,r,0,7);x.fillStyle=col;x.fill();x.lineWidth=3;x.strokeStyle="#fff";x.stroke();if(t){x.fillStyle="#fff";x.font=`700 ${Math.round(r*1.1)}px Arial,sans-serif`;x.textAlign="center";x.textBaseline="middle";x.fillText(t,a,b+1);x.textAlign="left";x.textBaseline="alphabetic"}};
   // mile marks (outbound only on an out-and-back, so they don't overprint)
@@ -612,7 +712,7 @@ function saveHash(){const h=new URLSearchParams();if(tripId)h.set("trip",tripId)
   const tp=wps.map((w,i)=>w.t||w.n?`${i}.${w.t}.${w.n}`:"").filter(Boolean).join("|");if(tp)h.set("t",tp);
   if(pins.length)h.set("x",pins.map(s=>`${s.t}~${s.ll[0].toFixed(5)}~${s.ll[1].toFixed(5)}~${s.n}`).join("|"));
   if(noAuto.length)h.set("na",enc(noAuto));
-  h.set("g",$("#group").value);if($("#group").value==="custom")h.set("mph",$("#mph").value);h.set("ev",$("#every").value);h.set("bl",$("#blen").value);h.set("t0",$("#t0").value);
+  if($("#mode").value!=="trails")h.set("m",$("#mode").value);h.set("g",$("#group").value);if($("#group").value==="custom")h.set("mph",$("#mph").value);h.set("ev",$("#every").value);h.set("bl",$("#blen").value);h.set("t0",$("#t0").value);
   history.replaceState(null,"","#"+h.toString())}
 $("#share").onclick=async()=>{try{await navigator.clipboard.writeText(location.href);$("#share").textContent="Link copied"}catch(e){prompt("Copy this link:",location.href)}setTimeout(()=>$("#share").textContent="Copy share link",2000)};
 
@@ -620,6 +720,7 @@ $("#share").onclick=async()=>{try{await navigator.clipboard.writeText(location.h
 (async function(){
   const h=new URLSearchParams(location.hash.slice(1)),id=h.get("trip");
   if(h.get("oab"))$("#oab").checked=true;
+  if(MODES[h.get("m")])$("#mode").value=h.get("m");
   if(PACE[h.get("g")])$("#group").value=h.get("g");if(h.get("mph"))$("#mph").value=h.get("mph");$("#mphRow").hidden=$("#group").value!=="custom";
   if(h.get("ev")!=null&&[...$("#every").options].some(o=>o.value===h.get("ev")))$("#every").value=h.get("ev");
   if(h.get("bl")&&[...$("#blen").options].some(o=>o.value===h.get("bl")))$("#blen").value=h.get("bl");
