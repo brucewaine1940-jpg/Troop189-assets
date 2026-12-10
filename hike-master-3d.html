@@ -58,6 +58,11 @@ input[type=date]{padding:4px 6px;border:1px solid var(--line);border-radius:6px}
 .stop .det{font-size:12.5px;color:var(--muted)}
 .stop .acts{display:flex;gap:4px;flex:none}
 .stop .acts button{min-height:28px;padding:2px 7px;font-size:13px}
+.stop select{font-size:12.5px;border:1px solid var(--line);border-radius:5px;padding:1px 4px;margin:3px 0;background:var(--surface);color:var(--ink)}
+.wpedit{min-width:210px;font:14px/1.4 var(--body)}
+.wpedit label{display:block;margin:6px 0;font-size:13px;color:var(--muted)}
+.wpedit select,.wpedit input{width:100%;padding:6px;border:1px solid var(--line);border-radius:6px;font:inherit;color:var(--ink)}
+.wpedit .row{justify-content:space-between}
 .day{font-size:13px;background:var(--forest-soft);border-radius:6px;padding:5px 8px;margin:6px 0}
 .foot{font-size:12px;color:var(--muted);margin-top:14px}
 /* map overlays */
@@ -97,7 +102,7 @@ input[type=date]{padding:4px 6px;border:1px solid var(--line);border-radius:6px}
   <p class="hint" id="profHint">Click the profile to look at that spot. Drag the map to turn it; right-drag or two-finger drag to tilt.</p>
 
   <h2>Plan stops</h2>
-  <p class="hint">Pick a stop type, then click on the route.</p>
+  <p class="hint">Pick a stop type, then click on the route. <b>Drag a pin</b> along the trail to move it; <b>click a pin</b> to rename it, change its type or delete it.</p>
   <div class="row addbar" id="addbar"></div>
   <div class="row"><button id="auto">Add a break every hour</button><button id="clearStops">Remove all stops</button></div>
   <div id="days"></div>
@@ -249,12 +254,17 @@ function drawStops(){
   stops.sort((a,b)=>a.d-b.d);
   stopMarkers.forEach(m=>m.remove());stopMarkers=[];
   stops.forEach((s,i)=>{const e=document.createElement("div");e.className="pin";e.style.background=TYPES[s.t][1];e.innerHTML=`<span>${TYPES[s.t][0][0]}</span>`;e.title=s.n||TYPES[s.t][0];
-    e.onclick=ev=>{ev.stopPropagation();stopFly();lookAt(s.d)};
-    stopMarkers.push(new maplibregl.Marker({element:e,anchor:"bottom-left"}).setLngLat(ll(at(s.d))).addTo(map))});
+    const mk=new maplibregl.Marker({element:e,anchor:"bottom-left",draggable:true}).setLngLat(ll(at(s.d))).addTo(map);
+    let moved=false;mk.on("dragstart",()=>{moved=true;stopFly()});
+    // a pin dropped anywhere slides back onto the nearest spot on the route
+    mk.on("dragend",()=>{const q=mk.getLngLat(),x=[q.lat,q.lng];let bi=0,bd=Infinity;P.forEach((p,j)=>{const d=hav(p,x);if(d<bd){bd=d;bi=j}});s.d=C[bi];drawStops();setTimeout(()=>moved=false,50)});
+    e.addEventListener("click",ev=>{ev.stopPropagation();if(moved)return;editStop(s)});
+    stopMarkers.push(mk)});
   let prev=0;
   $("#stops").innerHTML=stops.map((s,i)=>{const z=elevAt(s.d),climb=gainAt(s.d)-gainAt(prev),seg=s.d-prev;prev=s.d;
     return `<div class="stop"><span class="dot" style="background:${TYPES[s.t][1]}">${TYPES[s.t][0][0]}</span><div style="flex:1">
       <input data-i="${i}" value="${esc(s.n)}" placeholder="${TYPES[s.t][0]} name" aria-label="Stop name">
+      <select data-ti="${i}" aria-label="Stop type">${Object.entries(TYPES).map(([k,[n]])=>`<option value="${k}"${k===s.t?" selected":""}>${n}</option>`).join("")}</select>
       <div class="det">Mile ${(s.d/M_PER_MI).toFixed(1)}${z!=null?" · "+ft(z)+" ft":""}${Z?" · "+fmtH(hoursAt(s.d))+" from start":""}<br>${(seg/M_PER_MI).toFixed(1)} mi${Z?" and +"+ft(climb)+" ft":""} since the last stop</div></div>
       <div class="acts"><button data-go="${i}" title="Look at it">View</button><button data-del="${i}" title="Remove">✕</button></div></div>`}).join("")||'<p class="hint">No stops yet.</p>';
   // days: each camp ends a day
@@ -264,6 +274,23 @@ function drawStops(){
   drawProfile();saveHash();
 }
 $("#stops").oninput=e=>{const i=e.target.dataset.i;if(i!=null){stops[i].n=e.target.value.replace(/\|/g,"/");stopMarkers[i].getElement().title=stops[i].n;saveHash()}};
+$("#stops").onchange=e=>{const i=e.target.dataset.ti;if(i!=null){stops[i].t=e.target.value;drawStops()}};
+let popup=null;
+function editStop(s){
+  if(popup)popup.remove();
+  const el=document.createElement("div");el.className="wpedit";
+  el.innerHTML=`<b>Mile ${(s.d/M_PER_MI).toFixed(1)}${elevAt(s.d)!=null?" · "+ft(elevAt(s.d))+" ft":""}</b>
+    <label>Type<select>${Object.entries(TYPES).map(([k,[n]])=>`<option value="${k}">${n}</option>`).join("")}</select></label>
+    <label>Name or note<input type="text" maxlength="60" placeholder="e.g. Flat spot by the creek"></label>
+    <div class="row"><button data-a="del">Delete</button><button data-a="look">Look here</button><button class="primary" data-a="ok">Done</button></div>`;
+  const sel=el.querySelector("select"),inp=el.querySelector("input");sel.value=s.t;inp.value=s.n;
+  sel.onchange=()=>{s.t=sel.value;drawStops()};
+  inp.oninput=()=>{s.n=inp.value.replace(/\|/g,"/");const i=stops.indexOf(s);if(i>=0){const f=$(`#stops input[data-i="${i}"]`);if(f)f.value=s.n;stopMarkers[i].getElement().title=s.n}saveHash()};
+  el.querySelector('[data-a="del"]').onclick=()=>{stops.splice(stops.indexOf(s),1);popup.remove();drawStops()};
+  el.querySelector('[data-a="look"]').onclick=()=>{popup.remove();lookAt(s.d)};
+  el.querySelector('[data-a="ok"]').onclick=()=>popup.remove();
+  popup=new maplibregl.Popup({offset:[13,-28],maxWidth:"260px"}).setLngLat(ll(at(s.d))).setDOMContent(el).addTo(map);
+}
 $("#stops").onclick=e=>{const g=e.target.dataset.go,d=e.target.dataset.del;if(g!=null){stopFly();lookAt(stops[g].d)}if(d!=null){stops.splice(d,1);drawStops()}};
 
 // ---------- fly-through ----------
