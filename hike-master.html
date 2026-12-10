@@ -611,7 +611,11 @@ function drawKinds(p){
   if(p.length<2){$("#kinds").innerHTML="";return}
   const part=(k,cls,lab)=>tot[k]>15?`<span class="sw ${cls}"></span>${mi(tot[k])} mi ${lab}`:"";
   $("#kinds").innerHTML=`<b>On the route:</b> `+[part("t","","trail"),part("f","f","fire road"),part("r","r","road"+(rn.size?" ("+esc([...rn].slice(0,3).join(", "))+")":"")),tot.x>15?`${mi(tot.x)} mi off mapped trails (straight line)`:""].filter(Boolean).join(" · ")+
-    ((os=>os&&os.on+os.off>0?`<div>${mi(os.on)} mi on official Forest Service trails${os.off>80?` · ${mi(os.off)} mi on trails not on the Forest Service list (informal or other agencies)`:""}</div>`:"")(officialSplit(p)))+
+    ((os=>{if(!os||os.on+os.off<=0)return"";
+      os.spots.forEach(s=>L.polyline(s.pts.length>1?s.pts:[s.pts[0],s.pts[0]],{color:"#d63384",weight:9,opacity:.55,dashArray:"2 8"}).bindTooltip(`Trail maps differ here by up to ${Math.round(s.max*FT)} ft (OpenStreetMap vs. Forest Service). Check this spot on the ground or on satellite view.`,{sticky:true}).addTo(kindLayer));
+      const big=os.spots.length?Math.max(...os.spots.map(s=>s.max)):0;
+      return`<div>${mi(os.on)} mi on official Forest Service trails${os.off>80?` · ${mi(os.off)} mi on trails not on the Forest Service list (informal or other agencies)`:""}.</div>`+
+        (os.on>0?`<div>The two trail maps agree within 50 ft on ${Math.round(100*os.agree/os.on)}% of the official part${os.spots.length?`; ${os.spots.length} spot${os.spots.length>1?"s":""} differ by up to ${Math.round(big*FT)} ft (pink dashes on the map)`:""}.</div>`:"")})(officialSplit(p)))+
     (tot.r>15?`<div class="msg warn">Part of this route is on a road${rn.size?" ("+esc([...rn].slice(0,3).join(", "))+")":""}. Walk single file facing traffic, keep the group together, and wear something bright.</div>`:"");
 }
 function redraw(){
@@ -792,9 +796,23 @@ function officialAt(ll,maxM=30){
     const f=Math.max(0,Math.min(1,-(a[0]*dx+a[1]*dy)/L2)),d=Math.hypot(a[0]+dx*f,a[1]+dy*f);if(d<bd){bd=d;best=t}}
   return best;
 }
-function officialSplit(p){ // miles of the route on official trails vs. other mapped trails (sampled every ~40 m)
-  if(!usfs.length||p.length<2)return null;const c=cumul(p),tot=c[c.length-1],o={on:0,off:0};
-  for(let d=20;d<tot;d+=40){const q=pointAt(p,c,d);(officialAt(q)?o.on+=40:o.off+=40)}return o;
+// distance from a point to the nearest official line (null if none within maxM)
+function officialDist(ll,maxM=80){
+  let bd=maxM,hit=false;const k=Math.cos(ll[0]*Math.PI/180),X=q=>[(q[1]-ll[1])*111320*k,(q[0]-ll[0])*110540];
+  for(const t of usfs)for(const l of t.lines)for(let i=1;i<l.length;i++){const a=X(l[i-1]),b=X(l[i]),dx=b[0]-a[0],dy=b[1]-a[1],L2=dx*dx+dy*dy||1;
+    const f=Math.max(0,Math.min(1,-(a[0]*dx+a[1]*dy)/L2)),d=Math.hypot(a[0]+dx*f,a[1]+dy*f);if(d<bd){bd=d;hit=true}}
+  return hit?bd:null;
+}
+// compare the route (OpenStreetMap trail) with the official Forest Service line every 20 m:
+// within 15 m (50 ft) = the maps agree; 15–80 m = same trail drawn in a different place; none within 80 m = not an official trail
+const AGREE_M=15;
+function officialSplit(p){
+  if(!usfs.length||p.length<2)return null;const c=cumul(p),tot=c[c.length-1],o={on:0,off:0,agree:0,spots:[]};let cur=null;
+  for(let d=10;d<tot;d+=20){const q=pointAt(p,c,d),x=officialDist(q);
+    if(x==null){o.off+=20;cur=null;continue}
+    o.on+=20;if(x<=AGREE_M){o.agree+=20;cur=null;continue}
+    if(cur&&d-cur.end<=40){cur.end=d;cur.max=Math.max(cur.max,x);cur.pts.push(q)}else{cur={start:d,end:d,max:x,pts:[q]};o.spots.push(cur)}}
+  return o;
 }
 
 // ---------- turn-by-turn cue sheet: from trail names along the route, with the stops and their times ----------

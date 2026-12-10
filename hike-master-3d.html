@@ -101,6 +101,10 @@ input[type=date]{padding:4px 6px;border:1px solid var(--line);border-radius:6px}
   <div class="row"><span class="hint" style="margin:0">Camera:</span>
     <span class="seg" id="camSeg"><button data-v="eye">Hiker's eye</button><button data-v="close" class="on">Close behind</button><button data-v="high">High above</button></span>
   </div>
+  <label class="sl">Behind hiker <input type="range" id="camBack" min="10" max="1300" step="10" value="300"><output id="camBackO">300 ft</output></label>
+  <label class="sl">Camera height <input type="range" id="camUp" min="5" max="800" step="5" value="100"><output id="camUpO">100 ft</output></label>
+  <div class="row" style="margin-top:0"><span class="hint" style="margin:0">Close in, the ground looks smoother than real life: the free terrain data is about 30 ft per pixel and has no trees.</span>
+  </div>
   <svg id="profile" viewBox="0 0 340 110" preserveAspectRatio="none" aria-label="Elevation profile; click to jump the camera there"></svg>
   <p class="hint" id="profHint">Click the profile to look at that spot. Drag the map to turn it; right-drag or two-finger drag to tilt.</p>
 
@@ -317,8 +321,14 @@ $("#stops").onclick=e=>{const g=e.target.dataset.go,d=e.target.dataset.del;if(g!
 // ---------- fly-through ----------
 let flying=false,flyD=0,last=0,speed=60,smB=null,hiker=null,lastStop=-1,camAlt=null,lastG=null;
 // camera follows behind the hiker: how far back, how high above the ground, and how far ahead it looks (meters)
-const CAM={eye:{back:60,up:18,ahead:90},close:{back:150,up:55,ahead:110},high:{back:380,up:230,ahead:160}};let camMode="close";
-$("#camSeg").onclick=e=>{const b=e.target.closest("[data-v]");if(!b)return;camMode=b.dataset.v;camAlt=null;[...$("#camSeg").children].forEach(x=>x.classList.toggle("on",x===b))};
+// camera presets in feet (behind the hiker, above the ground); the sliders fine-tune them
+const CAMFT={eye:{back:40,up:15},close:{back:300,up:100},high:{back:1200,up:700}},FT_M=0.3048;
+let CAMSET={back:300*FT_M,up:100*FT_M};
+function setCam(back,up){$("#camBack").value=back;$("#camUp").value=up;$("#camBackO").textContent=back.toLocaleString()+" ft";$("#camUpO").textContent=up.toLocaleString()+" ft";CAMSET={back:back*FT_M,up:up*FT_M};camAlt=null;
+  try{localStorage.setItem("hm3d_cam",JSON.stringify([back,up]))}catch(e){}}
+$("#camSeg").onclick=e=>{const b=e.target.closest("[data-v]");if(!b)return;const c=CAMFT[b.dataset.v];setCam(c.back,c.up);[...$("#camSeg").children].forEach(x=>x.classList.toggle("on",x===b))};
+["#camBack","#camUp"].forEach(s=>$(s).addEventListener("input",()=>{setCam(+$("#camBack").value,+$("#camUp").value);[...$("#camSeg").children].forEach(x=>x.classList.remove("on"))}));
+try{const s=JSON.parse(localStorage.getItem("hm3d_cam"));if(s){setCam(s[0],s[1]);[...$("#camSeg").children].forEach(x=>x.classList.remove("on"))}}catch(e){}
 function dest(p,deg,m){const R=6371008.8,t=Math.PI/180,d=m/R,la=p[0]*t,lo=p[1]*t,b=deg*t,la2=Math.asin(Math.sin(la)*Math.cos(d)+Math.cos(la)*Math.sin(d)*Math.cos(b));return[la2/t,(lo+Math.atan2(Math.sin(b)*Math.sin(d)*Math.cos(la),Math.cos(d)-Math.sin(la)*Math.sin(la2)))/t]}
 const groundAt=p=>{try{const v=map.queryTerrainElevation(new maplibregl.LngLat(p[1],p[0]));return v==null||!isFinite(v)?null:v}catch(e){return null}};
 $("#speed").onclick=e=>{const b=e.target.closest("[data-v]");if(!b)return;speed=+b.dataset.v;[...$("#speed").children].forEach(x=>x.classList.toggle("on",x===b))};
@@ -334,9 +344,10 @@ function step(t){
   const p=at(flyD),q=at(Math.min(TOT,flyD+220)),b=brg(p,q);
   if(smB==null)smB=b;else{let df=((b-smB+540)%360)-180;smB=(smB+df*Math.min(1,dt*1.6)+360)%360}
   // place the camera behind the hiker, above the highest ground between them, aimed at the trail just ahead
-  const C=CAM[camMode],tgt=at(Math.min(TOT,flyD+C.ahead*.35)),back=(smB+180)%360,cam=dest(p,back,C.back);
+  const C=CAMSET,tgt=at(Math.min(TOT,flyD+Math.max(15,Math.min(60,C.back*.25)))),back=(smB+180)%360,cam=dest(p,back,C.back);
   let gP=groundAt(p);if(gP==null)gP=lastG??0;lastG=gP;const gT=groundAt(tgt)??gP;let top=Math.max(gP,groundAt(cam)??gP);
   for(let k=1;k<6;k++){const v=groundAt(dest(p,back,C.back*k/6));if(v!=null)top=Math.max(top,v)}
+  if(C.back<30)top=Math.max(gP,groundAt(cam)??gP); // right behind the hiker: no ridge can sit in between
   const want=top+C.up;camAlt=camAlt==null||want>camAlt?want:camAlt+(want-camAlt)*Math.min(1,dt*2.5); // rise at once, settle down gently
   if(map.calculateCameraOptionsFromTo){const o=map.calculateCameraOptionsFromTo(new maplibregl.LngLat(cam[1],cam[0]),camAlt,new maplibregl.LngLat(tgt[1],tgt[0]),gT);if(o.pitch>80)o.pitch=80;map.jumpTo(o)}
   else map.jumpTo({center:ll(tgt),bearing:smB,pitch:70,zoom:17});
