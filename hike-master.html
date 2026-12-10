@@ -727,6 +727,9 @@ $("#go3d").onclick=()=>{
   const p=fullPath();if(p.length<2){alert("Plot a route first, then open it in 3D.");return}
   const h=new URLSearchParams();if(tripId)h.set("trip",tripId);h.set("n",rows[tripId]?rows[tripId][1]:"My route");h.set("p",enc(p));
   const s=schedule().list.filter(s=>s.t).map(s=>`${s.t}.${Math.round(s.d)}.${s.n}`).join("|");if(s)h.set("s",s);
+  // same pace in 3D: flat mph, ft climbed per hour, rest interval and length, start time, and the pack-weight slowdown
+  const P=pace(),tot=pathLen(p),lf=baseMove(tot)>0?moveH(tot)/baseMove(tot):1;
+  h.set("pace",[P.mph,P.up,$("#every").value,$("#blen").value,$("#t0").value,lf.toFixed(3)].join(","));h.set("pl",P.lab.replace("…",""));
   location.href="hike-master-3d.html#"+h.toString();
 };
 // ? buttons: open one explanation at a time

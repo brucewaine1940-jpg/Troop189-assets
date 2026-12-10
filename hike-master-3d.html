@@ -73,6 +73,7 @@ input[type=date]{padding:4px 6px;border:1px solid var(--line);border-radius:6px}
 #hud b{font:600 18px var(--mono)}
 #addTip{position:absolute;top:12px;left:50%;transform:translateX(-50%);background:var(--blaze);color:#fff;border-radius:20px;padding:6px 14px;font-size:14px;display:none;z-index:2}
 .maplibregl-canvas{cursor:grab}
+.usfs-tip .maplibregl-popup-content{padding:5px 9px;font:13px/1.35 var(--body);color:var(--ink)}
 .adding .maplibregl-canvas{cursor:crosshair}
 @media (max-width:820px){.app{grid-template-columns:1fr;grid-template-rows:62vh auto;height:auto}#map{grid-row:1}.panel{grid-row:2;border-right:0;border-top:1px solid var(--line)}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -88,7 +89,7 @@ input[type=date]{padding:4px 6px;border:1px solid var(--line);border-radius:6px}
     <div class="stat"><b id="sMi">–</b><span>Miles</span></div>
     <div class="stat"><b id="sGain">–</b><span>Ft gain</span></div>
     <div class="stat"><b id="sHigh">–</b><span>High point</span></div>
-    <div class="stat"><b id="sTime">–</b><span>Scout pace</span></div>
+    <div class="stat"><b id="sTime">–</b><span>With breaks</span></div>
     <div class="stat"><b id="sDays">1</b><span>Days</span></div>
     <div class="stat"><b id="sStops">0</b><span>Stops</span></div>
   </div>
@@ -111,7 +112,7 @@ input[type=date]{padding:4px 6px;border:1px solid var(--line);border-radius:6px}
   <h2>Plan stops</h2>
   <p class="hint">Pick a stop type, then click on the route. <b>Drag a pin</b> along the trail to move it; <b>click a pin</b> to rename it, change its type or delete it.</p>
   <div class="row addbar" id="addbar"></div>
-  <div class="row"><button id="auto">Add a break every hour</button><button id="clearStops">Remove all stops</button></div>
+  <div class="row"><button id="auto">Add breaks</button><button id="clearStops">Remove all stops</button></div>
   <div id="days"></div>
   <div id="stops"></div>
 
@@ -122,6 +123,7 @@ input[type=date]{padding:4px 6px;border:1px solid var(--line);border-radius:6px}
   <label class="sl">Trip date <input type="date" id="date"><span></span></label>
   <label class="sl">Time of day <input type="range" id="hour" min="5" max="20" step="0.25" value="14"><output id="hourO">2:00 PM</output></label>
   <p class="hint" id="sunTxt"></p>
+  <p class="hint" id="paceNote"></p>
   <p class="hint" id="offNote"></p>
 
   <h2>Share</h2>
@@ -135,7 +137,7 @@ input[type=date]{padding:4px 6px;border:1px solid var(--line);border-radius:6px}
 <script>
 {
 const $=s=>document.querySelector(s);
-const M_PER_MI=1609.344, FT=3.28084, PACE_MPH=1.5;
+const M_PER_MI=1609.344, FT=3.28084;
 // a real route tested Dec 10 2026: Switzer Picnic Area → Gabrielino → Lower Switzer Falls → Bear Canyon Trail
 const SAMPLE={n:"Switzer to Bear Canyon (sample)",p:"spcpEdqbpUbBfGz@rFa@xDb@t@rBl@HbA~@tCDv@]dBZd@r@D~@^v@dB~@r@bAiCfB]eAaAT_AhAO|Bz@fADnBc@rAHh@rAZlFj@lAj@d@Ef@OALHO@xBx@fBZ|@CbA_@Xu@|@IJc@FwAW}AZQvAF~@`Al@LpAuCHsAbAEV\\d@e@VoB~@QJm@k@CHc@UIEmBmAo@w@}@BuA\\g@DHpAY^aAZCNa@X?hBrAN^@pAXf@Z?b@[^}Ad@k@vBMdC\\`Bm@j@m@`@BdAm@Di@Q{ATqAWcA|@w@^iADYY{@^k@N_DhCy@pAJTi@M{@H_AZOzBTb@Ob@uA^_@z@d@b@?`DmBpCe@v@qAv@{B?aA`@_BAaAaAa@eBTIk@Fe@X[SwATa@t@CJo@OoAPSr@JbAj@lAq@r@mBGqBr@a@pAHh@Wd@wEgAsCYwCJg@t@[Vm@AuBZs@^Sz@@vAX^f@dAGr@_@r@kAHuA\\i@Yk@JmB\\w@zAmAt@l@b@Az@aAz@wB|@VLVGjCeBvEQtA[@]m@SCCPn@lBZ\\h@a@tBgDzAoAn@Cp@c@Lc@"};
 const TYPES={b:["Break","#2d5e86"],l:["Lunch","#8a6a2c"],w:["Water","#1f8a9b"],c:["Camp","#24553f"],v:["Viewpoint","#7b4fa0"],r:["Resupply","#b0711e"]};
@@ -151,6 +153,9 @@ const ft=m=>Math.round(m*FT).toLocaleString();
 
 // ---------- route from the link (or the sample) ----------
 const H=new URLSearchParams(location.hash.slice(1));
+// pace from the 2D planner: flat mph, feet climbed per hour, rest every N min, break length, start time, load slowdown factor
+const PC=(H.get("pace")||"").split(",");
+const PACE={mph:+PC[0]||1.5,up:+PC[1]||1000,every:PC[2]!=null&&PC[2]!==""?+PC[2]:60,blen:+PC[3]||10,t0:/^\d\d:\d\d$/.test(PC[4]||"")?PC[4]:"08:00",lf:+PC[5]||1,lab:H.get("pl")||"Scouts BSA pace (1.5 mph)"};
 let raw=H.get("p")?dec(H.get("p")):[], name=H.get("n")||"", tripId=H.get("trip")||"", isSample=false;
 if(raw.length<2){raw=dec(SAMPLE.p);name=SAMPLE.n;isSample=true}
 if(tripId)$("#back2d").href="hike-master.html#trip="+encodeURIComponent(tripId);
@@ -206,12 +211,19 @@ map.on("load",()=>{
 // official Forest Service trails (purple glow under the route), so you can see the route sits on the real trail
 async function loadOfficial(){
   let la0=90,la1=-90,lo0=180,lo1=-180;P.forEach(([a,b])=>{la0=Math.min(la0,a);la1=Math.max(la1,a);lo0=Math.min(lo0,b);lo1=Math.max(lo1,b)});
-  const q=new URLSearchParams({where:"1=1",geometry:[lo0-.02,la0-.02,lo1+.02,la1+.02].map(v=>v.toFixed(4)).join(","),geometryType:"esriGeometryEnvelope",inSR:"4326",spatialRel:"esriSpatialRelIntersects",outFields:"trail_name,trail_no",returnGeometry:"true",geometryPrecision:"5",outSR:"4326",f:"geojson"});
+  const q=new URLSearchParams({where:"1=1",geometry:[lo0-.02,la0-.02,lo1+.02,la1+.02].map(v=>v.toFixed(4)).join(","),geometryType:"esriGeometryEnvelope",inSR:"4326",spatialRel:"esriSpatialRelIntersects",outFields:"trail_name,trail_no,trail_class",returnGeometry:"true",geometryPrecision:"5",outSR:"4326",f:"geojson"});
   try{const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),20000);const r=await fetch("https://apps.fs.usda.gov/arcx/rest/services/EDW/EDW_TrailNFSPublish_01/MapServer/0/query?"+q,{signal:ac.signal});clearTimeout(tm);
     const j=await r.json();if(!j||!Array.isArray(j.features)||!j.features.length)return;
     map.addSource("usfs",{type:"geojson",data:j});
     map.addLayer({id:"usfs",type:"line",source:"usfs",layout:{"line-join":"round","line-cap":"round"},paint:{"line-color":"#7b4fa0","line-opacity":.35,"line-width":["interpolate",["linear"],["zoom"],11,5,16,16]}},"route-casing");
-    $("#offNote").textContent="Purple glow = official Forest Service trails.";
+    $("#offNote").textContent="Purple glow = official Forest Service trails. Point at one to see its name.";
+    // name, number and class of the official trail under the pointer
+    const tip=new maplibregl.Popup({closeButton:false,closeOnClick:false,offset:12,className:"usfs-tip"});
+    const tc=s=>String(s||"").toLowerCase().replace(/\b([a-z])/g,c=>c.toUpperCase()).replace(/\bNrt\b/,"NRT");
+    const CL={"1":"minimally developed","2":"moderately developed","3":"developed","4":"highly developed","5":"fully developed"};
+    map.on("mousemove","usfs",e=>{const f=e.features&&e.features[0];if(!f)return;const p=f.properties||{};map.getCanvas().style.cursor="pointer";
+      tip.setLngLat(e.lngLat).setHTML(`<b>${esc(tc(p.trail_name)||"Forest Service trail")}</b>${p.trail_no?"<br>USFS "+esc(p.trail_no):""}${CL[p.trail_class]?"<br>Class "+esc(p.trail_class)+", "+CL[p.trail_class]:""}`).addTo(map)});
+    map.on("mouseleave","usfs",()=>{map.getCanvas().style.cursor="";tip.remove()});
   }catch(e){}
 }
 
@@ -230,15 +242,24 @@ let Z=null; // {d:[m along route], z:[m], g:[cumulative gain m]}
       if(!r.ok)throw 0;z.push(...(await r.json()).elevation)}
   }catch(e){$("#profHint").textContent="Couldn't reach the elevation service, so gain and times are missing. The 3D terrain still works.";return}
   const sm=z.map((v,i)=>{const w=z.slice(Math.max(0,i-2),i+3).sort((a,b)=>a-b);return w[w.length>>1]});
-  const g=[0];let ref=sm[0],acc=0;for(let i=1;i<n;i++){const v=sm[i];if(v-ref>=H){acc+=v-ref;ref=v}else if(ref-v>=H)ref=v;g.push(acc)}
-  Z={d:ds,z:sm,g};
-  $("#sGain").textContent=ft(acc);$("#sHigh").textContent=ft(Math.max(...sm));$("#sTime").textContent=fmtH(hoursAt(TOT));
+  const g=[0],l=[0];let ref=sm[0],acc=0,lo=0;for(let i=1;i<n;i++){const v=sm[i];if(v-ref>=H){acc+=v-ref;ref=v}else if(ref-v>=H){lo+=ref-v;ref=v}g.push(acc);l.push(lo)}
+  Z={d:ds,z:sm,g,l};
+  $("#sGain").textContent=ft(acc);$("#sHigh").textContent=ft(Math.max(...sm));
   drawStops();
 })();
 function zi(arr,d){if(!Z)return null;let i=0;while(i<Z.d.length-2&&Z.d[i+1]<d)i++;const f=Math.max(0,Math.min(1,(d-Z.d[i])/((Z.d[i+1]-Z.d[i])||1)));return arr[i]+(arr[i+1]-arr[i])*f}
 const elevAt=d=>zi(Z?Z.z:[],d), gainAt=d=>Z?zi(Z.g,d):0;
-// Scout pace: 1.5 mph plus an hour for every 1,000 ft of climb
-const hoursAt=d=>d/M_PER_MI/PACE_MPH+gainAt(d)*FT/1000;
+// same pace model as the planner: flat speed, plus time for climbing and steep descent, times the planner's pack-weight slowdown
+const lossAt=d=>Z?zi(Z.l,d):0;
+const hoursAt=d=>(d/M_PER_MI/PACE.mph+gainAt(d)*FT/PACE.up+lossAt(d)*FT/4000)*PACE.lf;
+const restMin=t=>t==="l"||t==="r"?30:t==="c"?0:PACE.blen;
+const toMin=v=>{const[a,b]=v.split(":").map(Number);return a*60+b};
+const clock=m=>{m=Math.round(m);m=((m%1440)+1440)%1440;const hh=Math.floor(m/60),mm=m%60;return`${(hh%12)||12}:${String(mm).padStart(2,"0")} ${hh<12?"AM":"PM"}`};
+// clock time at distance d: each camp (not at the very end) starts a new day at the start time; breaks before d add their minutes
+function etaAt(d){let day=1,base=0,rest=0;for(const s of stops.slice().sort((a,b)=>a.d-b.d)){if(s.d>=d-1)break;if(s.t==="c"&&TOT-s.d>150){day++;base=hoursAt(s.d);rest=0}else rest+=restMin(s.t)}
+  return{day,min:toMin(PACE.t0)+(hoursAt(d)-base)*60+rest}}
+function totalH(){return hoursAt(TOT)+stops.filter(s=>!(s.t==="c")).reduce((a,s)=>a+restMin(s.t),0)/60}
+$("#paceNote").textContent=`Times use ${PACE.lab}: ${PACE.mph} mph on flat trail, plus 1 hour per ${PACE.up.toLocaleString()} ft of climbing${PACE.lf>1.005?", slowed "+Math.round((PACE.lf-1)*100)+"% for pack weight":""}; start ${clock(toMin(PACE.t0))}.`;
 
 // ---------- profile ----------
 const W=340,PH=110;let cursorD=null;
@@ -269,9 +290,12 @@ map.on("click",e=>{
   [...$("#addbar").children].forEach(x=>x.classList.remove("on"));$("#map").classList.remove("adding");$("#addTip").style.display="none";
   drawStops();
 });
+$("#auto").textContent=PACE.every?`Add breaks every ${PACE.every} min`:"Add breaks every hour";
 $("#auto").onclick=()=>{
   if(!Z){alert("Waiting for elevation data; try again in a moment.");return}
-  let h=1;for(let d=0;d<=TOT;d+=20){if(hoursAt(d)>=h){if(TOT-d>480&&!stops.some(s=>Math.abs(s.d-d)<480))stops.push({t:"b",d,n:`Hour ${h} break`});h++}}
+  const ev=(PACE.every||60)/60,camps=[0,...stops.filter(s=>s.t==="c"&&TOT-s.d>150).map(s=>s.d).sort((a,b)=>a-b),TOT];let n=1;
+  for(let k=0;k<camps.length-1;k++){const a=camps[k],b=camps[k+1],h0=hoursAt(a);let nx=ev;
+    for(let d=a;d<=b;d+=20){if(hoursAt(d)-h0>=nx){if(b-d>300&&!stops.some(s=>Math.abs(s.d-d)<400))stops.push({t:"b",d,n:`Break ${n++}`});nx+=ev}}}
   drawStops();
 };
 $("#clearStops").onclick=()=>{if(stops.length&&confirm("Remove all stops?")){stops=[];drawStops()}};
@@ -290,12 +314,13 @@ function drawStops(){
     return `<div class="stop"><span class="dot" style="background:${TYPES[s.t][1]}">${TYPES[s.t][0][0]}</span><div style="flex:1">
       <input data-i="${i}" value="${esc(s.n)}" placeholder="${TYPES[s.t][0]} name" aria-label="Stop name">
       <select data-ti="${i}" aria-label="Stop type">${Object.entries(TYPES).map(([k,[n]])=>`<option value="${k}"${k===s.t?" selected":""}>${n}</option>`).join("")}</select>
-      <div class="det">Mile ${(s.d/M_PER_MI).toFixed(1)}${z!=null?" · "+ft(z)+" ft":""}${Z?" · "+fmtH(hoursAt(s.d))+" from start":""}<br>${(seg/M_PER_MI).toFixed(1)} mi${Z?" and +"+ft(climb)+" ft":""} since the last stop</div></div>
+      <div class="det">Mile ${(s.d/M_PER_MI).toFixed(1)}${z!=null?" · "+ft(z)+" ft":""}${Z?(e=>` · ${e.day>1?"day "+e.day+", ":""}about ${clock(e.min)}`)(etaAt(s.d)):""}<br>${(seg/M_PER_MI).toFixed(1)} mi${Z?" and +"+ft(climb)+" ft":""} since the last stop</div></div>
       <div class="acts"><button data-go="${i}" title="Look at it">View</button><button data-del="${i}" title="Remove">✕</button></div></div>`}).join("")||'<p class="hint">No stops yet.</p>';
   // days: each camp ends a day
   const cuts=[0,...stops.filter(s=>s.t==="c").map(s=>s.d),TOT].filter((v,i,a)=>i===0||v>a[i-1]+1);
   const days=cuts.length-1;$("#sDays").textContent=days;$("#sStops").textContent=stops.length;
   $("#days").innerHTML=days>1?cuts.slice(1).map((d,i)=>`<div class="day"><b>Day ${i+1}:</b> ${((d-cuts[i])/M_PER_MI).toFixed(1)} mi${Z?` · +${ft(gainAt(d)-gainAt(cuts[i]))} ft · about ${fmtH(hoursAt(d)-hoursAt(cuts[i]))} hiking`:""}</div>`).join(""):"";
+  if(Z)$("#sTime").textContent=fmtH(totalH());
   drawProfile();saveHash();
 }
 $("#stops").oninput=e=>{const i=e.target.dataset.i;if(i!=null){stops[i].n=e.target.value.replace(/\|/g,"/");stopMarkers[i].getElement().title=stops[i].n;saveHash()}};
@@ -356,7 +381,7 @@ function step(t){
   cursorD=flyD;drawProfile();
   const si=stops.findIndex(s=>Math.abs(s.d-flyD)<speed*.6);if(si>=0)lastStop=si;
   const z=elevAt(flyD),near=lastStop>=0&&Math.abs(stops[lastStop].d-flyD)<400?stops[lastStop]:null;
-  $("#hud").innerHTML=`<b>Mile ${(flyD/M_PER_MI).toFixed(1)}</b>${z!=null?` · ${ft(z)} ft`:""}${Z?` · ${fmtH(hoursAt(flyD))} in`:""}${near?`<br>${esc(TYPES[near.t][0])}: ${esc(near.n||"stop")}`:""}`;
+  $("#hud").innerHTML=`<b>Mile ${(flyD/M_PER_MI).toFixed(1)}</b>${z!=null?` · ${ft(z)} ft`:""}${Z?` · about ${clock(etaAt(flyD).min)}`:""}${near?`<br>${esc(TYPES[near.t][0])}: ${esc(near.n||"stop")}`:""}`;
   if(flyD>=TOT){flying=false;$("#play").textContent="▶ Fly it again";return}
   requestAnimationFrame(step);
 }
@@ -397,6 +422,7 @@ $("#hour").oninput=setSun;$("#date").oninput=setSun;
 
 // ---------- share link ----------
 function saveHash(){const h=new URLSearchParams();if(tripId)h.set("trip",tripId);if(name&&!isSample)h.set("n",name);if(!isSample)h.set("p",enc(raw));
+  if(H.get("pace"))h.set("pace",H.get("pace"));if(H.get("pl"))h.set("pl",H.get("pl"));
   if(stops.length)h.set("s",stops.map(s=>`${s.t}.${Math.round(s.d)}.${s.n}`).join("|"));h.set("date",$("#date").value);h.set("hr",$("#hour").value);
   history.replaceState(null,"","#"+h.toString())}
 $("#share").onclick=async()=>{try{await navigator.clipboard.writeText(location.href);$("#share").textContent="Link copied"}catch(e){prompt("Copy this link:",location.href)}setTimeout(()=>$("#share").textContent="Copy link to this plan",2000)};
