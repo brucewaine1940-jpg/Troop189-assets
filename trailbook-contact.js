@@ -437,7 +437,7 @@ function beforeYouGo(i){
   const tel=c.phone?`<a class="num" href="tel:${c.phone.replace(/ ext.*$/,"").replace(/[^0-9]/g,"")}">${c.phone}</a>`:"";
   const st=s?`<p class="byg-status ${s.s}">${s.s==="closed"?"Closed":s.s==="seasonal"?"Seasonal":"Check status before planning"}${s.opens?` · expected to reopen ${s.opens}`:""}${s.why?`. ${s.why}`:""}${s.checked?` (last checked ${s.checked})`:""}</p>`:"";
   const k=COORDS[i.id], ll=k&&k.ll;
-  const wx=ll?`<p>Weather and directions for ${k.at}: <a href="https://forecast.weather.gov/MapClick.php?lat=${ll[0]}&lon=${ll[1]}" target="_blank" rel="noopener">7-day forecast ↗</a> · <a href="https://www.google.com/maps/dir/?api=1&destination=${k.q?encodeURIComponent(k.q):ll[0]+","+ll[1]}" target="_blank" rel="noopener">Directions ↗</a></p>`:"";
+  const wx=ll?`<p>Weather and directions for ${k.at}: <a href="https://forecast.weather.gov/MapClick.php?lat=${ll[0]}&lon=${ll[1]}" target="_blank" rel="noopener">7-day forecast ↗</a> · <a href="https://www.google.com/maps/dir/?api=1&destination=${k.q?encodeURIComponent(k.q):ll[0]+","+ll[1]}" target="_blank" rel="noopener">Directions ↗</a>${["Hikes","Backpacking","Rocks & peaks"].includes(i.cat)&&!/hike-master/.test(location.pathname)?` · <a href="hike-master.html#trip=${i.id}">Plan the route in Hike Master</a>`:""}</p>`:"";
   const links=[c.cond&&`<a href="${c.cond}" target="_blank" rel="noopener">Current conditions ↗</a>`,c.book&&`<a href="${c.book}" target="_blank" rel="noopener">Book / permits ↗</a>`].filter(Boolean).join(" · ");
   return `<div class="byg"><b>Before you go</b>${st}${c.who?`<p>${c.who}${tel?`: ${tel}`:""}</p>`:tel?`<p>Call: ${tel}</p>`:`<p class="byg-none">No phone listed yet. Use the source link to contact them.</p>`}${links?`<p>${links}</p>`:""}${wx}</div>`;
 }
@@ -461,7 +461,7 @@ function beforeYouGo(i){
     }
     const r = rows[box.dataset.done]; if (!r) return;
     card.dataset.byg = "1";
-    const i = { id: r[0], link: r[11], ...(r[12] || {}) };
+    const i = { id: r[0], cat: r[2], link: r[11], ...(r[12] || {}) };
     // the old "Call:" line is replaced by the box (route cards keep their "Getting there" line)
     card.querySelectorAll("p.phone").forEach(p => { if (/^Call:/.test(p.textContent.trim())) p.remove(); });
     const s = statusFor(i), meta = card.querySelector(".meta");
