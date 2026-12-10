@@ -75,11 +75,21 @@ label.tog{display:flex;align-items:center;gap:6px;font-size:14px}
 .packet ul{margin:4px 0;padding-left:18px;columns:2;font-size:13px}
 .blank{border-bottom:1px solid #999;display:inline-block;min-width:180px}
 .foot{font-size:12px;color:var(--muted);margin-top:14px}
+.fld{display:block;font-size:13px;color:var(--muted);margin:6px 0}
+.fld select,.fld input{display:block;width:100%;margin-top:2px;padding:7px;border:1px solid var(--line);border-radius:6px;font:15px var(--body);color:var(--ink);background:var(--surface)}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.wpm.auto{border-style:dashed;opacity:.92}
+.tag{font-size:11px;background:var(--forest-soft);color:var(--forest);border-radius:4px;padding:0 5px;margin-left:4px}
+.stopsTbl{width:100%;border-collapse:collapse;font-size:12px;margin:6px 0}
+.stopsTbl th,.stopsTbl td{border:1px solid #bbb;padding:3px 5px;text-align:left}
+.stopsTbl td.n{text-align:right;white-space:nowrap}
 @media (max-width:820px){.app{grid-template-columns:1fr;height:auto}.panel{border-right:0}#map{height:60vh}}
 @media print{
   header .sub,header a,.noprint,.leaflet-control-container{display:none!important}
   .app{display:block;height:auto}.panel{overflow:visible;border:0;padding:0}
-  #map{height:420px;page-break-inside:avoid;border:1px solid #999}
+  #map{display:none!important}
+  #printMap canvas{width:100%;height:auto;border:1px solid #999;page-break-inside:avoid;display:block}
+  #printMeta{font-size:12px;margin:2px 0 6px}
   .print-only{display:block}
   body{background:#fff;font-size:12px}
   header{background:#fff;color:#000;border-bottom:2px solid #000;padding:4px 0}
@@ -91,25 +101,40 @@ label.tog{display:flex;align-items:center;gap:6px;font-size:14px}
 <div class="app">
 <div class="panel">
   <h2 id="ttl">Pick a trailhead</h2>
-  <select id="trip" class="noprint"></select>
+  <div class="print-only" id="printMeta"></div>
+  <div class="print-only" id="printMap"></div>
+  <select id="trip" class="noprint" aria-label="Trailhead"></select>
   <p class="hint noprint">Or click anywhere on the map to start from there.</p>
   <div id="status"></div>
 
   <div class="noprint">
     <h2>Plot your route</h2>
-    <p class="hint">Click along the trail. With "Follow trails" on, the route sticks to mapped trails and fire roads between your clicks.</p>
-    <p class="hint"><b>Drag any point</b> to move it. <b>Click a point</b> to name it, mark it as a break, lunch, water, camp or viewpoint stop, or delete it.</p>
+    <label class="fld">Go to a destination<select id="dest" disabled><option value="">Pick a trailhead first…</option></select></label>
+    <p class="hint">Finds the shortest trail route from your start. Camps, peaks, falls and water come from OpenStreetMap; you can also click their round icons on the map.</p>
+    <div id="routeMsg"></div>
+    <p class="hint">Or click along the trail yourself. Points <b>snap to the nearest trail</b> (within about 500 m) and the route follows the trails between clicks. <b>Drag</b> a point to move it; <b>click</b> a point to name it, mark it as a stop, or delete it.</p>
     <div class="row">
-      <label class="tog"><input type="checkbox" id="snap" checked> Follow trails</label>
+      <label class="tog"><input type="checkbox" id="snap" checked> Snap to trails</label>
       <label class="tog"><input type="checkbox" id="oab"> Out and back</label>
     </div>
     <div class="row">
       <button id="undo">Undo</button><button id="clear">Clear</button><button id="loop">Close the loop</button>
     </div>
+
+    <h2>Pace &amp; breaks</h2>
+    <label class="fld">Who's hiking<select id="group"></select></label>
+    <label class="fld" id="mphRow" hidden>Speed on flat trail (mph)<input type="number" id="mph" min="0.5" max="4" step="0.1" value="1.5"></label>
+    <div class="grid3">
+      <label class="fld">Rest every<select id="every"><option value="0">No auto breaks</option><option value="30">30 min</option><option value="45">45 min</option><option value="60" selected>1 hour</option><option value="90">1½ hours</option><option value="120">2 hours</option></select></label>
+      <label class="fld">Break length<select id="blen"><option value="5">5 min</option><option value="10" selected>10 min</option><option value="15">15 min</option><option value="20">20 min</option></select></label>
+      <label class="fld">Start hiking<input type="time" id="t0" value="08:00"></label>
+    </div>
+    <p class="hint" id="paceNote"></p>
   </div>
 
   <h2>Stops</h2>
-  <div id="stopList"><p class="hint">No stops yet. Click a route point to mark one.</p></div>
+  <div id="stopList" class="noprint"></div>
+  <div class="print-only"><table class="stopsTbl" id="printStops"></table></div>
 
   <h2>The numbers</h2>
   <div class="stats">
@@ -117,7 +142,7 @@ label.tog{display:flex;align-items:center;gap:6px;font-size:14px}
     <div class="stat"><b id="sGain">0</b><span>Ft gain</span></div>
     <div class="stat"><b id="sHigh">–</b><span>High point</span></div>
     <div class="stat"><b id="sLoss">0</b><span>Ft loss</span></div>
-    <div class="stat"><b id="sTime">–</b><span>Scout pace</span></div>
+    <div class="stat"><b id="sTime">–</b><span>With breaks</span></div>
     <div class="stat"><b id="sClass">–</b><span>Award</span></div>
   </div>
   <div id="rating" class="rating" style="display:none"></div>
@@ -141,7 +166,7 @@ label.tog{display:flex;align-items:center;gap:6px;font-size:14px}
       <li><b>Google Earth</b> on a computer, to see the route in 3D.</li></ul>
       <p><b>Tip:</b> before the trip, give each adult leader the file, and download the offline map in their app while still on Wi-Fi.</p>
     </div>
-    <div class="help" id="hPrint" hidden><p><b>The Trip Packet is a paper plan.</b> It prints the map, the miles, climb and time, your stops, the Ten Essentials and blanks for leader, turnaround time and home contact. Leave one copy at home and carry one; paper works when batteries die.</p></div>
+    <div class="help" id="hPrint" hidden><p><b>The Trip Packet is a paper plan.</b> It prints a topo map of your route with every stop marked, the miles, climb and time, a stop-by-stop schedule with clock times, the Ten Essentials and blanks for leader, turnaround time and home contact. Leave one copy at home and carry one; paper works when batteries die.</p></div>
     <div class="help" id="hShare" hidden><p><b>The share link copies this exact plan</b> (trailhead, route, stops) to your clipboard. Paste it in a text or email to other leaders; it opens the same plan for them. Nothing is saved on a server, so keep the link.</p></div>
     <div class="help" id="h3d" hidden><p><b>The 3D view</b> shows your route on real mountains you can tilt and turn. You can fly along the trail, add or move break and camp pins, and see sun and shade for your trip date and time.</p></div>
     <div class="links" id="links"></div>
@@ -161,7 +186,7 @@ label.tog{display:flex;align-items:center;gap:6px;font-size:14px}
     <p><b>Leave a copy of this packet with someone at home.</b> In an emergency call 911 and give the trail name and the nearest trailhead.</p>
   </div>
 
-  <p class="foot">Trail lines © OpenStreetMap contributors (may be incomplete or out of date). Elevation from Open-Meteo (Copernicus DEM, about 90 m detail), so totals are estimates. Base maps: USGS The National Map, OpenTopoMap. Always check closures before you go.</p>
+  <p class="foot">Trail lines © OpenStreetMap contributors (may be incomplete or out of date). Elevation from Open-Meteo (Copernicus DEM, about 90 m detail), so totals are estimates. Base maps: USGS The National Map, OpenTopoMap. Hiking times are starting estimates (flat-trail speed plus extra time for climbing and steep descents); adjust the group setting to match your Scouts. Always check closures before you go.</p>
 </div>
 <div id="map"></div>
 </div>
@@ -174,9 +199,15 @@ label.tog{display:flex;align-items:center;gap:6px;font-size:14px}
 const $=s=>document.querySelector(s);
 const HM_CATS=["Hikes","Backpacking","Rocks & peaks"];
 const rows={};T.forEach(r=>rows[r[0]]=r);
-const M_PER_MI=1609.344, FT=3.28084;
+const M_PER_MI=1609.344, FT=3.28084, SNAP_M=500, RADIUS_M=8000;
 // free OpenStreetMap servers, tried in order: the main one is often full ("at capacity"), so fall back to mirrors
 const OVERPASS=["https://overpass-api.de/api/interpreter","https://maps.mail.ru/osm/tools/overpass/api/interpreter","https://overpass.kumi.systems/api/interpreter","https://overpass.private.coffee/api/interpreter"];
+// stop types ("" = plain route point)
+const TYPES={"":["Route point","#c4561b"],b:["Break","#2d5e86"],l:["Lunch","#8a6a2c"],w:["Water","#1f8a9b"],c:["Camp","#24553f"],v:["Viewpoint","#7b4fa0"]};
+// hiking pace: speed on flat trail, plus an hour for every `up` feet climbed and every 4,000 ft of descent (starting estimates)
+const PACE={cubs:{lab:"Cub Scouts (ages 7–10)",mph:1.0,up:700},scouts:{lab:"Scouts BSA (ages 11–17)",mph:1.5,up:1000},adults:{lab:"Older Scouts and adults, day packs",mph:2.0,up:1000},packs:{lab:"Backpacking with full packs",mph:1.25,up:800},custom:{lab:"Custom speed…",mph:1.5,up:1000}};
+const DOWN_FT_PER_H=4000, LUNCH_MIN=30;
+$("#group").innerHTML=Object.entries(PACE).map(([k,v])=>`<option value="${k}">${v.lab}</option>`).join("");$("#group").value="scouts";
 
 // trailheads: Trailbook hikes, backpacking and peaks that have a start point; Angeles NF first
 const picks=T.filter(r=>HM_CATS.includes(r[2])&&COORDS[r[0]]);
@@ -185,49 +216,65 @@ const opt=r=>`<option value="${r[0]}">${r[1]} · ${COORDS[r[0]].at}</option>`;
 $("#trip").innerHTML=`<option value="">Choose a trailhead…</option><optgroup label="Angeles National Forest (pilot)">${picks.filter(isANF).sort((a,b)=>a[1].localeCompare(b[1])).map(opt).join("")}</optgroup><optgroup label="Everywhere else">${picks.filter(r=>!isANF(r)).sort((a,b)=>a[1].localeCompare(b[1])).map(opt).join("")}</optgroup>`;
 
 // ---------- map ----------
+const USGS_TOPO="https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/{z}/{y}/{x}";
 const map=L.map("map",{zoomControl:true}).setView([34.25,-118.05],10);
 const base={
-  "USGS Topo":L.tileLayer("https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/{z}/{y}/{x}",{maxZoom:16,attribution:"USGS The National Map"}),
+  "USGS Topo":L.tileLayer(USGS_TOPO,{maxZoom:16,attribution:"USGS The National Map"}),
   "OpenTopoMap":L.tileLayer("https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png",{maxZoom:17,attribution:"© OpenStreetMap contributors, SRTM · OpenTopoMap (CC-BY-SA)"}),
   "Satellite (USGS)":L.tileLayer("https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/{z}/{y}/{x}",{maxZoom:16,attribution:"USGS The National Map"})
 };
 base["USGS Topo"].addTo(map);L.control.layers(base).addTo(map);L.control.scale({imperial:true,metric:false}).addTo(map);
-const trailLayer=L.layerGroup().addTo(map), routeLine=L.polyline([],{color:"#c4561b",weight:5,opacity:.9}).addTo(map), wpLayer=L.layerGroup().addTo(map);
+const trailLayer=L.layerGroup().addTo(map), routeLine=L.polyline([],{color:"#c4561b",weight:5,opacity:.9}).addTo(map), wpLayer=L.layerGroup().addTo(map), poiLayer=L.layerGroup().addTo(map);
 let thMarker=null, hiLite=null;
 
 // ---------- state ----------
-let tripId="", graph=null;            // graph: {nodes:Map(id->[lat,lon]), adj:Map(id->[[id,m]]), names:Map(name->[[latlng...]...])}
-let wps=[];                            // waypoints: {ll:[lat,lon], node:id|null}
-let legs=[];
-// stop types for route points ("" = plain route point)
-const TYPES={"":["Route point","#c4561b"],b:["Break","#2d5e86"],l:["Lunch","#8a6a2c"],w:["Water","#1f8a9b"],c:["Camp","#24553f"],v:["Viewpoint","#7b4fa0"]};                           // legs[i] = array of [lat,lon] from wps[i] to wps[i+1]
-let elev=null;                         // {pts:[[lat,lon,distM]], z:[m]}
+let tripId="", graph=null;   // graph: {nodes:Map(id->[lat,lon]), adj:Map(id->[[id,m]]), names:Map(name->[[latlng...]...])}
+let wps=[];                   // route points: {ll:[lat,lon], node:id|null, t:type, n:name}
+let legs=[];                  // legs[i] = [lat,lon]… from wps[i] to wps[i+1]
+let pins=[];                  // stops placed along the route but not shaping it: {ll, t, n} (moved or edited auto breaks)
+let autos=[];                 // automatic breaks, recomputed from the pace settings: {d, t:"b", n, auto:true}
+let noAuto=[];                // spots where the leader deleted an automatic break
+let pois=[];                  // destinations from OpenStreetMap: {ll, t, kind, n}
+let elev=null, prof=null;     // elev: {pts:[[lat,lon,distM]], z:[m]}; prof: smoothed {d,z,g,l} (cumulative gain/loss in m)
 
 // ---------- geometry ----------
 function hav(a,b){const R=6371008.8,t=Math.PI/180,dl=(b[0]-a[0])*t,dn=(b[1]-a[1])*t,x=Math.sin(dl/2)**2+Math.cos(a[0]*t)*Math.cos(b[0]*t)*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(x))}
 function pathLen(p){let d=0;for(let i=1;i<p.length;i++)d+=hav(p[i-1],p[i]);return d}
 function fullPath(){if(!wps.length)return[];let p=[wps[0].ll];legs.forEach(l=>p=p.concat(l.slice(1)));if($("#oab").checked&&p.length>1)p=p.concat(p.slice(0,-1).reverse());return p}
+function cumul(p){const c=[0];for(let i=1;i<p.length;i++)c.push(c[i-1]+hav(p[i-1],p[i]));return c}
+function pointAt(p,c,d){d=Math.max(0,Math.min(c[c.length-1],d));let i=0;while(i<c.length-2&&c[i+1]<d)i++;const f=(d-c[i])/((c[i+1]-c[i])||1);return[p[i][0]+(p[i+1][0]-p[i][0])*f,p[i][1]+(p[i+1][1]-p[i][1])*f]}
+function distOnPath(p,c,ll){let bi=0,bd=Infinity;for(let i=0;i<p.length;i++){const d=hav(p[i],ll);if(d<bd){bd=d;bi=i}}return c[bi]}
+const wpDist=i=>{let d=0;for(let k=0;k<i&&k<legs.length;k++)d+=pathLen(legs[k]);return d};
+const mi=m=>(m/M_PER_MI).toFixed(1), ft=m=>Math.round(m*FT).toLocaleString();
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 
-// ---------- trails from OpenStreetMap ----------
+// ---------- trails and destinations from OpenStreetMap ----------
 async function loadTrails(lat,lon){
-  trailLayer.clearLayers();graph=null;$("#trails").innerHTML='<span class="hint">Loading trails…</span>';
-  const q=`[out:json][timeout:25];(way["highway"~"^(path|footway|track|bridleway|steps)$"](around:7000,${lat},${lon});way["highway"]["sac_scale"](around:7000,${lat},${lon}););out body;>;out skel qt;`;
+  trailLayer.clearLayers();poiLayer.clearLayers();graph=null;pois=[];fillDest();$("#trails").innerHTML='<span class="hint">Loading trails…</span>';
+  const A=`(around:${RADIUS_M},${lat},${lon})`;
+  const q=`[out:json][timeout:30];(way["highway"~"^(path|footway|track|bridleway|steps)$"]${A};way["highway"]["sac_scale"]${A};)->.t;.t out body;.t >;out skel qt;`+
+    `(node["tourism"~"^(camp_site|wilderness_hut|viewpoint)$"]${A};way["tourism"~"^(camp_site|wilderness_hut)$"]${A};node["natural"~"^(peak|spring|saddle)$"]${A};node["waterway"="waterfall"]${A};node["amenity"="drinking_water"]${A};);out center tags;`;
   try{
     let j=null;
-    for(const url of OVERPASS){
-      try{const r=await fetch(url,{method:"POST",body:"data="+encodeURIComponent(q),headers:{"Content-Type":"application/x-www-form-urlencoded"}});
-        if(!r.ok)continue;const d=JSON.parse(await r.text());if(d&&Array.isArray(d.elements)){j=d;break}}catch(e){}
-      $("#trails").innerHTML='<span class="hint">Main trail server busy, trying a backup…</span>';
+    $("#trails").innerHTML='<span class="hint">Loading trails and destinations (usually 10–30 seconds)…</span>';
+    for(const[k,url]of OVERPASS.entries()){
+      // the free servers can be slow when busy: give each one a time limit, then move to the next
+      const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),k===OVERPASS.length-1?45000:20000);
+      try{const r=await fetch(url,{method:"POST",body:"data="+encodeURIComponent(q),headers:{"Content-Type":"application/x-www-form-urlencoded"},signal:ac.signal});
+        if(r.ok){const d=JSON.parse(await r.text());if(d&&Array.isArray(d.elements)){j=d;clearTimeout(tm);break}}}catch(e){}
+      clearTimeout(tm);
+      $("#trails").innerHTML='<span class="hint">Trail server busy, trying a backup…</span>';
     }
     if(!j)throw new Error("all servers busy");
     buildGraph(j);
-  }catch(e){graph=null;$("#trails").innerHTML='<span class="msg warn">Couldn\'t load trail lines right now (the free OpenStreetMap server may be busy). You can still plot a route by clicking; turn off "Follow trails".</span>';}
+  }catch(e){graph=null;$("#trails").innerHTML='<span class="msg warn">Couldn\'t load trail lines right now (the free OpenStreetMap server may be busy). You can still plot a route by clicking; turn off "Snap to trails".</span>';fillDest()}
 }
+const poiKind=t=>t.tourism==="camp_site"||t.tourism==="wilderness_hut"?["c","Camp"]:t.natural==="peak"?["v","Peak"]:t.waterway==="waterfall"?["v","Waterfall"]:t.tourism==="viewpoint"?["v","Viewpoint"]:t.natural==="saddle"?["v","Saddle"]:t.natural==="spring"?["w","Spring"]:t.amenity==="drinking_water"?["w","Drinking water"]:null;
 function buildGraph(j){
   const nodes=new Map(),adj=new Map(),names=new Map();
   j.elements.forEach(e=>{if(e.type==="node")nodes.set(e.id,[e.lat,e.lon])});
   const link=(a,b)=>{const pa=nodes.get(a),pb=nodes.get(b);if(!pa||!pb)return;const d=hav(pa,pb);(adj.get(a)||adj.set(a,[]).get(a)).push([b,d]);(adj.get(b)||adj.set(b,[]).get(b)).push([a,d])};
-  j.elements.filter(e=>e.type==="way").forEach(w=>{
+  j.elements.filter(e=>e.type==="way"&&Array.isArray(e.nodes)).forEach(w=>{
     for(let i=1;i<w.nodes.length;i++)link(w.nodes[i-1],w.nodes[i]);
     const ll=w.nodes.map(n=>nodes.get(n)).filter(Boolean), nm=(w.tags&&w.tags.name)||"";
     const road=w.tags&&w.tags.highway==="track";
@@ -235,14 +282,22 @@ function buildGraph(j){
     if(nm)(names.get(nm)||names.set(nm,[]).get(nm)).push(ll);
   });
   graph={nodes,adj,names};
-  // the start was placed before trails loaded: stick it to the nearest trail if one is close
-  if(wps.length===1&&!wps[0].node){const n=nearestNode(wps[0].ll,400);if(n){wps[0]={...wps[0],ll:graph.nodes.get(n),node:n};redraw()}}
+  // destinations (camps, peaks, falls, water)
+  const seen=new Set();
+  pois=j.elements.map(e=>{if(!e.tags)return null;const k=poiKind(e.tags);if(!k)return null;const ll=e.type==="node"?[e.lat,e.lon]:e.center?[e.center.lat,e.center.lon]:null;if(!ll)return null;
+    const n=e.tags.name||("Unnamed "+k[1].toLowerCase()),key=n+"|"+ll[0].toFixed(3)+ll[1].toFixed(3);if(seen.has(key))return null;seen.add(key);
+    return{ll,t:k[0],kind:k[1],n,ele:e.tags.ele?Math.round(+e.tags.ele*FT):null}}).filter(Boolean);
+  pois.forEach(p=>L.circleMarker(p.ll,{radius:6,color:"#fff",weight:2,fillColor:TYPES[p.t][1],fillOpacity:1,bubblingMouseEvents:false})
+    .bindTooltip(`${esc(p.n)} (${p.kind}${p.ele?", "+p.ele.toLocaleString()+" ft":""}) · click to route here`).on("click",()=>routeTo(p)).addTo(poiLayer));
+  fillDest();
+  // points placed before the trails arrived: snap them now and route between them along the trails
+  if(wps.length&&$("#snap").checked){wps=wps.map(w=>{if(w.node)return w;const n=nearestNode(w.ll,SNAP_M);return n?{...w,ll:nodes.get(n),node:n}:w});legs=wps.slice(1).map((w,i)=>legBetween(wps[i],w));redraw()}
   const list=[...names.entries()].map(([n,segs])=>[n,segs.reduce((s,l)=>s+pathLen(l),0)]).sort((a,b)=>a[0].localeCompare(b[0]));
-  $("#trails").innerHTML=list.length?list.map(([n,m])=>`<div data-n="${n.replace(/"/g,"&quot;")}">${n} <span class="hint">· ${(m/M_PER_MI).toFixed(1)} mi mapped</span></div>`).join(""):'<span class="hint">No named trails mapped within about 4 miles.</span>';
+  $("#trails").innerHTML=list.length?list.map(([n,m])=>`<div data-n="${esc(n)}">${esc(n)} <span class="hint">· ${mi(m)} mi mapped</span></div>`).join(""):'<span class="hint">No named trails mapped within about 5 miles.</span>';
 }
 $("#trails").onclick=e=>{const d=e.target.closest("[data-n]");if(!d||!graph)return;if(hiLite)map.removeLayer(hiLite);hiLite=L.polyline(graph.names.get(d.dataset.n),{color:"#2d5e86",weight:7,opacity:.6}).addTo(map);map.fitBounds(hiLite.getBounds(),{padding:[30,30]})};
 
-function nearestNode(ll,maxM=150){if(!graph)return null;let best=null,bd=maxM;for(const[id,p]of graph.nodes){if(!graph.adj.has(id))continue;const d=hav(ll,p);if(d<bd){bd=d;best=id}}return best}
+function nearestNode(ll,maxM=SNAP_M){if(!graph)return null;let best=null,bd=maxM;for(const[id,p]of graph.nodes){if(!graph.adj.has(id))continue;const d=hav(ll,p);if(d<bd){bd=d;best=id}}return best}
 function shortest(a,b){ // Dijkstra with a binary heap
   if(a===b)return[graph.nodes.get(a)];
   const dist=new Map([[a,0]]),prev=new Map(),h=[[0,a]];
@@ -251,13 +306,41 @@ function shortest(a,b){ // Dijkstra with a binary heap
   while(h.length){const[d,u]=pop();if(u===b)break;if(d>dist.get(u))continue;for(const[v,w]of graph.adj.get(u)||[]){const nd=d+w;if(nd<(dist.has(v)?dist.get(v):Infinity)){dist.set(v,nd);prev.set(v,u);push([nd,v])}}}
   if(!dist.has(b))return null;const out=[];for(let u=b;u!==undefined;u=prev.get(u))out.push(graph.nodes.get(u));return out.reverse();
 }
+function legBetween(a,b){let leg=null;if(graph&&a.node&&b.node)leg=shortest(a.node,b.node);return leg&&leg.length?leg:[a.ll,b.ll]}
+
+// ---------- destinations: pick one and the route fills in ----------
+function fillDest(){
+  const s=$("#dest");
+  if(!wps.length){s.disabled=true;s.innerHTML='<option value="">Pick a trailhead first…</option>';return}
+  if(!graph){s.disabled=true;s.innerHTML='<option value="">Loading destinations…</option>';return}
+  if(!pois.length){s.disabled=true;s.innerHTML='<option value="">No camps, peaks or water mapped nearby</option>';return}
+  const o=wps[0].ll,g=[["c","Camps"],["v","Peaks, falls and viewpoints"],["w","Water"]];
+  s.disabled=false;
+  s.innerHTML='<option value="">Choose a destination…</option>'+g.map(([t,lab])=>{const l=pois.map((p,i)=>[p,i]).filter(([p])=>p.t===t).sort((a,b)=>hav(o,a[0].ll)-hav(o,b[0].ll)).slice(0,40);
+    return l.length?`<optgroup label="${lab}">${l.map(([p,i])=>`<option value="${i}">${esc(p.n)} · ${mi(hav(o,p.ll))} mi away${p.ele?" · "+p.ele.toLocaleString()+" ft":""}</option>`).join("")}</optgroup>`:""}).join("");
+}
+$("#dest").onchange=e=>{const i=e.target.value;if(i!=="")routeTo(pois[+i]);e.target.value=""};
+function routeMsg(t,warn){$("#routeMsg").innerHTML=t?`<div class="msg${warn?" warn":""}">${t}</div>`:""}
+function routeTo(p){
+  if(!wps.length){routeMsg("Pick a trailhead or click a start point first.",1);return}
+  if(!graph){routeMsg("Trail lines are still loading; try again in a moment.",1);return}
+  if(!wps[0].node){const n=nearestNode(wps[0].ll,SNAP_M*2);if(n)wps[0]={...wps[0],ll:graph.nodes.get(n),node:n}}
+  const dn=nearestNode(p.ll,SNAP_M);
+  if(!wps[0].node||!dn){routeMsg(`${esc(p.n)} isn't within about 500 m of a mapped trail, so it can't be routed automatically. Click a route by hand instead.`,1);return}
+  const path=shortest(wps[0].node,dn);
+  if(!path){routeMsg(`The map data has no connected trail between your start and ${esc(p.n)}. Click a route by hand, or pick another destination.`,1);return}
+  wps=[wps[0],{ll:graph.nodes.get(dn),node:dn,t:p.t,n:p.n}];legs=[path];pins=[];noAuto=[];map.closePopup();
+  redraw();map.fitBounds(L.latLngBounds(path),{padding:[30,30]});
+  routeMsg(`Routed to <b>${esc(p.n)}</b>: ${mi(pathLen(path))} mi one way along the trails.${$("#oab").checked?"":" Tick <b>Out and back</b> to add the return trip."} Drag any point to change the way it goes.`);
+}
 
 // ---------- route editing ----------
 function addPoint(ll){
-  const snap=$("#snap").checked&&graph;let node=snap?nearestNode(ll):null;const p=node?graph.nodes.get(node):ll;
+  const snap=$("#snap").checked&&graph;const node=snap?nearestNode(ll):null;const p=node?graph.nodes.get(node):ll;
+  if(snap&&!node)routeMsg("That spot is more than about 500 m from a mapped trail, so it wasn't snapped.",1);
   const w={ll:p,node,t:"",n:""};
   if(wps.length)legs.push(legBetween(wps[wps.length-1],w));
-  wps.push(w);redraw();
+  wps.push(w);redraw();if(wps.length===1)fillDest();
 }
 map.on("click",e=>{
   if(skipClick){skipClick=false;return}
@@ -265,25 +348,9 @@ map.on("click",e=>{
   addPoint([e.latlng.lat,e.latlng.lng]);
 });
 $("#undo").onclick=()=>{if(!wps.length)return;wps.pop();legs.pop();redraw()};
-$("#clear").onclick=()=>{wps=[];legs=[];redraw()};
+$("#clear").onclick=()=>{wps=wps.slice(0,1);legs=[];pins=[];noAuto=[];routeMsg("");redraw()};
 $("#loop").onclick=()=>{if(wps.length>1)addPoint(wps[0].ll)};
 $("#oab").onchange=redraw;
-
-function legBetween(a,b){let leg=null;if(graph&&a.node&&b.node)leg=shortest(a.node,b.node);return leg&&leg.length?leg:[a.ll,b.ll]}
-function mileAt(i){let d=0;for(let k=0;k<i&&k<legs.length;k++)d+=pathLen(legs[k]);return d/M_PER_MI}
-function drawMarkers(){
-  wpLayer.clearLayers();
-  wps.forEach((w,i)=>{
-    const typed=!!w.t,sz=typed?24:i===0?20:12,col=typed?TYPES[w.t][1]:i===0?"#24553f":"#c4561b",txt=typed?TYPES[w.t][0][0]:i===0?"S":"";
-    const m=L.marker(w.ll,{draggable:true,autoPan:true,icon:L.divIcon({className:"wpi",iconSize:[sz,sz],html:`<div class="wpm" style="background:${col}">${txt}</div>`}),title:w.n||(typed?TYPES[w.t][0]:i===0?"Start":"Route point")});
-    m.on("click",()=>editPoint(i));
-    m.on("dragend",e=>movePoint(i,e.target.getLatLng()));
-    m.addTo(wpLayer);
-  });
-  const st=wps.map((w,i)=>[w,i]).filter(([w])=>w.t||w.n);
-  $("#stopList").innerHTML=st.length?st.map(([w,i])=>`<div class="stoprow"><span class="wpm" style="width:22px;height:22px;flex:none;background:${TYPES[w.t||""][1]}">${w.t?TYPES[w.t][0][0]:""}</span><div class="d">${esc(w.n||TYPES[w.t][0])}<small>${w.t?TYPES[w.t][0]+" · ":""}mile ${mileAt(i).toFixed(1)}</small></div><button class="noprint" data-e="${i}">Edit</button></div>`).join(""):'<p class="hint">No stops yet. Click a route point to mark one.</p>';
-}
-$("#stopList").onclick=e=>{const i=e.target.dataset.e;if(i!=null){map.panTo(wps[i].ll);editPoint(+i)}};
 function movePoint(i,latlng){
   const ll=[latlng.lat,latlng.lng],node=$("#snap").checked&&graph?nearestNode(ll):null;
   wps[i]={...wps[i],ll:node?graph.nodes.get(node):ll,node};
@@ -298,29 +365,127 @@ function deletePoint(i){
   else{wps.splice(i,1);legs.splice(i-1,2,legBetween(wps[i-1],wps[i]))}
   map.closePopup();redraw();
 }
-function editPoint(i){
-  const w=wps[i],el=document.createElement("div");el.className="wpedit";
-  el.innerHTML=`<b>${i===0?"Start":"Point "+i} · mile ${mileAt(i).toFixed(1)}</b>
-    <label>Mark as<select>${Object.entries(TYPES).map(([k,[n]])=>`<option value="${k}">${n}</option>`).join("")}</select></label>
+// one edit box for route points, placed stops and automatic breaks
+function editBox(title,cur,withRoutePoint,onSave,onDel){
+  const el=document.createElement("div");el.className="wpedit";
+  el.innerHTML=`<b>${title}</b>
+    <label>Mark as<select>${Object.entries(TYPES).filter(([k])=>withRoutePoint||k).map(([k,[n]])=>`<option value="${k}">${n}</option>`).join("")}</select></label>
     <label>Name or note<input type="text" maxlength="60" placeholder="e.g. Shade under the oaks"></label>
-    <div class="row"><button data-a="del">Delete point</button><button class="primary" data-a="ok">Done</button></div>`;
-  const sel=el.querySelector("select"),inp=el.querySelector("input");sel.value=w.t||"";inp.value=w.n||"";
-  const save=()=>{w.t=sel.value;w.n=inp.value.replace(/[|]/g,"/").trim();drawMarkers();saveHash()};
-  sel.onchange=save;inp.oninput=save;inp.onkeydown=e=>{if(e.key==="Enter")map.closePopup()};
-  el.querySelector('[data-a="del"]').onclick=()=>deletePoint(i);
-  el.querySelector('[data-a="ok"]').onclick=()=>map.closePopup();
-  L.popup({offset:[0,-8]}).setLatLng(w.ll).setContent(el).openOn(map);
+    <div class="row"><button data-a="del">Delete</button><button class="primary" data-a="ok">Done</button></div>`;
+  const sel=el.querySelector("select"),inp=el.querySelector("input");sel.value=cur.t||"";inp.value=cur.n||"";
+  const save=()=>onSave(sel.value,inp.value.replace(/[|~]/g,"/").trim());
+  sel.onchange=save;inp.onchange=save;inp.onkeydown=e=>{if(e.key==="Enter"){save();map.closePopup()}};
+  el.querySelector('[data-a="del"]').onclick=()=>{map.closePopup();onDel()};
+  el.querySelector('[data-a="ok"]').onclick=()=>{save();map.closePopup()};
+  return el;
 }
-// a click that only closes an open point editor should not also add a route point
+function editPoint(i){
+  const w=wps[i];
+  L.popup({offset:[0,-8]}).setLatLng(w.ll).setContent(editBox(`${i===0?"Start":"Route point "+i} · mile ${mi(wpDist(i))}`,w,true,(t,n)=>{w.t=t;w.n=n;refresh()},()=>deletePoint(i))).openOn(map);
+}
+function editStop(s){ // a placed stop or an automatic break
+  const p=fullPath(),c=cumul(p),ll=s.ll||pointAt(p,c,s.d);
+  let made=null; // editing an automatic break turns it into a fixed stop (once)
+  L.popup({offset:[0,-8]}).setLatLng(ll).setContent(editBox(`${s.auto?"Automatic break":"Stop"} · mile ${mi(s.d)}`,s,false,(t,n)=>{
+      if(s.auto){if(!made){made={ll,t,n};pins.push(made)}else{made.t=t;made.n=n}}else{s.ref.t=t;s.ref.n=n}refresh()},
+    ()=>{if(made)pins.splice(pins.indexOf(made),1);if(s.auto)noAuto.push(ll);else pins.splice(pins.indexOf(s.ref),1);refresh()})).openOn(map);
+}
+// a click that only closes an open edit box should not also add a route point
 let skipClick=false;map.on("preclick",()=>{skipClick=!!map._popup&&map.hasLayer(map._popup)});
-function redraw(){
-  drawMarkers();
-  const p=fullPath();routeLine.setLatLngs(p);
-  const m=pathLen(p);$("#sMi").textContent=(m/M_PER_MI).toFixed(1);
-  updateLinks();saveHash();
-  clearTimeout(redraw.t);redraw.t=setTimeout(()=>fetchElevation(p),600);
-  if(p.length<2){elev=null;showElev()}
+
+// ---------- pace, automatic breaks and the schedule ----------
+function pace(){const g=PACE[$("#group").value]||PACE.scouts;return{lab:g.lab,mph:$("#group").value==="custom"?Math.max(.3,+$("#mph").value||1.5):g.mph,up:g.up}}
+function interp(arr,d){if(!prof)return 0;const D=prof.d;let i=0;while(i<D.length-2&&D[i+1]<d)i++;const f=Math.max(0,Math.min(1,(d-D[i])/((D[i+1]-D[i])||1)));return arr[i]+(arr[i+1]-arr[i])*f}
+// moving time in hours from the start to distance d (m) along the full route
+function moveH(d){const P=pace();return d/M_PER_MI/P.mph+interp(prof?prof.g:[],d)*FT/P.up+interp(prof?prof.l:[],d)*FT/DOWN_FT_PER_H}
+const restMin=t=>t==="l"?LUNCH_MIN:t==="c"||!t?0:+$("#blen").value;
+function stopsAll(){ // every stop on the route, sorted by distance from the start
+  const p=fullPath(),c=cumul(p),out=[];
+  wps.forEach((w,i)=>{if(i&&(w.t||w.n))out.push({d:wpDist(i),t:w.t,n:w.n,wp:i,ll:w.ll})});
+  pins.forEach(s=>out.push({d:distOnPath(p,c,s.ll),t:s.t,n:s.n,ref:s,ll:s.ll}));
+  autos.forEach(s=>out.push(s));
+  return out.sort((a,b)=>a.d-b.d);
 }
+function computeAutos(){
+  autos=[];const every=+$("#every").value,p=fullPath();if(!every||p.length<2)return;
+  const c=cumul(p),tot=c[c.length-1];
+  const fixed=[...wps.map((w,i)=>i&&w.t?{d:wpDist(i),t:w.t}:null).filter(Boolean),...pins.map(s=>({d:distOnPath(p,c,s.ll),t:s.t}))];
+  const camps=fixed.filter(s=>s.t==="c"&&s.d<tot-150).map(s=>s.d).sort((a,b)=>a-b),bounds=[0,...camps,tot];
+  let n=1;
+  for(let k=0;k<bounds.length-1;k++){ // each day starts its own count after camp
+    const a=bounds[k],b=bounds[k+1],h0=moveH(a);let next=every/60;
+    for(let d=a;d<=b;d+=20){
+      if(moveH(d)-h0>=next){
+        const ll=pointAt(p,c,d);
+        const near=fixed.some(s=>s.t!=="v"&&Math.abs(s.d-d)<400)||noAuto.some(x=>hav(x,ll)<250);
+        if(b-d>300&&!near)autos.push({d,t:"b",n:`Break ${n++}`,auto:true,ll});
+        next+=every/60;
+      }
+    }
+  }
+}
+const toMin=v=>{const[h,m]=(v||"08:00").split(":").map(Number);return h*60+m};
+const clock=m=>{m=Math.round(m);m=((m%1440)+1440)%1440;const h=Math.floor(m/60),mm=m%60;return`${(h%12)||12}:${String(mm).padStart(2,"0")} ${h<12?"AM":"PM"}`};
+const dur=h=>{const m=Math.round(h*60);return m<60?m+" min":Math.floor(m/60)+"h "+String(m%60).padStart(2,"0")+"m"};
+function schedule(){ // clock time at every stop and at the finish; each camp starts a new day at the start time
+  const p=fullPath(),tot=pathLen(p),t0=toMin($("#t0").value),list=stopsAll();
+  let day=1,dayMove=0,rest=0,restAll=0;
+  list.forEach(s=>{s.day=day;s.eta=t0+(moveH(s.d)-dayMove)*60+rest;const r=restMin(s.t);rest+=r;restAll+=r;if(s.t==="c"&&tot-s.d>150){day++;dayMove=moveH(s.d);rest=0}});
+  return{list,days:day,end:t0+(moveH(tot)-dayMove)*60+rest,totalH:moveH(tot)+restAll/60,tot};
+}
+
+// ---------- drawing ----------
+function pinIcon(t,sz,txt,auto){return L.divIcon({className:"wpi",iconSize:[sz,sz],html:`<div class="wpm${auto?" auto":""}" style="background:${TYPES[t||""][1]}">${txt}</div>`})}
+function drawMarkers(sched){
+  wpLayer.clearLayers();
+  wps.forEach((w,i)=>{
+    const typed=!!w.t,sz=typed?24:i===0?20:12;
+    const m=L.marker(w.ll,{draggable:true,autoPan:true,icon:L.divIcon({className:"wpi",iconSize:[sz,sz],html:`<div class="wpm" style="background:${typed?TYPES[w.t][1]:i===0?"#24553f":"#c4561b"}">${typed?TYPES[w.t][0][0]:i===0?"S":""}</div>`}),title:w.n||(typed?TYPES[w.t][0]:i===0?"Start":"Route point")});
+    m.on("click",()=>editPoint(i));m.on("dragend",e=>movePoint(i,e.target.getLatLng()));m.addTo(wpLayer);
+  });
+  const p=fullPath(),c=cumul(p);
+  sched.list.filter(s=>s.wp==null).forEach(s=>{
+    const m=L.marker(s.ll,{draggable:true,autoPan:true,icon:pinIcon(s.t,22,TYPES[s.t][0][0],s.auto),title:`${s.n||TYPES[s.t][0]} · ${clock(s.eta)}`});
+    m.on("click",()=>editStop(s));
+    // dragging slides the stop along the route; an automatic break becomes a fixed one
+    m.on("dragend",e=>{const q=e.target.getLatLng(),ll=pointAt(p,c,distOnPath(p,c,[q.lat,q.lng]));if(s.auto){noAuto.push(s.ll);pins.push({ll,t:s.t,n:s.n})}else{s.ref.ll=ll}refresh()});
+    m.addTo(wpLayer);
+  });
+}
+function drawLists(sched){
+  const L2=sched.list;
+  $("#stopList").innerHTML=L2.length?L2.map((s,k)=>`<div class="stoprow"><span class="wpm${s.auto?" auto":""}" style="width:22px;height:22px;flex:none;background:${TYPES[s.t||""][1]}">${s.t?TYPES[s.t][0][0]:""}</span><div class="d">${esc(s.n||TYPES[s.t][0])}${s.auto?'<span class="tag">auto</span>':""}<small>${s.t?TYPES[s.t][0]+" · ":""}mile ${mi(s.d)} · ${sched.days>1?"day "+s.day+", ":""}about ${clock(s.eta)}${restMin(s.t)?" · "+restMin(s.t)+" min":""}${prof?" · "+ft(interp(prof.z,s.d))+" ft":""}</small></div><button data-k="${k}">Edit</button></div>`).join("")
+    :'<p class="hint">No stops yet. Set "Rest every" for automatic breaks, or click a route point to mark one.</p>';
+  $("#stopList").onclick=e=>{const k=e.target.dataset.k;if(k==null)return;const s=L2[+k];map.panTo(s.ll);if(s.wp!=null)editPoint(s.wp);else editStop(s)};
+  let prev=0;
+  $("#printStops").innerHTML=`<tr><th>#</th><th>Stop</th><th>Mile</th><th>About</th><th>Elev ft</th><th>From last stop</th></tr><tr><td>S</td><td>Start${tripId&&COORDS[tripId]?" ("+esc(COORDS[tripId].at)+")":""}</td><td class="n">0.0</td><td class="n">${clock(toMin($("#t0").value))}</td><td class="n">${prof?ft(prof.z[0]):""}</td><td></td></tr>`+
+    L2.map((s,k)=>{const seg=s.d-prev,clm=prof?interp(prof.g,s.d)-interp(prof.g,prev):0;prev=s.d;return`<tr><td>${k+1}</td><td>${TYPES[s.t||""][0]}${s.n?": "+esc(s.n):""}${restMin(s.t)?" ("+restMin(s.t)+" min)":""}</td><td class="n">${mi(s.d)}</td><td class="n">${sched.days>1?"D"+s.day+" ":""}${clock(s.eta)}</td><td class="n">${prof?ft(interp(prof.z,s.d)):""}</td><td class="n">${mi(seg)} mi${prof?", +"+ft(clm)+" ft":""}</td></tr>`}).join("")+
+    `<tr><td>E</td><td>${$("#oab").checked?"Back at the trailhead":"End"}</td><td class="n">${mi(sched.tot)}</td><td class="n">${sched.days>1?"D"+sched.days+" ":""}${clock(sched.end)}</td><td class="n"></td><td></td></tr>`;
+}
+// refresh: everything that depends on stops and pace (no new elevation lookup)
+function refresh(){
+  computeAutos();const sched=schedule();
+  drawMarkers(sched);drawLists(sched);
+  const P=pace();
+  $("#paceNote").textContent=`${P.mph} mph on flat trail, plus 1 hour for every ${P.up.toLocaleString()} ft of climbing and a little extra on steep downhills. Lunch stops count ${LUNCH_MIN} min.`;
+  if(prof&&sched.tot>0){
+    const gft=prof.g[prof.g.length-1]*FT,m=sched.tot/M_PER_MI;
+    $("#sTime").textContent=dur(sched.totalH);
+    const s=Math.sqrt(gft*2*m),[lab,col]=s<50?["Easiest","#e3ece5"]:s<100?["Moderate","#e1eaf2"]:s<150?["Moderately strenuous","#f3ecdc"]:s<200?["Strenuous","#f7e6db"]:["Very strenuous","#fbe5dc"];
+    const r=$("#rating");r.style.display="block";r.style.background=col;
+    r.textContent=`${lab} (rating ${Math.round(s)}) · about ${dur(sched.totalH)} with breaks for ${P.lab.replace("…","")} · ${sched.days>1?`${sched.days} days, `:""}${$("#oab").checked?"back at the trailhead":"done"} about ${clock(sched.end)}`;
+  }
+  $("#printMeta").textContent=`${P.lab.replace("…","")} · ${P.mph} mph pace · ${+$("#every").value?`breaks every ${$("#every").selectedOptions[0].text} for ${$("#blen").value} min`:"no automatic breaks"} · start ${clock(toMin($("#t0").value))} · ${mi(sched.tot)} mi${prof?", +"+ft(prof.g[prof.g.length-1])+" ft":""} · about ${dur(sched.totalH)}`;
+  drawProfile(sched);saveHash();
+}
+function redraw(){
+  const p=fullPath();routeLine.setLatLngs(p);
+  $("#sMi").textContent=mi(pathLen(p));
+  updateLinks();refresh();
+  clearTimeout(redraw.t);redraw.t=setTimeout(()=>fetchElevation(p),600);
+  if(p.length<2){elev=null;prof=null;showElev()}
+}
+["#group","#mph","#every","#blen","#t0"].forEach(s=>$(s).addEventListener("change",()=>{$("#mphRow").hidden=$("#group").value!=="custom";refresh()}));
 
 // ---------- elevation ----------
 function sample(p,maxPts){const tot=pathLen(p);if(tot===0)return[];const step=Math.max(tot/(maxPts-1),25);const out=[[...p[0],0]];let acc=0,next=step;
@@ -336,28 +501,30 @@ async function fetchElevation(p){
 }
 // the 90 m elevation grid spikes where a trail runs along a narrow canyon (samples land on the canyon walls),
 // so take a running median of 5 first, then ignore changes under 5 m. Tested on Switzer → Bear Canyon: 2,920 ft raw, 1,650 ft smoothed.
-function climb(z){z=z.map((v,i)=>{const w=z.slice(Math.max(0,i-2),i+3).sort((a,b)=>a-b);return w[w.length>>1]});let g=0,l=0,ref=z[0];for(const v of z){if(v-ref>=5){g+=v-ref;ref=v}else if(ref-v>=5){l+=ref-v;ref=v}}return[g,l]}
+function smooth(z){return z.map((v,i)=>{const w=z.slice(Math.max(0,i-2),i+3).sort((a,b)=>a-b);return w[w.length>>1]})}
 function showElev(){
-  const svg=$("#profile");
-  if(!elev||!elev.z){svg.innerHTML="";["#sGain","#sLoss"].forEach(s=>$(s).textContent="0");$("#sHigh").textContent="–";$("#sTime").textContent="–";$("#sClass").textContent="–";$("#rating").style.display="none";
-    $("#profHint").textContent=elev&&!elev.z?"Couldn't reach the elevation service; try again in a minute.":"Elevation profile appears once you plot a route.";return}
-  const z=elev.z,[g,l]=climb(z),mi=elev.pts[elev.pts.length-1][2]/M_PER_MI,gft=g*FT,hi=Math.max(...z),lo=Math.min(...z);
-  $("#sGain").textContent=Math.round(gft).toLocaleString();$("#sLoss").textContent=Math.round(l*FT).toLocaleString();$("#sHigh").textContent=Math.round(hi*FT).toLocaleString();
-  const hrs=mi/1.5+gft/1000;$("#sTime").textContent=hrs<1?Math.round(hrs*60)+" min":hrs.toFixed(1)+" hr";
-  $("#sClass").textContent=mi>=20?"20-miler":mi>=10?"10-miler":mi>=5?"5-miler":"–";
-  // Shenandoah-style rating: sqrt(gain ft × 2 × miles)
-  const s=Math.sqrt(gft*2*mi),[lab,col]=s<50?["Easiest","#e3ece5"]:s<100?["Moderate","#e1eaf2"]:s<150?["Moderately strenuous","#f3ecdc"]:s<200?["Strenuous","#f7e6db"]:["Very strenuous","#fbe5dc"];
-  const r=$("#rating");r.style.display="block";r.style.background=col;r.textContent=`${lab} (rating ${Math.round(s)}) · about ${hrs.toFixed(1)} hours for a Scout group, plus breaks`;
-  const W=340,H=120,tot=elev.pts[elev.pts.length-1][2]||1,pad=(hi-lo)*.1||10,y=v=>H-6-(v-lo+pad)/(hi-lo+2*pad)*(H-12),x=d=>d/tot*W;
-  const line=elev.pts.map((p,i)=>`${x(p[2]).toFixed(1)},${y(z[i]).toFixed(1)}`).join(" ");
+  if(!elev||!elev.z){prof=null;$("#profile").innerHTML="";["#sGain","#sLoss"].forEach(s=>$(s).textContent="0");$("#sHigh").textContent="–";$("#sTime").textContent="–";$("#sClass").textContent="–";$("#rating").style.display="none";
+    $("#profHint").textContent=elev&&!elev.z?"Couldn't reach the elevation service; try again in a minute. Times below assume flat ground.":"Elevation profile appears once you plot a route.";refresh();return}
+  const z=smooth(elev.z),g=[0],l=[0];let ref=z[0],G=0,Lo=0;
+  for(let i=1;i<z.length;i++){const v=z[i];if(v-ref>=5){G+=v-ref;ref=v}else if(ref-v>=5){Lo+=ref-v;ref=v}g.push(G);l.push(Lo)}
+  prof={d:elev.pts.map(p=>p[2]),z,g,l};
+  const m=elev.pts[elev.pts.length-1][2]/M_PER_MI;
+  $("#sGain").textContent=ft(G);$("#sLoss").textContent=ft(Lo);$("#sHigh").textContent=ft(Math.max(...z));
+  $("#sClass").textContent=m>=20?"20-miler":m>=10?"10-miler":m>=5?"5-miler":"–";
+  $("#profHint").textContent="";refresh();
+}
+function drawProfile(sched){
+  const svg=$("#profile");if(!prof){svg.innerHTML="";return}
+  const z=prof.z,hi=Math.max(...z),lo=Math.min(...z),W=340,H=120,tot=prof.d[prof.d.length-1]||1,pad=(hi-lo)*.1||10,y=v=>H-6-(v-lo+pad)/(hi-lo+2*pad)*(H-12),x=d=>d/tot*W;
+  const line=prof.d.map((d,i)=>`${x(d).toFixed(1)},${y(z[i]).toFixed(1)}`).join(" ");
   svg.innerHTML=`<polygon points="0,${H} ${line} ${W},${H}" fill="#24553f" fill-opacity=".18"/><polyline points="${line}" fill="none" stroke="#24553f" stroke-width="1.5" vector-effect="non-scaling-stroke"/>`+
-    `<text x="4" y="12" font-size="10" fill="#5d6b61">${Math.round(hi*FT).toLocaleString()} ft</text><text x="4" y="${H-4}" font-size="10" fill="#5d6b61">${Math.round(lo*FT).toLocaleString()} ft</text><text x="${W-4}" y="${H-4}" font-size="10" fill="#5d6b61" text-anchor="end">${mi.toFixed(1)} mi</text>`;
-  $("#profHint").textContent="";
+    sched.list.map(s=>`<line x1="${x(s.d).toFixed(1)}" x2="${x(s.d).toFixed(1)}" y1="14" y2="${H}" stroke="${TYPES[s.t||""][1]}" stroke-width="1.5" ${s.auto?'stroke-dasharray="3 2"':""} vector-effect="non-scaling-stroke"/>`).join("")+
+    `<text x="4" y="12" font-size="10" fill="#5d6b61">${ft(hi)} ft</text><text x="4" y="${H-4}" font-size="10" fill="#5d6b61">${ft(lo)} ft</text><text x="${W-4}" y="${H-4}" font-size="10" fill="#5d6b61" text-anchor="end">${mi(tot)} mi</text>`;
 }
 
 // ---------- start point ----------
 function setStart(ll,id){
-  tripId=id;wps=[];legs=[];elev=null;
+  tripId=id;wps=[];legs=[];pins=[];noAuto=[];elev=null;prof=null;routeMsg("");
   if(thMarker)map.removeLayer(thMarker);thMarker=L.marker(ll).addTo(map).bindTooltip(id?COORDS[id].at:"Start");
   map.setView(ll,14);loadTrails(ll[0],ll[1]);
   const r=rows[id];$("#ttl").textContent=r?r[1]:"Custom start";
@@ -380,41 +547,93 @@ function updateLinks(){
     [`https://www.google.com/maps/dir/?api=1&destination=${s[0].toFixed(5)},${s[1].toFixed(5)}`,"Driving directions"]
   ].map(([u,t])=>`<a href="${u}" target="_blank" rel="noopener">${t} ↗</a>`).join("");
 }
-function esc(s){return String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
 $("#gpx").onclick=()=>{
   const p=fullPath();if(p.length<2){alert("Plot a route first.");return}
-  const name=esc(rows[tripId]?rows[tripId][1]:"Hike Master route");
-  const g=`<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Hike Master" xmlns="http://www.topografix.com/GPX/1/1"><metadata><name>${name}</name></metadata><wpt lat="${p[0][0]}" lon="${p[0][1]}"><name>Start</name></wpt>${wps.filter((w,i)=>i&&(w.t||w.n)).map(w=>`<wpt lat="${w.ll[0].toFixed(6)}" lon="${w.ll[1].toFixed(6)}"><name>${esc(w.n||TYPES[w.t][0])}</name><type>${TYPES[w.t||""][0]}</type></wpt>`).join("")}<trk><name>${name}</name><trkseg>${p.map(q=>`<trkpt lat="${q[0].toFixed(6)}" lon="${q[1].toFixed(6)}"/>`).join("")}</trkseg></trk></gpx>`;
+  const name=esc(rows[tripId]?rows[tripId][1]:"Hike Master route"),sched=schedule();
+  const g=`<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Hike Master" xmlns="http://www.topografix.com/GPX/1/1"><metadata><name>${name}</name></metadata><wpt lat="${p[0][0]}" lon="${p[0][1]}"><name>Start</name></wpt>${sched.list.map(s=>`<wpt lat="${s.ll[0].toFixed(6)}" lon="${s.ll[1].toFixed(6)}"><name>${esc(s.n||TYPES[s.t][0])}</name><desc>${TYPES[s.t||""][0]} · mile ${mi(s.d)} · about ${clock(s.eta)}</desc><type>${TYPES[s.t||""][0]}</type></wpt>`).join("")}<trk><name>${name}</name><trkseg>${p.map(q=>`<trkpt lat="${q[0].toFixed(6)}" lon="${q[1].toFixed(6)}"/>`).join("")}</trkseg></trk></gpx>`;
   const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([g],{type:"application/gpx+xml"}));a.download=(rows[tripId]?tripId:"route")+".gpx";a.click();
 };
 $("#go3d").onclick=()=>{
   const p=fullPath();if(p.length<2){alert("Plot a route first, then open it in 3D.");return}
   const h=new URLSearchParams();if(tripId)h.set("trip",tripId);h.set("n",rows[tripId]?rows[tripId][1]:"My route");h.set("p",enc(p));
-  const s=wps.map((w,i)=>w.t&&i?`${w.t}.${Math.round(mileAt(i)*M_PER_MI)}.${w.n}`:"").filter(Boolean).join("|");if(s)h.set("s",s);
+  const s=schedule().list.filter(s=>s.t).map(s=>`${s.t}.${Math.round(s.d)}.${s.n}`).join("|");if(s)h.set("s",s);
   location.href="hike-master-3d.html#"+h.toString();
 };
-// ⓘ buttons: open one explanation at a time
+// ? buttons: open one explanation at a time
 document.querySelectorAll(".q").forEach(b=>b.onclick=()=>{const open=b.getAttribute("aria-expanded")!=="true";
   document.querySelectorAll(".q").forEach(x=>{x.setAttribute("aria-expanded","false");$("#"+x.dataset.h).hidden=true});
   if(open){b.setAttribute("aria-expanded","true");$("#"+b.dataset.h).hidden=false}});
-$("#print").onclick=()=>{const p=fullPath();if(p.length>1)map.fitBounds(L.latLngBounds(p),{padding:[20,20]});setTimeout(()=>window.print(),900)};
 
-// share link: #trip=<id>&oab=1&r=<encoded polyline of waypoints>
+// ---------- printed route map: USGS topo tiles drawn onto a canvas with the route, mile marks and stops ----------
+async function renderPrintMap(){
+  const box=$("#printMap"),p=fullPath();box.innerHTML="";if(p.length<2)return;
+  const sched=schedule(),W=1600,H=1150,pad=80,TS=256;
+  const wx=(lon,z)=>(lon+180)/360*TS*2**z, wy=(lat,z)=>{const s=Math.sin(lat*Math.PI/180);return(.5-Math.log((1+s)/(1-s))/(4*Math.PI))*TS*2**z};
+  const all=p.concat(sched.list.map(s=>s.ll));let la0=90,la1=-90,lo0=180,lo1=-180;all.forEach(([a,b])=>{la0=Math.min(la0,a);la1=Math.max(la1,a);lo0=Math.min(lo0,b);lo1=Math.max(lo1,b)});
+  let z=16;while(z>8&&(wx(lo1,z)-wx(lo0,z)>W-2*pad||wy(la0,z)-wy(la1,z)>H-2*pad))z--;
+  const ox=(wx(lo0,z)+wx(lo1,z))/2-W/2,oy=(wy(la0,z)+wy(la1,z))/2-H/2,P=ll=>[wx(ll[1],z)-ox,wy(ll[0],z)-oy];
+  const cv=document.createElement("canvas");cv.width=W;cv.height=H;const x=cv.getContext("2d");x.fillStyle="#f2f2ee";x.fillRect(0,0,W,H);
+  const jobs=[];
+  for(let tx=Math.floor(ox/TS);tx<=Math.floor((ox+W)/TS);tx++)for(let ty=Math.floor(oy/TS);ty<=Math.floor((oy+H)/TS);ty++){
+    jobs.push(new Promise(res=>{const im=new Image();const t=setTimeout(()=>res(0),10000);im.onload=()=>{clearTimeout(t);x.drawImage(im,tx*TS-ox,ty*TS-oy);res(1)};im.onerror=()=>{clearTimeout(t);res(0)};
+      im.src=USGS_TOPO.replace("{z}",z).replace("{y}",ty).replace("{x}",tx)}))}
+  const got=(await Promise.all(jobs)).filter(Boolean).length;
+  x.fillStyle="rgba(255,255,255,.12)";x.fillRect(0,0,W,H);
+  const line=(w,c)=>{x.beginPath();p.forEach((q,i)=>{const[a,b]=P(q);i?x.lineTo(a,b):x.moveTo(a,b)});x.lineWidth=w;x.strokeStyle=c;x.lineJoin=x.lineCap="round";x.stroke()};
+  line(11,"#fff");line(6,"#c4561b");
+  const label=(t,a,b,size=20)=>{x.font=`700 ${size}px "Source Sans 3",Arial,sans-serif`;x.lineWidth=5;x.strokeStyle="#fff";x.strokeText(t,a,b);x.fillStyle="#1d2a22";x.fillText(t,a,b)};
+  const dot=(a,b,r,col,t)=>{x.beginPath();x.arc(a,b,r,0,7);x.fillStyle=col;x.fill();x.lineWidth=3;x.strokeStyle="#fff";x.stroke();if(t){x.fillStyle="#fff";x.font=`700 ${Math.round(r*1.1)}px Arial,sans-serif`;x.textAlign="center";x.textBaseline="middle";x.fillText(t,a,b+1);x.textAlign="left";x.textBaseline="alphabetic"}};
+  // mile marks (outbound only on an out-and-back, so they don't overprint)
+  const c=cumul(p),tot=c[c.length-1],half=$("#oab").checked?tot/2:tot;
+  for(let m=M_PER_MI;m<half;m+=M_PER_MI){const[a,b]=P(pointAt(p,c,m));dot(a,b,11,"#1d2a22",String(Math.round(m/M_PER_MI)))}
+  {const[a,b]=P(p[0]);dot(a,b,17,"#24553f","S");label("Start",a+22,b+26,19)}
+  if(hav(p[0],p[p.length-1])>60&&!sched.list.some(s=>hav(s.ll,p[p.length-1])<60)){const[a,b]=P(p[p.length-1]);dot(a,b,17,"#9b3b1b","E")}
+  sched.list.forEach((s,k)=>{const[a,b]=P(s.ll);dot(a,b,17,TYPES[s.t||""][1],String(k+1));label(`${k+1}. ${s.n||TYPES[s.t][0]} · ${clock(s.eta)}`,a+22,b-10,19)});
+  // north arrow, scale bar, credits
+  x.fillStyle="rgba(255,255,255,.9)";x.fillRect(W-90,20,70,90);x.fillStyle="#1d2a22";x.beginPath();x.moveTo(W-55,30);x.lineTo(W-72,80);x.lineTo(W-55,70);x.lineTo(W-38,80);x.closePath();x.fill();
+  x.font='700 22px Arial,sans-serif';x.textAlign="center";x.fillText("N",W-55,104);x.textAlign="left";
+  const mpp=156543.03392*Math.cos((la0+la1)/2*Math.PI/180)/2**z,step=[0.25,0.5,1,2,5].find(v=>v*M_PER_MI/mpp>=160)||5,px=step*M_PER_MI/mpp;
+  x.fillStyle="rgba(255,255,255,.9)";x.fillRect(16,H-70,px+40,54);x.fillStyle="#1d2a22";x.fillRect(30,H-38,px,8);x.fillStyle="#fff";x.fillRect(30+px/2,H-36,px/2-2,4);
+  x.fillStyle="#1d2a22";x.font='600 18px Arial,sans-serif';x.fillText(`${step} mi`,30,H-46);
+  {const cr="Hike Master · Base map: USGS The National Map · Trails © OpenStreetMap contributors";x.font='14px Arial,sans-serif';const tw=x.measureText(cr).width;x.fillStyle="rgba(255,255,255,.85)";x.fillRect(W-tw-26,H-30,tw+16,22);x.fillStyle="#333";x.fillText(cr,W-tw-18,H-14)}
+  if(!got)label("(Map background couldn't load; route and stops shown on plain paper.)",30,40,20);
+  box.appendChild(cv);
+}
+$("#print").onclick=async()=>{
+  const b=$("#print");b.disabled=true;b.textContent="Preparing the map…";
+  try{refresh();await renderPrintMap()}catch(e){}
+  b.disabled=false;b.textContent="Print Trip Packet";window.print();
+};
+
+// share link: #trip=<id>&oab=1&r=<encoded waypoints>&t=<point stops>&x=<placed stops>&g,mph,ev,bl,t0=<pace settings>
 function enc(pts){let o="",pl=0,pn=0;const e=v=>{v=v<0?~(v<<1):v<<1;let s="";while(v>=32){s+=String.fromCharCode((32|(v&31))+63);v>>=5}return s+String.fromCharCode(v+63)};for(const[a,b]of pts){const la=Math.round(a*1e5),lo=Math.round(b*1e5);o+=e(la-pl)+e(lo-pn);pl=la;pn=lo}return o}
 function dec(s){const out=[];let i=0,la=0,lo=0;const n=()=>{let r=0,sh=0,b;do{b=s.charCodeAt(i++)-63;r|=(b&31)<<sh;sh+=5}while(b>=32);return r&1?~(r>>1):r>>1};while(i<s.length){la+=n();lo+=n();out.push([la/1e5,lo/1e5])}return out}
-function saveHash(){const h=new URLSearchParams();if(tripId)h.set("trip",tripId);if($("#oab").checked)h.set("oab","1");if(wps.length)h.set("r",enc(wps.map(w=>w.ll)));const tp=wps.map((w,i)=>w.t||w.n?`${i}.${w.t}.${w.n}`:"").filter(Boolean).join("|");if(tp)h.set("t",tp);history.replaceState(null,"","#"+h.toString())}
+function saveHash(){const h=new URLSearchParams();if(tripId)h.set("trip",tripId);if($("#oab").checked)h.set("oab","1");if(wps.length)h.set("r",enc(wps.map(w=>w.ll)));
+  const tp=wps.map((w,i)=>w.t||w.n?`${i}.${w.t}.${w.n}`:"").filter(Boolean).join("|");if(tp)h.set("t",tp);
+  if(pins.length)h.set("x",pins.map(s=>`${s.t}~${s.ll[0].toFixed(5)}~${s.ll[1].toFixed(5)}~${s.n}`).join("|"));
+  if(noAuto.length)h.set("na",enc(noAuto));
+  h.set("g",$("#group").value);if($("#group").value==="custom")h.set("mph",$("#mph").value);h.set("ev",$("#every").value);h.set("bl",$("#blen").value);h.set("t0",$("#t0").value);
+  history.replaceState(null,"","#"+h.toString())}
 $("#share").onclick=async()=>{try{await navigator.clipboard.writeText(location.href);$("#share").textContent="Link copied"}catch(e){prompt("Copy this link:",location.href)}setTimeout(()=>$("#share").textContent="Copy share link",2000)};
 
 // open a shared link or a trip from the Trailbook (#trip=id)
 (async function(){
   const h=new URLSearchParams(location.hash.slice(1)),id=h.get("trip");
   if(h.get("oab"))$("#oab").checked=true;
+  if(PACE[h.get("g")])$("#group").value=h.get("g");if(h.get("mph"))$("#mph").value=h.get("mph");$("#mphRow").hidden=$("#group").value!=="custom";
+  if(h.get("ev")!=null&&[...$("#every").options].some(o=>o.value===h.get("ev")))$("#every").value=h.get("ev");
+  if(h.get("bl")&&[...$("#blen").options].some(o=>o.value===h.get("bl")))$("#blen").value=h.get("bl");
+  if(/^\d\d:\d\d$/.test(h.get("t0")||""))$("#t0").value=h.get("t0");
+  const r=h.get("r"),x=h.get("x"),na=h.get("na"),tp=h.get("t");
   if(id&&COORDS[id]){$("#trip").value=id;setStart(COORDS[id].ll,id);}
-  const r=h.get("r");if(r){const pts=dec(r);if(!id&&pts.length)setStart(pts[0],"");
-    const wait=async()=>{for(let k=0;k<40&&!graph&&!/Couldn/.test($("#trails").textContent);k++)await new Promise(s=>setTimeout(s,250))};await wait();
+  if(r){const pts=dec(r);if(!id&&pts.length)setStart(pts[0],"");
+    const wait=async()=>{for(let k=0;k<60&&!graph&&!/Couldn/.test($("#trails").textContent);k++)await new Promise(s=>setTimeout(s,250))};await wait();
     wps=[];legs=[];pts.forEach(addPoint);
-    (h.get("t")||"").split("|").filter(Boolean).forEach(x=>{const[i,t,...n]=x.split(".");if(wps[+i]){wps[+i].t=TYPES[t]?t:"";wps[+i].n=n.join(".")}});redraw();}
-  updateLinks();
+    (tp||"").split("|").filter(Boolean).forEach(s=>{const[i,t,...n]=s.split(".");if(wps[+i]){wps[+i].t=TYPES[t]?t:"";wps[+i].n=n.join(".")}});
+    pins=(x||"").split("|").filter(Boolean).map(s=>{const[t,a,b,...n]=s.split("~");return{t:TYPES[t]&&t?t:"b",ll:[+a,+b],n:n.join("~")}}).filter(s=>isFinite(s.ll[0])&&isFinite(s.ll[1]));
+    noAuto=na?dec(na):[];
+    redraw();}
+  updateLinks();refresh();
 })();
 </script>
 </body>
