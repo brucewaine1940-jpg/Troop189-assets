@@ -55,6 +55,8 @@ var AG={
  sp_palomar:{name:"Palomar Mountain State Park",phone:"",cond:"https://www.parks.ca.gov/?page_id=637"},
  la_vasquez:{name:"Vasquez Rocks Natural Area (LA County Parks)",phone:"661-268-0840",cond:"https://parks.lacounty.gov/vasquez-rocks-natural-area-and-nature-center/"},
  la_punchbowl:{name:"Devil's Punchbowl Natural Area (LA County Parks)",phone:"661-944-2743",cond:"https://parks.lacounty.gov/devils-punchbowl-natural-area-and-nature-center/"},
+ sbnf_bigbear:{name:"San Bernardino NF – Big Bear Discovery Center",phone:"909-382-2790",cond:"https://www.fs.usda.gov/r05/sanbernardino/conditions"},
+ sp_sanonofre:{name:"San Onofre State Beach",phone:"949-492-4872",cond:"https://www.parks.ca.gov/?page_id=647"},
  mrca:{name:"Mountains Recreation & Conservation Authority",phone:"323-221-9944",cond:"https://mrca.ca.gov/"},
  catalina:{name:"Two Harbors Visitor Services (Catalina camping)",phone:"310-510-4205",cond:"https://www.visitcatalinaisland.com/camping",book:"https://www.visitcatalinaisland.com/camping"},
  islandpackers:{name:"Island Packers (boats to the Channel Islands)",phone:"805-642-1393",cond:"https://islandpackers.com/",book:"https://islandpackers.com/"}
@@ -86,10 +88,40 @@ var CONTACT={
  anza:{ag:"sp_anza",book:RC},salton:{ag:"sp_salton",book:RC},torrey:{ag:"sp_torrey"},crystalcove:{ag:"sp_crystal"},palomar:{ag:"sp_palomar",book:RC},
  // LA County, MRCA, Catalina
  vasquez:{ag:"la_vasquez"},punchbowl:{ag:"la_punchbowl"},escondido:{ag:"mrca"},munits:{ag:"mrca"},lariver:{ag:"mrca"},
- catalina:{ag:"catalina"},parsons:{ag:"catalina"},tct:{ag:"catalina"}
+ catalina:{ag:"catalina"},parsons:{ag:"catalina"},tct:{ag:"catalina"},
+ // GLAAC handout additions (Dec 2026)
+ eaglerock:{ag:"sp_topanga"},santiago:{ag:"cnf_trabuco"},holcomb:{ag:"sbnf_bigbear"},
+ henninger:{ag:"anf"},mtlowecamp:{ag:"anf"},valleyforge:{ag:"anf"},westfork:{ag:"anf"},bearcanyon:{ag:"anf"},cooper:{ag:"anf"},cabinflat:{ag:"anf_bigpines"},silvermoc:{ag:"anf"},chilao:{ag:"anf"},
+ sanonofre:{ag:"sp_sanonofre",book:RC},
+ firestone:{who:"Firestone Scout Reservation (Greater LA Scouting)",phone:"714-257-9624"},
+ trask:{who:"Trask Scout Reservation ranger (Greater LA Scouting)",phone:"626-358-5446"},
+ backbay:{who:"Newport Bay Conservancy (tours leave from the Newport Aquatic Center)",book:"https://newportbay.org/education/kayak-tours/"},
+ campsurf:{who:"YMCA Camp Surf",phone:"619-423-5850"}
 };
 var STATUS={
+ henninger:{s:"closed",opens:"2028",why:"The Forest Service's Eaton Fire closure (order 05-01-26-04) runs through Dec. 31, 2027",checked:"2026-12"},
+ mtlowecamp:{s:"closed",opens:"2028",why:"The Forest Service's Eaton Fire closure (order 05-01-26-04) runs through Dec. 31, 2027",checked:"2026-12"},
+ santiago:{s:"closed",why:"Holy Jim Trail is inside the Cleveland National Forest's Airport Fire burned-area closure; one recent report says it runs through May 26, 2027",checked:"2026-12"},
+ cabinflat:{s:"closed",why:"The Forest Service lists the site closed; the access road is overgrown and not maintained",checked:"2026-12"},
+ valleyforge:{s:"check",why:"Forest Service pages disagree on which approaches are open; call before going",checked:"2026-12"},
+ silvermoc:{s:"check",why:"Open, but the stretch from Newcomb Saddle to West Fork was badly overgrown in a May 2026 report",checked:"2026-12"},
  torrey:{s:"closed",why:"State Parks closed the reserve to all visitors on Sept. 22, 2026",opens:"",checked:"2026-12"}
+};
+// COORDS = latitude/longitude of the spot a group starts from (trailhead, parking or campground), used for the
+// National Weather Service point forecast and a directions link. "at" says which spot it is.
+var COORDS={
+ eaglerock:{ll:[34.0934,-118.5880],at:"Trippet Ranch parking"},
+ holcomb:{ll:[34.3053,-116.8772],at:"the pinnacles"},
+ valleyforge:{ll:[34.2585,-118.1052],at:"Red Box trailhead"},
+ westfork:{ll:[34.2585,-118.1052],at:"Red Box trailhead"},
+ bearcanyon:{ll:[34.2661,-118.1469],at:"Switzer Picnic Area trailhead"},
+ cooper:{ll:[34.3603,-117.9209],at:"the trail camp"},
+ cabinflat:{ll:[34.3428,-117.7001],at:"the campground"},
+ silvermoc:{ll:[34.1961,-118.0233],at:"Chantry Flat (west end)"},
+ hoegees:{ll:[34.1961,-118.0233],at:"Chantry Flat trailhead"},
+ sprucegrove:{ll:[34.1961,-118.0233],at:"Chantry Flat trailhead"},
+ chilao:{ll:[34.3211,-118.0158],at:"the campground"},
+ sanonofre:{ll:[33.4082,-117.5848],at:"San Mateo Campground"}
 };
 // One "Before you go" box for any listing: agency + own phone, conditions and booking links, and status.
 function contactFor(id,link){
@@ -105,8 +137,10 @@ function beforeYouGo(i){
   const c=contactFor(i.id,i.link), s=statusFor(i);
   const tel=c.phone?`<a class="num" href="tel:${c.phone.replace(/ ext.*$/,"").replace(/[^0-9]/g,"")}">${c.phone}</a>`:"";
   const st=s?`<p class="byg-status ${s.s}">${s.s==="closed"?"Closed":s.s==="seasonal"?"Seasonal":"Check status before planning"}${s.opens?` · expected to reopen ${s.opens}`:""}${s.why?`. ${s.why}`:""}${s.checked?` (last checked ${s.checked})`:""}</p>`:"";
+  const k=COORDS[i.id], ll=k&&k.ll;
+  const wx=ll?`<p>Weather and directions for ${k.at}: <a href="https://forecast.weather.gov/MapClick.php?lat=${ll[0]}&lon=${ll[1]}" target="_blank" rel="noopener">7-day forecast ↗</a> · <a href="https://www.google.com/maps/dir/?api=1&destination=${ll[0]},${ll[1]}" target="_blank" rel="noopener">Directions ↗</a></p>`:"";
   const links=[c.cond&&`<a href="${c.cond}" target="_blank" rel="noopener">Current conditions ↗</a>`,c.book&&`<a href="${c.book}" target="_blank" rel="noopener">Book / permits ↗</a>`].filter(Boolean).join(" · ");
-  return `<div class="byg"><b>Before you go</b>${st}${c.who?`<p>${c.who}${tel?`: ${tel}`:""}</p>`:tel?`<p>Call: ${tel}</p>`:`<p class="byg-none">No phone listed yet. Use the source link to contact them.</p>`}${links?`<p>${links}</p>`:""}</div>`;
+  return `<div class="byg"><b>Before you go</b>${st}${c.who?`<p>${c.who}${tel?`: ${tel}`:""}</p>`:tel?`<p>Call: ${tel}</p>`:`<p class="byg-none">No phone listed yet. Use the source link to contact them.</p>`}${links?`<p>${links}</p>`:""}${wx}</div>`;
 }
 
 // ---------- add the box to trip cards as the page draws them ----------
