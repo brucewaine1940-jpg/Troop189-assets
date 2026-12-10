@@ -59,7 +59,11 @@ var AG={
  sp_sanonofre:{name:"San Onofre State Beach",phone:"949-492-4872",cond:"https://www.parks.ca.gov/?page_id=647"},
  mrca:{name:"Mountains Recreation & Conservation Authority",phone:"323-221-9944",cond:"https://mrca.ca.gov/"},
  catalina:{name:"Two Harbors Visitor Services (Catalina camping)",phone:"310-510-4205",cond:"https://www.visitcatalinaisland.com/camping",book:"https://www.visitcatalinaisland.com/camping"},
- islandpackers:{name:"Island Packers (boats to the Channel Islands)",phone:"805-642-1393",cond:"https://islandpackers.com/",book:"https://islandpackers.com/"}
+ islandpackers:{name:"Island Packers (boats to the Channel Islands)",phone:"805-642-1393",cond:"https://islandpackers.com/",book:"https://islandpackers.com/"},
+ sp_jpb:{name:"Julia Pfeiffer Burns State Park",phone:"831-667-1112",cond:"https://www.parks.ca.gov/?page_id=578"},
+ yose_wild:{name:"Yosemite wilderness permit reservations (Yosemite Conservancy)",phone:"209-372-0740",cond:"https://www.nps.gov/yose/planyourvisit/conditions.htm",book:"https://www.recreation.gov/permits/445859"},
+ stnf_shasta:{name:"Mount Shasta Ranger Station (climbing rangers)",phone:"530-926-4511",cond:"https://www.shastaavalanche.org/"},
+ stnf_weaver:{name:"Weaverville Ranger Station (Trinity Alps)",phone:"530-623-2121",cond:"https://www.fs.usda.gov/r05/shasta-trinity/conditions"}
 };
 var CONTACT={
  // Angeles National Forest
@@ -96,7 +100,12 @@ var CONTACT={
  firestone:{who:"Firestone Scout Reservation (Greater LA Scouting)",phone:"714-257-9624"},
  trask:{who:"Trask Scout Reservation ranger (Greater LA Scouting)",phone:"626-358-5446"},
  backbay:{who:"Newport Bay Conservancy (tours leave from the Newport Aquatic Center)",book:"https://newportbay.org/education/kayak-tours/"},
- campsurf:{who:"YMCA Camp Surf",phone:"619-423-5850"}
+ campsurf:{who:"YMCA Camp Surf",phone:"619-423-5850"},
+ jpburns:{ag:"sp_jpb"},jmt:{ag:"yose_wild"},shasta:{ag:"stnf_shasta"},trinityalps:{ag:"stnf_weaver"},
+ gcraft:{who:"Grand Canyon licensed river outfitters (list at NPS)",book:"https://home.nps.gov/grca/planyourvisit/river-concessioners.htm"},
+ americanriver:{who:"Scout rafting outfitters on the South Fork (W.E.T., OARS, Raft California)",book:"https://raftwet.com/scouting-adventures/"},
+ ciclavia:{who:"CicLAvia",cond:"https://www.ciclavia.org/"},
+ finishride:{who:"Finish The Ride (LA River Ride)",book:"https://runsignup.com/Race/CA/LosAngeles/FTRGriffithPark"}
 };
 var STATUS={
  henninger:{s:"closed",opens:"2028",why:"The Forest Service's Eaton Fire closure (order 05-01-26-04) runs through Dec. 31, 2027",checked:"2026-12"},
@@ -105,7 +114,8 @@ var STATUS={
  cabinflat:{s:"closed",why:"The Forest Service lists the site closed; the access road is overgrown and not maintained",checked:"2026-12"},
  valleyforge:{s:"check",why:"Forest Service pages disagree on which approaches are open; call before going",checked:"2026-12"},
  silvermoc:{s:"check",why:"Open, but the stretch from Newcomb Saddle to West Fork was badly overgrown in a May 2026 report",checked:"2026-12"},
- torrey:{s:"closed",why:"State Parks closed the reserve to all visitors on Sept. 22, 2026",opens:"",checked:"2026-12"}
+ torrey:{s:"closed",why:"State Parks closed the reserve to all visitors on Sept. 22, 2026",opens:"",checked:"2026-12"},
+ jpburns:{s:"check",why:"A bridge project closes the main parking lot and McWay Falls overlook at times; Partington Cove trail is open",checked:"2026-12"}
 };
 // COORDS = latitude/longitude of the spot a group starts from (trailhead, parking or campground), used for the
 // National Weather Service point forecast and a directions link. "at" says which spot it is.
@@ -121,7 +131,15 @@ var COORDS={
  hoegees:{ll:[34.1961,-118.0233],at:"Chantry Flat trailhead"},
  sprucegrove:{ll:[34.1961,-118.0233],at:"Chantry Flat trailhead"},
  chilao:{ll:[34.3211,-118.0158],at:"the campground"},
- sanonofre:{ll:[33.4082,-117.5848],at:"San Mateo Campground"}
+ sanonofre:{ll:[33.4082,-117.5848],at:"San Mateo Campground"},
+ jpburns:{ll:[36.1595,-121.6716],at:"the main parking area off Hwy 1"},
+ jmt:{ll:[37.7320,-119.5577],at:"Happy Isles trailhead"},
+ shasta:{ll:[41.3537,-122.2337],at:"Bunny Flat trailhead"},
+ americanriver:{ll:[38.8007,-120.8916],at:"Coloma"},
+ gcraft:{ll:[36.8653,-111.5868],at:"Lees Ferry launch"},
+ trinityalps:{ll:[40.8866,-123.0247],at:"Canyon Creek trailhead"},
+ finishride:{ll:[34.1487,-118.2820],at:"the Autry, Griffith Park"},
+ tourfoothills:{ll:[34.0975,-117.6467],at:"start, 217 E A St, Upland"}
 };
 // One "Before you go" box for any listing: agency + own phone, conditions and booking links, and status.
 function contactFor(id,link){
