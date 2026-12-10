@@ -3,6 +3,8 @@
 //   <script src="trailbook-weekend.js" data-mode="pack"></script>    (pack.html)
 // Live data (ranger programs, public programs, Scout events, park alerts) comes from the Scout Event Finder's
 // nightly weekend.json. Trip ideas come from trailbook-data.js. Nothing else on the page is changed.
+// Also load the "Before you go" contact/status box (trailbook-contact.js) used by both Trailbook pages.
+(() => { const s = document.createElement("script"); s.src = "trailbook-contact.js"; document.head.appendChild(s); })();
 (() => {
   const MODE = (document.currentScript && document.currentScript.dataset.mode) || "troop";
   const FEED = "https://brucewaine1940-jpg.github.io/scout-event-finder/data/weekend.json";
