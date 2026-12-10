@@ -88,6 +88,22 @@ label.tog{display:flex;align-items:center;gap:6px;font-size:14px}
 .park b.h{display:block;font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
 .park div{margin:3px 0}.park small{color:var(--muted)}
 .kinds{font-size:13px;margin:6px 0}
+.cue{font-size:13.5px;border:1px solid var(--line);border-radius:6px;max-height:260px;overflow:auto}
+.cue div{display:grid;grid-template-columns:46px 1fr auto;gap:6px;padding:4px 8px;border-bottom:1px solid var(--line)}
+.cue div:last-child{border-bottom:0}.cue .m{font:500 12.5px var(--mono);color:var(--muted)}.cue .t{font-size:12px;color:var(--muted);white-space:nowrap}
+.cue .stop{background:#f3f6f8}
+.hk{border:1px solid var(--line);border-radius:6px;padding:6px 8px;margin:6px 0;font-size:13px}
+.hk .top{display:flex;gap:6px;align-items:center}.hk .top input[type=text]{flex:1;font-weight:600}
+.hk input,.hk select{font:14px var(--body);padding:4px 5px;border:1px solid var(--line);border-radius:5px;color:var(--ink);background:var(--surface);min-width:0}
+.hk .g{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin-top:5px}
+.hk .g label{font-size:11.5px;color:var(--muted);display:block}.hk .g input{width:100%}
+.hk .cal{font-size:12px;color:var(--muted);margin-top:4px}
+.hk button{padding:2px 8px;font-size:13px;min-height:28px}
+.gear{width:100%;border-collapse:collapse;font-size:13px;margin:4px 0}.gear td{padding:2px 3px}.gear input,.gear select{width:100%;font:13px var(--body);padding:3px;border:1px solid var(--line);border-radius:4px}
+.packTbl{width:100%;border-collapse:collapse;font-size:12.5px;margin:6px 0}
+.packTbl th,.packTbl td{border:1px solid var(--line);padding:3px 5px;text-align:right}.packTbl th:first-child,.packTbl td:first-child{text-align:left}
+.packTbl td.over{background:var(--warn-soft);color:var(--warn);font-weight:700}
+.elevsrc{font-size:12px;color:var(--muted)}
 .sw{display:inline-block;width:22px;height:5px;border-radius:3px;vertical-align:middle;margin:0 3px 0 6px;background:#c4561b}
 .sw.f{background:repeating-linear-gradient(90deg,#c4561b 0 5px,#fff 5px 9px)}
 .sw.r{background:repeating-linear-gradient(90deg,#c4561b 0 3px,#1d2a22 3px 6px)}
@@ -100,6 +116,7 @@ label.tog{display:flex;align-items:center;gap:6px;font-size:14px}
   header .sub,header a,.noprint,.leaflet-control-container{display:none!important}
   .app{display:block;height:auto}.panel{overflow:visible;border:0;padding:0}
   #map{display:none!important}
+  .cue{max-height:none;overflow:visible}
   #printMap canvas{width:100%;height:auto;border:1px solid #999;page-break-inside:avoid;display:block}
   #printMeta{font-size:12px;margin:2px 0 6px}
   .print-only{display:block}
@@ -131,7 +148,7 @@ label.tog{display:flex;align-items:center;gap:6px;font-size:14px}
       <option value="fire">Prefer fire roads</option>
       <option value="noroad">Trails and fire roads only (no paved roads)</option>
       <option value="any">Shortest way, roads OK</option></select></label>
-    <p class="hint"><b>Detour around a section</b> (by road or fire road): click the orange route to add a bend point, then drag it onto the road. The route follows the road and rejoins the trail. <span id="roadNote">Roads and parking load after the trails.</span></p>
+    <p class="hint"><b>Detour around a section</b> (by road or fire road): click the orange route to add a bend point, then drag it onto the road. The route follows the road and rejoins the trail. <span id="roadNote">Roads and parking load after the trails.</span> <span id="offNote"></span></p>
     <div class="row">
       <label class="tog"><input type="checkbox" id="snap" checked> Snap to trails</label>
       <label class="tog"><input type="checkbox" id="oab"> Out and back</label>
@@ -149,7 +166,28 @@ label.tog{display:flex;align-items:center;gap:6px;font-size:14px}
       <label class="fld">Start hiking<input type="time" id="t0" value="08:00"></label>
     </div>
     <p class="hint" id="paceNote"></p>
+
+    <h2>Group &amp; packs</h2>
+    <p class="hint">Add your hikers once; they're saved only in this browser (never in share links). Tick who's going: the plan can use the slowest hiker's pace and works out every pack's weight day by day, with food, water, resupply and shared gear.</p>
+    <div id="roster"></div>
+    <div class="row"><button id="addHiker">Add a hiker</button><label class="tog"><input type="checkbox" id="useGroup"> Use my group's pace</label></div>
+    <details id="packSet"><summary>Food, water and group gear</summary>
+      <div class="grid3">
+        <label class="fld">Food per person per day (lb)<input type="number" id="foodLb" min="0" max="5" step="0.25" value="1.75"></label>
+        <label class="fld">Water per hour hiking (L)<input type="number" id="waterRate" min="0" max="2" step="0.1" value="0.5"></label>
+        <label class="fld">Water reserve (L)<input type="number" id="waterRes" min="0" max="3" step="0.25" value="0.5"></label>
+        <label class="fld">Camp water if no source (L)<input type="number" id="campWater" min="0" max="6" step="0.5" value="3"></label>
+        <label class="fld">Slower per lb over 15 lb (%)<input type="number" id="loadPct" min="0" max="3" step="0.25" value="1"></label>
+      </div>
+      <p class="hint">Water is refilled at Water and Resupply stops; food is restocked at Resupply stops. Mark them on the route (click a point → Mark as).</p>
+      <table class="gear" id="gearTbl"></table>
+      <button id="addGear">Add group gear</button>
+    </details>
   </div>
+  <div id="packOut"></div>
+
+  <h2>Turn by turn</h2>
+  <div id="cue" class="cue"><div><span></span><span class="hint">Plot a route to see directions.</span><span></span></div></div>
 
   <h2>Stops</h2>
   <div id="stopList" class="noprint"></div>
@@ -168,6 +206,7 @@ label.tog{display:flex;align-items:center;gap:6px;font-size:14px}
   <div id="kinds" class="kinds"></div>
   <svg id="profile" viewBox="0 0 340 120" preserveAspectRatio="none" aria-label="Elevation profile"></svg>
   <p class="hint" id="profHint">Elevation profile appears once you plot a route.</p>
+  <p class="elevsrc" id="elevSrc"></p>
 
   <div class="noprint">
     <h2>Take it with you</h2>
@@ -223,10 +262,14 @@ const M_PER_MI=1609.344, FT=3.28084, SNAP_M=500, RADIUS_M=8000;
 // free OpenStreetMap servers, tried in order: the main one is often full ("at capacity"), so fall back to mirrors
 const OVERPASS=["https://overpass-api.de/api/interpreter","https://maps.mail.ru/osm/tools/overpass/api/interpreter","https://overpass.kumi.systems/api/interpreter","https://overpass.private.coffee/api/interpreter"];
 // stop types ("" = plain route point)
-const TYPES={"":["Route point","#c4561b"],b:["Break","#2d5e86"],l:["Lunch","#8a6a2c"],w:["Water","#1f8a9b"],c:["Camp","#24553f"],v:["Viewpoint","#7b4fa0"]};
+const TYPES={"":["Route point","#c4561b"],b:["Break","#2d5e86"],l:["Lunch","#8a6a2c"],w:["Water","#1f8a9b"],c:["Camp","#24553f"],v:["Viewpoint","#7b4fa0"],r:["Resupply","#b0711e"]};
 // hiking pace: speed on flat trail, plus an hour for every `up` feet climbed and every 4,000 ft of descent (starting estimates)
 const PACE={cubs:{lab:"Cub Scouts (ages 7–10)",mph:1.0,up:700},scouts:{lab:"Scouts BSA (ages 11–17)",mph:1.5,up:1000},adults:{lab:"Older Scouts and adults, day packs",mph:2.0,up:1000},packs:{lab:"Backpacking with full packs",mph:1.25,up:800},custom:{lab:"Custom speed…",mph:1.5,up:1000}};
-const DOWN_FT_PER_H=4000, LUNCH_MIN=30;
+const DOWN_FT_PER_H=4000, LUNCH_MIN=30, LB_PER_L=2.2046;
+const USGS_ELEV="https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer/getSamples";
+const USFS_TRAILS="https://apps.fs.usda.gov/arcx/rest/services/EDW/EDW_TrailNFSPublish_01/MapServer/0/query";
+// Forest Service trail class: how developed the trail is (1 = barely there, 5 = paved or graded)
+const TCLASS={"1":"class 1, minimally developed","2":"class 2, moderately developed","3":"class 3, developed","4":"class 4, highly developed","5":"class 5, fully developed"};
 $("#group").innerHTML=Object.entries(PACE).map(([k,v])=>`<option value="${k}">${v.lab}</option>`).join("");$("#group").value="scouts";
 
 // trailheads: Trailbook hikes, backpacking and peaks that have a start point; Angeles NF first
@@ -243,7 +286,8 @@ const base={
   "OpenTopoMap":L.tileLayer("https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png",{maxZoom:19,maxNativeZoom:17,attribution:"© OpenStreetMap contributors, SRTM · OpenTopoMap (CC-BY-SA)"}),
   "Satellite (USGS)":L.tileLayer("https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/{z}/{y}/{x}",{maxZoom:19,maxNativeZoom:16,attribution:"USGS The National Map"})
 };
-base["USGS Topo"].addTo(map);L.control.layers(base).addTo(map);L.control.scale({imperial:true,metric:false}).addTo(map);
+const usfsLayer=L.layerGroup().addTo(map);
+base["USGS Topo"].addTo(map);L.control.layers(base,{"Official Forest Service trails (purple)":usfsLayer}).addTo(map);L.control.scale({imperial:true,metric:false}).addTo(map);
 const roadLayer=L.layerGroup().addTo(map), trailLayer=L.layerGroup().addTo(map), routeLine=L.polyline([],{color:"#c4561b",weight:6,opacity:.9,bubblingMouseEvents:false}).addTo(map), kindLayer=L.layerGroup().addTo(map), parkLayer=L.layerGroup().addTo(map), wpLayer=L.layerGroup().addTo(map), poiLayer=L.layerGroup().addTo(map);
 let thMarker=null, hiLite=null;
 
@@ -267,6 +311,7 @@ let elev=null, prof=null;     // elev: {pts:[[lat,lon,distM]], z:[m]}; prof: smo
 // ---------- geometry ----------
 function hav(a,b){const R=6371008.8,t=Math.PI/180,dl=(b[0]-a[0])*t,dn=(b[1]-a[1])*t,x=Math.sin(dl/2)**2+Math.cos(a[0]*t)*Math.cos(b[0]*t)*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(x))}
 function pathLen(p){let d=0;for(let i=1;i<p.length;i++)d+=hav(p[i-1],p[i]);return d}
+function brg(a,b){const t=Math.PI/180,y=Math.sin((b[1]-a[1])*t)*Math.cos(b[0]*t),x=Math.cos(a[0]*t)*Math.sin(b[0]*t)-Math.sin(a[0]*t)*Math.cos(b[0]*t)*Math.cos((b[1]-a[1])*t);return(Math.atan2(y,x)/t+360)%360}
 function fullPath(){if(!wps.length)return[];let p=[wps[0].ll];legs.forEach(l=>p=p.concat(l.slice(1)));if($("#oab").checked&&p.length>1)p=p.concat(p.slice(0,-1).reverse());return p}
 function cumul(p){const c=[0];for(let i=1;i<p.length;i++)c.push(c[i-1]+hav(p[i-1],p[i]));return c}
 function pointAt(p,c,d){d=Math.max(0,Math.min(c[c.length-1],d));let i=0;while(i<c.length-2&&c[i+1]<d)i++;const f=(d-c[i])/((c[i+1]-c[i])||1);return[p[i][0]+(p[i+1][0]-p[i][0])*f,p[i][1]+(p[i+1][1]-p[i][1])*f]}
@@ -288,7 +333,7 @@ async function overpass(q,onRetry){
 }
 async function loadTrails(lat,lon){
   const seq=++loadSeq;
-  roadLayer.clearLayers();trailLayer.clearLayers();poiLayer.clearLayers();parkLayer.clearLayers();graph=null;pois=[];lots=[];roadLoaded=false;
+  roadLayer.clearLayers();trailLayer.clearLayers();usfsLayer.clearLayers();usfs=[];$("#offNote").textContent="";poiLayer.clearLayers();parkLayer.clearLayers();graph=null;pois=[];lots=[];roadLoaded=false;
   edgeKind=new Map();nodeKind=new Map();posId=new Map();fillDest();drawParking();
   $("#roadNote").textContent="Roads and parking load after the trails.";
   $("#trails").innerHTML='<span class="hint">Loading trails and destinations (usually 10–30 seconds)…</span>';
@@ -299,7 +344,7 @@ async function loadTrails(lat,lon){
   if(seq!==loadSeq)return;
   if(!j){graph=null;$("#trails").innerHTML='<span class="msg warn">Couldn\'t load trail lines right now (the free OpenStreetMap server may be busy). You can still plot a route by clicking; turn off "Snap to trails".</span>';fillDest();return}
   buildGraph(j);
-  loadRoads(lat,lon,seq);
+  loadRoads(lat,lon,seq);loadOfficial(lat,lon,seq);
 }
 // roads (for detours and road walks) and parking near the start, loaded second so the trails show up sooner
 async function loadRoads(lat,lon,seq){
@@ -465,11 +510,17 @@ function editStop(s){ // a placed stop or an automatic break
 let skipClick=false;map.on("preclick",()=>{skipClick=!!map._popup&&map.hasLayer(map._popup)});
 
 // ---------- pace, automatic breaks and the schedule ----------
-function pace(){const g=PACE[$("#group").value]||PACE.scouts;return{lab:g.lab,mph:$("#group").value==="custom"?Math.max(.3,+$("#mph").value||1.5):g.mph,up:g.up}}
+function pace(){
+  const go=going();
+  if($("#useGroup").checked&&go.length){const s=go.reduce((a,b)=>b.mph<a.mph?b:a);return{lab:`your group (paced by ${s.name||"the slowest hiker"})`,mph:Math.min(...go.map(x=>x.mph)),up:Math.min(...go.map(x=>x.up))}}
+  const g=PACE[$("#group").value]||PACE.scouts;return{lab:g.lab,mph:$("#group").value==="custom"?Math.max(.3,+$("#mph").value||1.5):g.mph,up:g.up}}
 function interp(arr,d){if(!prof)return 0;const D=prof.d;let i=0;while(i<D.length-2&&D[i+1]<d)i++;const f=Math.max(0,Math.min(1,(d-D[i])/((D[i+1]-D[i])||1)));return arr[i]+(arr[i+1]-arr[i])*f}
 // moving time in hours from the start to distance d (m) along the full route
-function moveH(d){const P=pace();return d/M_PER_MI/P.mph+interp(prof?prof.g:[],d)*FT/P.up+interp(prof?prof.l:[],d)*FT/DOWN_FT_PER_H}
-const restMin=t=>t==="l"?LUNCH_MIN:t==="c"||!t?0:+$("#blen").value;
+function baseMove(d){const P=pace();return d/M_PER_MI/P.mph+interp(prof?prof.g:[],d)*FT/P.up+interp(prof?prof.l:[],d)*FT/DOWN_FT_PER_H}
+// heavier packs slow the group: dayLoad = [{a,b,f}] distance spans with a speed factor (1 = no slowdown), set by the pack planner
+let dayLoad=[];
+function moveH(d){if(!dayLoad.length)return baseMove(d);let h=0;for(const s of dayLoad){if(d<=s.a)break;const e=Math.min(d,s.b);h+=(baseMove(e)-baseMove(s.a))/s.f}return h}
+const restMin=t=>t==="l"||t==="r"?LUNCH_MIN:t==="c"||!t?0:+$("#blen").value;
 function stopsAll(){ // every stop on the route, sorted by distance from the start
   const p=fullPath(),c=cumul(p),out=[];
   wps.forEach((w,i)=>{if(i&&(w.t||w.n))out.push({d:wpDist(i),t:w.t,n:w.n,wp:i,ll:w.ll})});
@@ -535,7 +586,7 @@ function drawLists(sched){
 }
 // refresh: everything that depends on stops and pace (no new elevation lookup)
 function refresh(){
-  computeAutos();const sched=schedule();
+  dayLoad=[];computeAutos();packPlan(schedule(),false);computeAutos();const sched=schedule();packPlan(sched,true);
   drawMarkers(sched);drawLists(sched);
   const P=pace();
   $("#paceNote").textContent=`${P.mph} mph on flat trail, plus 1 hour for every ${P.up.toLocaleString()} ft of climbing and a little extra on steep downhills. Lunch stops count ${LUNCH_MIN} min.`;
@@ -547,7 +598,7 @@ function refresh(){
     r.textContent=`${lab} (rating ${Math.round(s)}) · about ${dur(sched.totalH)} with breaks for ${P.lab.replace("…","")} · ${sched.days>1?`${sched.days} days, `:""}${$("#oab").checked?"back at the trailhead":"done"} about ${clock(sched.end)}`;
   }
   $("#printMeta").textContent=`${P.lab.replace("…","")} · ${P.mph} mph pace · ${+$("#every").value?`breaks every ${$("#every").selectedOptions[0].text} for ${$("#blen").value} min`:"no automatic breaks"} · start ${clock(toMin($("#t0").value))} · ${mi(sched.tot)} mi${prof?", +"+ft(prof.g[prof.g.length-1])+" ft":""} · about ${dur(sched.totalH)}`;
-  drawProfile(sched);saveHash();
+  drawProfile(sched);drawCue(sched);saveHash();
 }
 // split the route into runs of trail / fire road / road / unmapped straight line
 function runs(p){const out=[];for(let i=1;i<p.length;i++){const a=posId.get(pkey(p[i-1])),b=posId.get(pkey(p[i])),e=a!=null&&b!=null?edgeKind.get(ekey(a,b)):null,k=e?e.k:"x",nm=e?e.nm:"";
@@ -560,6 +611,7 @@ function drawKinds(p){
   if(p.length<2){$("#kinds").innerHTML="";return}
   const part=(k,cls,lab)=>tot[k]>15?`<span class="sw ${cls}"></span>${mi(tot[k])} mi ${lab}`:"";
   $("#kinds").innerHTML=`<b>On the route:</b> `+[part("t","","trail"),part("f","f","fire road"),part("r","r","road"+(rn.size?" ("+esc([...rn].slice(0,3).join(", "))+")":"")),tot.x>15?`${mi(tot.x)} mi off mapped trails (straight line)`:""].filter(Boolean).join(" · ")+
+    ((os=>os&&os.on+os.off>0?`<div>${mi(os.on)} mi on official Forest Service trails${os.off>80?` · ${mi(os.off)} mi on trails not on the Forest Service list (informal or other agencies)`:""}</div>`:"")(officialSplit(p)))+
     (tot.r>15?`<div class="msg warn">Part of this route is on a road${rn.size?" ("+esc([...rn].slice(0,3).join(", "))+")":""}. Walk single file facing traffic, keep the group together, and wear something bright.</div>`:"");
 }
 function redraw(){
@@ -575,13 +627,22 @@ function redraw(){
 function sample(p,maxPts){const tot=pathLen(p);if(tot===0)return[];const step=Math.max(tot/(maxPts-1),25);const out=[[...p[0],0]];let acc=0,next=step;
   for(let i=1;i<p.length;i++){const a=p[i-1],b=p[i],d=hav(a,b);while(acc+d>=next&&out.length<maxPts-1){const f=(next-acc)/d;out.push([a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f,next]);next+=step}acc+=d}
   out.push([...p[p.length-1],tot]);return out}
+// elevation: USGS 3DEP first (1 m lidar where flown, else 10 m), Open-Meteo (about 90 m) if USGS is slow or down
+let elevTok=0;
 async function fetchElevation(p){
-  if(p.length<2)return;const pts=sample(p,200),z=[];
-  try{for(let i=0;i<pts.length;i+=100){const c=pts.slice(i,i+100);
+  if(p.length<2)return;const tok=++elevTok,pts=sample(p,200);let z=null,src="";
+  try{const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),15000);
+    const body=new URLSearchParams({geometry:JSON.stringify({points:pts.map(q=>[+q[1].toFixed(6),+q[0].toFixed(6)]),spatialReference:{wkid:4326}}),geometryType:"esriGeometryMultipoint",returnFirstValueOnly:"true",f:"json"});
+    const r=await fetch(USGS_ELEV,{method:"POST",body,signal:ac.signal});clearTimeout(tm);
+    const s=((await r.json()).samples||[]).slice().sort((a,b)=>a.locationId-b.locationId);
+    if(s.length===pts.length&&s.every(x=>isFinite(parseFloat(x.value)))){z=s.map(x=>parseFloat(x.value));const res=Math.min(...s.map(x=>+x.resolution||99));
+      src=`Elevation: USGS 3DEP, ${res<=1.5?"1 m lidar":res<=11?"10 m":Math.round(res)+" m"} detail.`}
+  }catch(e){}
+  if(!z){try{const zz=[];for(let i=0;i<pts.length;i+=100){const c=pts.slice(i,i+100);
       const r=await fetch(`https://api.open-meteo.com/v1/elevation?latitude=${c.map(x=>x[0].toFixed(5)).join(",")}&longitude=${c.map(x=>x[1].toFixed(5)).join(",")}`);
-      if(!r.ok)throw 0;z.push(...(await r.json()).elevation)}
-    elev={pts,z};}catch(e){elev={pts,z:null}}
-  showElev();
+      if(!r.ok)throw 0;zz.push(...(await r.json()).elevation)}z=zz;src="Elevation: Open-Meteo (about 90 m detail; USGS was unavailable)."}catch(e){}}
+  if(tok!==elevTok)return;
+  elev={pts,z,src};showElev();
 }
 // the 90 m elevation grid spikes where a trail runs along a narrow canyon (samples land on the canyon walls),
 // so take a running median of 5 first, then ignore changes under 5 m. Tested on Switzer → Bear Canyon: 2,920 ft raw, 1,650 ft smoothed.
@@ -589,8 +650,10 @@ function smooth(z){return z.map((v,i)=>{const w=z.slice(Math.max(0,i-2),i+3).sor
 function showElev(){
   if(!elev||!elev.z){prof=null;$("#profile").innerHTML="";["#sGain","#sLoss"].forEach(s=>$(s).textContent="0");$("#sHigh").textContent="–";$("#sTime").textContent="–";$("#sClass").textContent="–";$("#rating").style.display="none";
     $("#profHint").textContent=elev&&!elev.z?"Couldn't reach the elevation service; try again in a minute. Times below assume flat ground.":"Elevation profile appears once you plot a route.";refresh();return}
-  const z=smooth(elev.z),g=[0],l=[0];let ref=z[0],G=0,Lo=0;
-  for(let i=1;i<z.length;i++){const v=z[i];if(v-ref>=5){G+=v-ref;ref=v}else if(ref-v>=5){Lo+=ref-v;ref=v}g.push(G);l.push(Lo)}
+  // USGS lidar is sharp, so a 3 m step counts; the coarse fallback grid needs 5 m to skip its noise
+  const z=smooth(elev.z),g=[0],l=[0],H=/USGS/.test(elev.src||"")?3:5;let ref=z[0],G=0,Lo=0;
+  for(let i=1;i<z.length;i++){const v=z[i];if(v-ref>=H){G+=v-ref;ref=v}else if(ref-v>=H){Lo+=ref-v;ref=v}g.push(G);l.push(Lo)}
+  $("#elevSrc").textContent=elev.src||"";
   prof={d:elev.pts.map(p=>p[2]),z,g,l};
   const m=elev.pts[elev.pts.length-1][2]/M_PER_MI;
   $("#sGain").textContent=ft(G);$("#sLoss").textContent=ft(Lo);$("#sHigh").textContent=ft(Math.max(...z));
@@ -709,6 +772,145 @@ $("#print").onclick=async()=>{
   b.disabled=false;b.textContent="Print Trip Packet";window.print();
 };
 
+// ---------- official Forest Service trails (National Forest System Trails, CC BY 4.0) ----------
+let usfs=[]; // [{name,no,cls,surf,lines:[[[lat,lon]…]…]}]
+const tcase=s=>String(s||"").toLowerCase().replace(/\b([a-z])/g,c=>c.toUpperCase()).replace(/\bNrt\b/,"NRT").replace(/\bMt\b/g,"Mt.").replace(/\bMt\.\./g,"Mt.");
+async function loadOfficial(lat,lon,seq){
+  const dlat=RADIUS_M/111000,dlon=RADIUS_M/(111000*Math.cos(lat*Math.PI/180)),bb=[lon-dlon,lat-dlat,lon+dlon,lat+dlat].map(v=>v.toFixed(4)).join(",");
+  const q=new URLSearchParams({where:"1=1",geometry:bb,geometryType:"esriGeometryEnvelope",inSR:"4326",spatialRel:"esriSpatialRelIntersects",outFields:"trail_name,trail_no,trail_class,trail_surface",returnGeometry:"true",geometryPrecision:"5",outSR:"4326",f:"geojson"});
+  let j=null;try{const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),20000);const r=await fetch(USFS_TRAILS+"?"+q,{signal:ac.signal});clearTimeout(tm);if(r.ok)j=await r.json()}catch(e){}
+  if(seq!==loadSeq||!j||!Array.isArray(j.features))return;
+  usfs=j.features.filter(f=>f.geometry&&/LineString/.test(f.geometry.type)).map(f=>{const g=f.geometry,ls=g.type==="LineString"?[g.coordinates]:g.coordinates,p=f.properties||{};
+    return{name:tcase(p.trail_name),no:p.trail_no||"",cls:p.trail_class||"",surf:p.trail_surface||"",lines:ls.map(l=>l.map(c=>[c[1],c[0]]))}});
+  usfs.forEach(t=>t.lines.forEach(l=>L.polyline(l,{color:"#7b4fa0",weight:8,opacity:.22,interactive:true}).bindTooltip(`Official: ${esc(t.name||"Forest Service trail")}${t.no?" (USFS "+esc(t.no)+")":""}${TCLASS[t.cls]?", "+TCLASS[t.cls]:""}`,{sticky:true}).addTo(usfsLayer)));
+  if(usfs.length){$("#offNote").textContent=`${usfs.length} official Forest Service trail sections loaded (purple glow).`;redraw()}
+}
+// nearest official trail within 30 m of a point (distance to each line segment, in local meters)
+function officialAt(ll,maxM=30){
+  let best=null,bd=maxM;const k=Math.cos(ll[0]*Math.PI/180),X=q=>[(q[1]-ll[1])*111320*k,(q[0]-ll[0])*110540];
+  for(const t of usfs)for(const l of t.lines)for(let i=1;i<l.length;i++){const a=X(l[i-1]),b=X(l[i]),dx=b[0]-a[0],dy=b[1]-a[1],L2=dx*dx+dy*dy||1;
+    const f=Math.max(0,Math.min(1,-(a[0]*dx+a[1]*dy)/L2)),d=Math.hypot(a[0]+dx*f,a[1]+dy*f);if(d<bd){bd=d;best=t}}
+  return best;
+}
+function officialSplit(p){ // miles of the route on official trails vs. other mapped trails (sampled every ~40 m)
+  if(!usfs.length||p.length<2)return null;const c=cumul(p),tot=c[c.length-1],o={on:0,off:0};
+  for(let d=20;d<tot;d+=40){const q=pointAt(p,c,d);(officialAt(q)?o.on+=40:o.off+=40)}return o;
+}
+
+// ---------- turn-by-turn cue sheet: from trail names along the route, with the stops and their times ----------
+function cueList(p,sched){
+  if(p.length<2)return[];const c=cumul(p),tot=c[c.length-1];
+  const name=(i)=>{const a=posId.get(pkey(p[i-1])),b=posId.get(pkey(p[i])),e=a!=null&&b!=null?edgeKind.get(ekey(a,b)):null;
+    let nm=e&&e.nm||"",k=e?e.k:"x",off=null;
+    if(usfs.length&&k!=="r"){off=officialAt([(p[i-1][0]+p[i][0])/2,(p[i-1][1]+p[i][1])/2]);if(off&&!nm)nm=off.name}
+    return{nm:nm||(k==="r"?"the road":k==="f"?"the fire road":k==="t"?"an unnamed trail":"open ground (no mapped trail)"),named:!!nm,k,off}};
+  const segs=[];for(let i=1;i<p.length;i++){const n=name(i),d=c[i]-c[i-1],last=segs[segs.length-1];
+    if(last&&last.nm===n.nm){last.len+=d;if(n.off&&!last.off)last.off=n.off}else segs.push({...n,start:c[i-1],len:d})}
+  // fold short unnamed bits into the stretch before them
+  const s2=[];segs.forEach(s=>{const last=s2[s2.length-1];if(last&&(!s.named&&s.len<150||last.nm===s.nm)){last.len+=s.len}else s2.push(s)});
+  const brgAt=(d1,d2)=>brg(pointAt(p,c,d1),pointAt(p,c,d2));
+  // official number only when the Forest Service name matches; otherwise say which official trail it runs on
+  const w1=s=>String(s||"").toLowerCase().replace(/[^a-z ]/g,"").split(" ").filter(x=>x.length>2&&!/trail|the|nrt/.test(x))[0]||"";
+  const out=s2.map((s,i)=>{const o=s.off,same=o&&w1(o.name)&&w1(s.nm)===w1(o.name);
+    const lab=s.nm+(o&&o.no?(same?` (USFS ${o.no}${o.cls?", class "+o.cls:""})`:` (on the Forest Service's ${o.name||"trail"}, ${o.no})`):"");
+    if(!i)return{d:0,txt:`Start on ${lab}`};
+    let df=((brgAt(s.start,s.start+40)-brgAt(s.start-40,s.start)+540)%360)-180,turn=Math.abs(df)<25?"Continue onto":Math.abs(df)<60?(df>0?"Bear right onto":"Bear left onto"):Math.abs(df)>150?"Turn around onto":(df>0?"Turn right onto":"Turn left onto");
+    return{d:s.start,txt:`${turn} ${lab}`}});
+  if($("#oab").checked&&tot>200)out.push({d:tot/2,txt:"Turn around here and head back the way you came",turn:true});
+  sched.list.forEach(s=>out.push({d:s.d,txt:`${TYPES[s.t||""][0]}${s.n?": "+s.n:""}${restMin(s.t)?" ("+restMin(s.t)+" min)":""}`,stop:s,eta:s.eta}));
+  if($("#oab").checked||!sched.list.some(s=>tot-s.d<30))out.push({d:tot,txt:$("#oab").checked?"Back at the start":"Arrive"+(wps.length>1&&wps[wps.length-1].n?" at "+wps[wps.length-1].n:""),eta:sched.end});
+  const t0=toMin($("#t0").value);out.forEach(o=>{if(o.eta==null)o.eta=null});
+  return out.sort((a,b)=>a.d-b.d||(a.stop?1:-1));
+}
+function drawCue(sched){
+  const p=fullPath(),L2=cueList(p,sched);
+  $("#cue").innerHTML=L2.length?L2.map(o=>`<div class="${o.stop?"stop":""}"><span class="m">${mi(o.d)}</span><span>${esc(o.txt)}</span><span class="t">${o.eta!=null?clock(o.eta):""}</span></div>`).join(""):'<div><span></span><span class="hint">Plot a route to see directions.</span><span></span></div>';
+}
+
+// ---------- hiker profiles and the pack planner (saved only in this browser) ----------
+const HTYPE={cub:{lab:"Cub Scout",mph:1.0,up:700,base:5,max:10},scout:{lab:"Scout",mph:1.5,up:1000,base:15,max:30},adult:{lab:"Adult",mph:2.0,up:1000,base:18,max:40}};
+const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+let hikers=store.get("hm_hikers",[]),gear=store.get("hm_gear",[{n:"Tent",lb:4,by:"split"},{n:"Stove and fuel",lb:1.5,by:"split"},{n:"Group first aid kit",lb:1,by:"split"},{n:"Water filter",lb:0.5,by:"split"}]);
+const going=()=>hikers.filter(x=>x.go);
+const saveH=()=>{store.set("hm_hikers",hikers);store.set("hm_gear",gear)};
+function drawRoster(){
+  $("#roster").innerHTML=hikers.length?hikers.map((x,i)=>`<div class="hk" data-i="${i}">
+    <div class="top"><input type="checkbox" data-f="go" ${x.go?"checked":""} title="Going on this trip" aria-label="Going on this trip"><input type="text" data-f="name" value="${esc(x.name)}" placeholder="Name" aria-label="Name">
+      <select data-f="type" aria-label="Hiker type">${Object.entries(HTYPE).map(([k,v])=>`<option value="${k}"${x.type===k?" selected":""}>${v.lab}</option>`).join("")}</select><button data-a="del" title="Remove hiker">✕</button></div>
+    <div class="g"><label>Flat pace (mph)<input type="number" data-f="mph" min="0.3" max="4" step="0.1" value="${x.mph}"></label><label>Climb (ft per hour)<input type="number" data-f="up" min="200" max="3000" step="50" value="${x.up}"></label>
+      <label>Base pack (lb)<input type="number" data-f="base" min="0" max="80" step="0.5" value="${x.base}"></label><label>Max pack (lb)<input type="number" data-f="max" min="0" max="90" step="1" value="${x.max}"></label></div>
+    <div class="cal"><label>Set pace from a past hike (GPX with times): <input type="file" accept=".gpx" data-a="gpx"></label> <span>${esc(x.cal||"")}</span></div></div>`).join(""):'<p class="hint">No hikers yet.</p>';
+  $("#useGroup").disabled=!hikers.length;
+}
+$("#addHiker").onclick=()=>{hikers.push({name:"",type:"scout",go:true,...(({mph,up,base,max})=>({mph,up,base,max}))(HTYPE.scout),cal:""});saveH();drawRoster();refresh()};
+$("#roster").addEventListener("change",async e=>{const card=e.target.closest(".hk");if(!card)return;const x=hikers[+card.dataset.i],f=e.target.dataset.f;
+  if(e.target.dataset.a==="gpx"&&e.target.files[0]){const r=calibrate(await e.target.files[0].text());x.cal=r.msg;if(r.mph){x.mph=r.mph;if(r.up)x.up=r.up}saveH();drawRoster();refresh();return}
+  if(!f)return;if(f==="go")x.go=e.target.checked;else if(f==="name")x.name=e.target.value.trim();
+  else if(f==="type"){x.type=e.target.value;Object.assign(x,(({mph,up,base,max})=>({mph,up,base,max}))(HTYPE[x.type]));x.cal="";drawRoster()}
+  else x[f]=Math.max(0,+e.target.value||0);
+  saveH();refresh()});
+$("#roster").addEventListener("click",e=>{if(e.target.dataset.a!=="del")return;const i=+e.target.closest(".hk").dataset.i;if(confirm(`Remove ${hikers[i].name||"this hiker"}?`)){hikers.splice(i,1);saveH();drawRoster();refresh()}});
+function drawGear(){
+  $("#gearTbl").innerHTML=`<tr><td><b>Group gear</b></td><td><b>lb</b></td><td><b>Carried by</b></td><td></td></tr>`+gear.map((g,i)=>`<tr data-i="${i}"><td><input data-f="n" value="${esc(g.n)}" aria-label="Item"></td><td style="width:62px"><input type="number" data-f="lb" min="0" step="0.25" value="${g.lb}" aria-label="Pounds"></td>
+    <td><select data-f="by" aria-label="Carried by"><option value="split">Split among hikers</option>${hikers.map((x,k)=>`<option value="${k}"${String(g.by)===String(k)?" selected":""}>${esc(x.name||"Hiker "+(k+1))}</option>`).join("")}</select></td><td><button data-a="del" title="Remove">✕</button></td></tr>`).join("");
+}
+$("#gearTbl").addEventListener("change",e=>{const tr=e.target.closest("tr[data-i]");if(!tr)return;const g=gear[+tr.dataset.i],f=e.target.dataset.f;g[f]=f==="lb"?Math.max(0,+e.target.value||0):e.target.value;saveH();refresh()});
+$("#gearTbl").addEventListener("click",e=>{if(e.target.dataset.a!=="del")return;gear.splice(+e.target.closest("tr").dataset.i,1);saveH();drawGear();refresh()});
+$("#addGear").onclick=()=>{gear.push({n:"",lb:1,by:"split"});saveH();drawGear()};
+["#useGroup","#foodLb","#waterRate","#waterRes","#campWater","#loadPct"].forEach(s=>$(s).addEventListener("change",refresh));
+$("#packSet").addEventListener("toggle",()=>{drawGear()});
+
+// learn a hiker's pace from a recorded GPX: fit time = distance/speed + climb/rate over ~200 m pieces, skipping stops
+function calibrate(txt){
+  try{const doc=new DOMParser().parseFromString(txt,"application/xml"),pts=[...doc.getElementsByTagName("trkpt")].map(t=>({ll:[+t.getAttribute("lat"),+t.getAttribute("lon")],z:+(t.getElementsByTagName("ele")[0]||{}).textContent,t:Date.parse((t.getElementsByTagName("time")[0]||{}).textContent)})).filter(q=>isFinite(q.t)&&isFinite(q.ll[0]));
+    if(pts.length<20)return{msg:"That file has no times, so pace can't be read from it."};
+    const seg=[];let a=0,d=0,up=0;for(let i=1;i<pts.length;i++){d+=hav(pts[i-1].ll,pts[i].ll);const dz=pts[i].z-pts[i-1].z;if(isFinite(dz)&&dz>0)up+=dz;
+      if(d>=200){const h=(pts[i].t-pts[a].t)/3.6e6,m=d/M_PER_MI;if(h>0&&m/h>0.4&&m/h<4.5)seg.push([m,up*FT,h]);a=i;d=0;up=0}}
+    if(seg.length<8)return{msg:"Not enough moving time in that file to read a pace."};
+    // least squares for h = A·miles + B·climbFt
+    let s11=0,s12=0,s22=0,t1=0,t2=0;seg.forEach(([m,g,h])=>{s11+=m*m;s12+=m*g;s22+=g*g;t1+=m*h;t2+=g*h});
+    const det=s11*s22-s12*s12;let A=det?(t1*s22-t2*s12)/det:0,B=det?(s11*t2-s12*t1)/det:0;
+    if(!(B>0)||!(A>0)){A=seg.reduce((s,x)=>s+x[2],0)/seg.reduce((s,x)=>s+x[0],0);B=0}
+    const mph=Math.round(Math.min(4,Math.max(.4,1/A))*10)/10,up2=B>0?Math.round(Math.min(3000,Math.max(300,1/B))/50)*50:0;
+    return{mph,up:up2,msg:`From your GPX: ${mph} mph on flat ground${up2?", plus 1 hour per "+up2.toLocaleString()+" ft climbed":""} (${seg.length} moving stretches).`};
+  }catch(e){return{msg:"Couldn't read that GPX file."}}
+}
+
+// day-by-day pack weights: base pack + share of group gear + food until the next resupply + water to the next source
+function packPlan(sched,draw){
+  const go=going(),box=$("#packOut");
+  if(!go.length||sched.tot<=0){if(draw)box.innerHTML="";return}
+  const food=+$("#foodLb").value||0,rate=+$("#waterRate").value||0,res=+$("#waterRes").value||0,campW=+$("#campWater").value||0,pct=(+$("#loadPct").value||0)/100;
+  const tot=sched.tot,list=sched.list;
+  const camps=list.filter(s=>s.t==="c"&&tot-s.d>150).map(s=>s.d),bounds=[0,...camps,tot],D=bounds.length-1;
+  const dayOf=d=>{let k=0;while(k<D-1&&d>=bounds[k+1])k++;return k};
+  const resup=list.filter(s=>s.t==="r").map(s=>s.d),water=[0,...list.filter(s=>s.t==="w"||s.t==="r").map(s=>s.d)].sort((a,b)=>a-b);
+  // water to carry leaving each source: hours to the next source (or the day's camp, plus camp water) at this pace
+  const nextSrc=d=>water.find(w=>w>d+1)??Infinity;
+  const waterLeaving=d=>{const n=Math.min(nextSrc(d),tot),dc=bounds.find(b=>b>d+1&&b<n);const end=dc??n;let L=(baseMove(end)-baseMove(d))*rate+res;if(dc!=null&&!(water.some(w=>Math.abs(w-dc)<150)))L+=campW;return Math.max(res,L)};
+  // food leaving a point = days of eating until the next resupply (inclusive of the current day)
+  const foodLeaving=d=>{const day=dayOf(d),nr=resup.find(r=>r>d+1),lastDay=nr!=null?dayOf(nr):D-1;return food*(lastDay-day+1)};
+  const pts=[];bounds.slice(0,-1).forEach((b,k)=>pts.push({d:b,lab:k?`Day ${k+1} start`:"Leaving the trailhead"}));
+  list.filter(s=>s.t==="w"||s.t==="r").forEach(s=>pts.push({d:s.d,lab:`${TYPES[s.t][0]} at mile ${mi(s.d)}`}));
+  pts.sort((a,b)=>a.d-b.d);
+  const shared=gear.filter(g=>g.by==="split").reduce((s,g)=>s+g.lb,0)/go.length;
+  const rows=pts.map(pt=>{
+    const lastSrc=Math.max(...water.filter(w=>w<=pt.d+1)),atSrc=water.some(w=>Math.abs(w-pt.d)<=1);
+    const nights=bounds.filter(b=>b>lastSrc+1&&b<=pt.d+1&&!water.some(w=>Math.abs(w-b)<150)).length; // camp water used overnight
+    const wl=atSrc?waterLeaving(pt.d):Math.max(res,waterLeaving(lastSrc)-(baseMove(pt.d)-baseMove(lastSrc))*rate-nights*campW);
+    const fd=foodLeaving(pt.d);
+    return{...pt,day:dayOf(pt.d),water:wl,food:fd,packs:go.map(x=>{const own=gear.filter(g=>String(g.by)===String(hikers.indexOf(x))).reduce((s,g)=>s+g.lb,0);return x.base+shared+own+fd+wl*LB_PER_L})}});
+  // speed factor per day from each hiker's heaviest pack that day; the group goes at its slowest
+  const minMph=Math.min(...go.map(x=>x.mph));
+  if($("#useGroup").checked){dayLoad=[];for(let k=0;k<D;k++){const rk=rows.filter(r=>r.day===k);if(!rk.length){dayLoad.push({a:bounds[k],b:bounds[k+1],f:1});continue}
+    const f=Math.min(...go.map((x,i)=>x.mph*Math.max(.7,1-pct*Math.max(0,Math.max(...rk.map(r=>r.packs[i]))-15))))/minMph;dayLoad.push({a:bounds[k],b:bounds[k+1],f:Math.min(1,f)})}}
+  if(!draw)return;
+  let heavy={lb:0};rows.forEach(r=>r.packs.forEach((lb,i)=>{if(lb>heavy.lb)heavy={lb,who:go[i].name||"Hiker "+(i+1),where:r.lab}}));
+  const over=rows.some(r=>r.packs.some((lb,i)=>go[i].max&&lb>go[i].max));
+  box.innerHTML=`<h2>Packs by day</h2><table class="packTbl"><tr><th>Point</th><th>Food each (lb)</th><th>Water each (L)</th>${go.map(x=>`<th>${esc(x.name||"Hiker")}</th>`).join("")}</tr>${rows.map(r=>`<tr><td>${esc(r.lab)}</td><td>${r.food.toFixed(1)}</td><td>${r.water.toFixed(1)}</td>${r.packs.map((lb,i)=>`<td class="${go[i].max&&lb>go[i].max?"over":""}">${lb.toFixed(1)}</td>`).join("")}</tr>`).join("")}</table>
+    <p class="hint">Heaviest: ${esc(heavy.who)}, about ${heavy.lb.toFixed(0)} lb (${esc(heavy.where.toLowerCase())}). Pack weights in lb; shared gear split ${shared.toFixed(1)} lb each.${over?' <b style="color:var(--warn)">Red = over that hiker\'s max pack weight: move shared gear, add a resupply or water stop, or cut food weight.</b>':""}${$("#useGroup").checked&&dayLoad.some(s=>s.f<.99)?" Heavier packs slow the group: "+dayLoad.map((s,k)=>s.f<.99?`day ${k+1} about ${Math.round((1-s.f)*100)}% slower`:"").filter(Boolean).join(", ")+".":""}</p>`;
+}
+
 // share link: #trip=<id>&oab=1&r=<encoded waypoints>&t=<point stops>&x=<placed stops>&g,mph,ev,bl,t0=<pace settings>
 function enc(pts){let o="",pl=0,pn=0;const e=v=>{v=v<0?~(v<<1):v<<1;let s="";while(v>=32){s+=String.fromCharCode((32|(v&31))+63);v>>=5}return s+String.fromCharCode(v+63)};for(const[a,b]of pts){const la=Math.round(a*1e5),lo=Math.round(b*1e5);o+=e(la-pl)+e(lo-pn);pl=la;pn=lo}return o}
 function dec(s){const out=[];let i=0,la=0,lo=0;const n=()=>{let r=0,sh=0,b;do{b=s.charCodeAt(i++)-63;r|=(b&31)<<sh;sh+=5}while(b>=32);return r&1?~(r>>1):r>>1};while(i<s.length){la+=n();lo+=n();out.push([la/1e5,lo/1e5])}return out}
@@ -738,7 +940,7 @@ $("#share").onclick=async()=>{try{await navigator.clipboard.writeText(location.h
     pins=(x||"").split("|").filter(Boolean).map(s=>{const[t,a,b,...n]=s.split("~");return{t:TYPES[t]&&t?t:"b",ll:[+a,+b],n:n.join("~")}}).filter(s=>isFinite(s.ll[0])&&isFinite(s.ll[1]));
     noAuto=na?dec(na):[];
     redraw();}
-  updateLinks();refresh();
+  drawRoster();drawGear();updateLinks();refresh();
 })();
 </script>
 </body>

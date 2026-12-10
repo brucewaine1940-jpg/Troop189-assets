@@ -130,7 +130,7 @@ const $=s=>document.querySelector(s);
 const M_PER_MI=1609.344, FT=3.28084, PACE_MPH=1.5;
 // a real route tested Dec 10 2026: Switzer Picnic Area → Gabrielino → Lower Switzer Falls → Bear Canyon Trail
 const SAMPLE={n:"Switzer to Bear Canyon (sample)",p:"spcpEdqbpUbBfGz@rFa@xDb@t@rBl@HbA~@tCDv@]dBZd@r@D~@^v@dB~@r@bAiCfB]eAaAT_AhAO|Bz@fADnBc@rAHh@rAZlFj@lAj@d@Ef@OALHO@xBx@fBZ|@CbA_@Xu@|@IJc@FwAW}AZQvAF~@`Al@LpAuCHsAbAEV\\d@e@VoB~@QJm@k@CHc@UIEmBmAo@w@}@BuA\\g@DHpAY^aAZCNa@X?hBrAN^@pAXf@Z?b@[^}Ad@k@vBMdC\\`Bm@j@m@`@BdAm@Di@Q{ATqAWcA|@w@^iADYY{@^k@N_DhCy@pAJTi@M{@H_AZOzBTb@Ob@uA^_@z@d@b@?`DmBpCe@v@qAv@{B?aA`@_BAaAaAa@eBTIk@Fe@X[SwATa@t@CJo@OoAPSr@JbAj@lAq@r@mBGqBr@a@pAHh@Wd@wEgAsCYwCJg@t@[Vm@AuBZs@^Sz@@vAX^f@dAGr@_@r@kAHuA\\i@Yk@JmB\\w@zAmAt@l@b@Az@aAz@wB|@VLVGjCeBvEQtA[@]m@SCCPn@lBZ\\h@a@tBgDzAoAn@Cp@c@Lc@"};
-const TYPES={b:["Break","#2d5e86"],l:["Lunch","#8a6a2c"],w:["Water","#1f8a9b"],c:["Camp","#24553f"],v:["Viewpoint","#7b4fa0"]};
+const TYPES={b:["Break","#2d5e86"],l:["Lunch","#8a6a2c"],w:["Water","#1f8a9b"],c:["Camp","#24553f"],v:["Viewpoint","#7b4fa0"],r:["Resupply","#b0711e"]};
 
 // ---------- helpers ----------
 function hav(a,b){const R=6371008.8,t=Math.PI/180,dl=(b[0]-a[0])*t,dn=(b[1]-a[1])*t,x=Math.sin(dl/2)**2+Math.cos(a[0]*t)*Math.cos(b[0]*t)*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(x))}
