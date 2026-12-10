@@ -344,6 +344,7 @@ var COORDS={
 // PLACES = the "Before you go" box for cards on the Camps, Big Summers, City Explorer and Behind the Scenes tabs.
 // Keyed by the card's exact name. Phones are council main lines (verified Dec 2026); museums use their own site.
 var PLACES={
+ "Camp Josepho":{who:"Western LA County Council (camp reservations)",phone:"818-785-8700",ll:[34.0890,-118.5320],at:"the camp",q:"Camp Josepho, Pacific Palisades"},
  "D-Bar-A Ranch Hand":{who:"Michigan Crossroads Council",ll:[42.9500,-83.3000],at:"D-Bar-A Scout Ranch",q:"D-Bar-A Scout Ranch, Metamora MI"},
  "Louisiana Swamp Base":{who:"Evangeline Area Council",ll:[30.3100,-91.7900],at:"the Atchafalaya Basin",q:"Henderson, LA"},
  "Camp Meriwether Frontiersman":{who:"Cascade Pacific Council",ll:[45.2500,-123.9600],at:"the camp",q:"Camp Meriwether, Cloverdale OR"},
