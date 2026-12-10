@@ -341,6 +341,85 @@ var COORDS={
  backbay:{ll:[33.6170,-117.8930],at:"the Newport Aquatic Center",q:"Newport Aquatic Center"},
  campsurf:{ll:[32.5800,-117.1330],at:"the camp",q:"YMCA Camp Surf"}
 };
+// PLACES = the "Before you go" box for cards on the Camps, Big Summers, City Explorer and Behind the Scenes tabs.
+// Keyed by the card's exact name. Phones are council main lines (verified Dec 2026); museums use their own site.
+var PLACES={
+ "D-Bar-A Ranch Hand":{who:"Michigan Crossroads Council",ll:[42.9500,-83.3000],at:"D-Bar-A Scout Ranch",q:"D-Bar-A Scout Ranch, Metamora MI"},
+ "Louisiana Swamp Base":{who:"Evangeline Area Council",ll:[30.3100,-91.7900],at:"the Atchafalaya Basin",q:"Henderson, LA"},
+ "Camp Meriwether Frontiersman":{who:"Cascade Pacific Council",ll:[45.2500,-123.9600],at:"the camp",q:"Camp Meriwether, Cloverdale OR"},
+ "Goshen Lenhok'sin High Adventure":{who:"National Capital Area Council",ll:[37.9500,-79.5300],at:"Goshen Scout Reservation",q:"Goshen Scout Reservation, Goshen VA"},
+ "Maine High Adventure":{who:"Katahdin Area Council",ll:[46.1700,-68.8200],at:"the base near Baxter State Park",q:"Maine High Adventure Base, Matagamon"},
+ "Camp Emerald Bay":{who:"Western LA County Council (camp registration)",phone:"818-785-8700",ll:[33.465,-118.517],at:"the camp (boats leave San Pedro)",q:"Catalina Express, San Pedro"},
+ "Camp Cherry Valley":{who:"Greater LA Scouting (council office)",phone:"213-413-4400",ll:[33.452,-118.51],at:"the camp (boats leave San Pedro)",q:"Catalina Express, San Pedro"},
+ "Camp Tahquitz":{who:"Orange County Council (camp registration)",phone:"714-546-4990",ll:[34.118,-116.994],at:"the camp",q:"Camp Tahquitz, Angelus Oaks"},
+ "Camp Emerson":{who:"California Inland Empire Council",phone:"909-793-2463",ll:[33.76,-116.7],at:"the camp",q:"Camp Emerson, Idyllwild"},
+ "Mataguay Scout Ranch":{who:"San Diego-Imperial Council",ll:[33.26,-116.68],at:"the ranch",q:"Mataguay Scout Ranch, Santa Ysabel"},
+ "Camp Whitsett":{who:"Western LA County Council (camp registration)",phone:"818-785-8700",ll:[35.897,-118.493],at:"the camp",q:"Camp Whitsett, Sequoia National Forest"},
+ "Camp Chawanakee":{who:"Sequoia Council",ll:[37.115,-119.29],at:"the camp",q:"Camp Chawanakee, Shaver Lake"},
+ "Camp Oljato":{who:"Pacific Skyline Council",ll:[37.235,-119.18],at:"the camp",q:"Camp Oljato, Huntington Lake"},
+ "Camp Wolfeboro":{who:"Golden Gate Area Council",ll:[38.48,-120.03],at:"the camp",q:"Camp Wolfeboro"},
+ "Camp Geronimo":{who:"Grand Canyon Council",ll:[34.4,-111.27],at:"the camp",q:"Camp Geronimo, Payson AZ"},
+ "Newport Sea Base":{who:"Orange County Council",phone:"714-546-4990",ll:[33.617,-117.905],at:"the base",q:"Newport Sea Base"},
+ "Hubert Eaton Scout Reservation (Camp Big Horn)":{who:"Greater LA Scouting (council office)",phone:"213-413-4400",ll:[34.249,-117.18],at:"the camp",q:"Hubert Eaton Scout Reservation"},
+ "Camp Fiesta Island":{who:"San Diego-Imperial Council",ll:[32.778,-117.22],at:"the camp",q:"Fiesta Island Youth Aquatic Center"},
+ "Camp Buffalo Bill":{who:"Adventure West Council",ll:[44.46,-109.63],at:"the camp",q:"Camp Buffalo Bill, Wyoming"},
+ "Philmont Rayado":{who:"Philmont Scout Ranch",ll:[36.438,-104.95],at:"base camp",q:"Philmont Scout Ranch"},
+ "Philmont Ranch Hands":{who:"Philmont Scout Ranch",ll:[36.438,-104.95],at:"base camp",q:"Philmont Scout Ranch"},
+ "Philmont Cavalcade":{who:"Philmont Scout Ranch",ll:[36.438,-104.95],at:"base camp",q:"Philmont Scout Ranch"},
+ "Northern Tier Okpik Dog Sledding":{who:"Northern Tier",ll:[47.93,-91.85],at:"the base",q:"Northern Tier High Adventure, Ely MN"},
+ "Summit New River Experience":{who:"The Summit Bechtel Reserve",ll:[37.92,-81.13],at:"the base",q:"Summit Bechtel Reserve"},
+ "Camp Melita Island":{who:"Montana Council",ll:[47.87,-114.19],at:"the island",q:"Melita Island, Flathead Lake"},
+ "Emerald Bay Rugged C":{who:"Western LA County Council (camp registration)",phone:"818-785-8700",ll:[33.465,-118.517],at:"the camp (boats leave San Pedro)",q:"Catalina Express, San Pedro"},
+ "Mataguay aviation":{who:"San Diego-Imperial Council",ll:[33.26,-116.68],at:"the ranch",q:"Mataguay Scout Ranch, Santa Ysabel"},
+ "Emerson Hylanders":{who:"California Inland Empire Council",phone:"909-793-2463",ll:[33.76,-116.7],at:"the camp",q:"Camp Emerson, Idyllwild"},
+ "Natural History Museum of LA County":{ll:[34.017,-118.289],at:"the museum",q:"Natural History Museum of Los Angeles County"},
+ "Autry Museum of the American West":{ll:[34.1487,-118.282],at:"the museum",q:"Autry Museum of the American West"},
+ "Audubon Center at Debs Park":{ll:[34.096,-118.198],at:"the center",q:"Audubon Center at Debs Park"},
+ "TreePeople at Coldwater Canyon":{ll:[34.127,-118.404],at:"the park",q:"TreePeople, Coldwater Canyon Park"},
+ "Heritage Square Museum":{ll:[34.088,-118.204],at:"the museum",q:"Heritage Square Museum"},
+ "Museum of Neon Art":{ll:[34.149,-118.256],at:"the museum",q:"Museum of Neon Art, Glendale"},
+ "Flight Path Museum at LAX":{ll:[33.939,-118.387],at:"the museum",q:"Flight Path Museum LAX"},
+ "Museum of Flying":{ll:[34.017,-118.444],at:"the museum",q:"Museum of Flying, Santa Monica"},
+ "NHRA Motorsports Museum":{ll:[34.083,-117.766],at:"the museum",q:"NHRA Motorsports Museum, Pomona"},
+ "Los Angeles Live Steamers":{ll:[34.152,-118.308],at:"the railroad",q:"Los Angeles Live Steamers Railroad Museum"},
+ "Bob Baker Marionette Theater":{ll:[34.11,-118.19],at:"the theater",q:"Bob Baker Marionette Theater"},
+ "Discovery Cube Los Angeles":{ll:[34.274,-118.414],at:"the museum",q:"Discovery Cube Los Angeles"},
+ "Cabrillo Marine Aquarium":{ll:[33.71,-118.286],at:"the aquarium",q:"Cabrillo Marine Aquarium"},
+ "Kidspace Children's Museum":{ll:[34.158,-118.16],at:"the museum",q:"Kidspace Children's Museum"},
+ "Mission San Fernando Rey de Espa\u00f1a":{ll:[34.273,-118.461],at:"the mission",q:"Mission San Fernando Rey de España"},
+ "Nethercutt Museum & Collection":{ll:[34.304,-118.459],at:"the museum",q:"Nethercutt Museum"},
+ "Watts Towers":{ll:[33.939,-118.241],at:"the towers",q:"Watts Towers Arts Center"},
+ "Wende Museum of the Cold War":{ll:[34.013,-118.387],at:"the museum",q:"Wende Museum"},
+ "Museum of Jurassic Technology":{ll:[34.025,-118.395],at:"the museum",q:"Museum of Jurassic Technology"},
+ "Museum of Tolerance":{ll:[34.053,-118.401],at:"the museum",q:"Museum of Tolerance"},
+ "Getty Villa":{ll:[34.045,-118.565],at:"the museum",q:"Getty Villa"},
+ "Warner Bros. Studio Tour Hollywood":{ll:[34.15,-118.337],at:"the studio",q:"Warner Bros. Studio Tour Hollywood"},
+ "Universal Studios Student Backlot Tour":{ll:[34.138,-118.353],at:"the studio",q:"Universal Studios Hollywood"},
+ "NASA Goldstone Deep Space Network":{ll:[35.427,-116.89],at:"the complex",q:"Goldstone Deep Space Communications Complex"},
+ "USC Catalina hyperbaric chamber":{ll:[33.446,-118.485],at:"the marine lab near Two Harbors",q:"USC Wrigley Marine Science Center"},
+ "Private night on Mount Wilson's 60-inch telescope":{ll:[34.224,-118.057],at:"the observatory",q:"Mount Wilson Observatory"},
+ "Port of LA harbor boat tours":{ll:[33.738,-118.279],at:"the harbor",q:"Port of Los Angeles, San Pedro"},
+ "LA City Hall observation deck":{ll:[34.054,-118.243],at:"City Hall",q:"Los Angeles City Hall"},
+ "NASA JPL tour":{ll:[34.201,-118.171],at:"JPL",q:"NASA Jet Propulsion Laboratory"},
+ "Space Shuttle Endeavour":{ll:[34.016,-118.286],at:"the science center",q:"California Science Center"},
+ "Japanese Garden at the Tillman plant":{ll:[34.183,-118.484],at:"the garden",q:"The Japanese Garden, Van Nuys"},
+ "Rancho Cucamonga Quakes Scout campout":{ll:[34.1,-117.549],at:"the ballpark",q:"LoanMart Field, Rancho Cucamonga"},
+ "Lake Elsinore Storm Scout campout":{ll:[33.656,-117.301],at:"the ballpark",q:"Lake Elsinore Diamond"},
+ "Dodger Stadium tour":{ll:[34.0739,-118.24],at:"the stadium",q:"Dodger Stadium"},
+ "Petersen Museum Vault":{ll:[34.0624,-118.3612],at:"the museum",q:"Petersen Automotive Museum"},
+ "SoFi Stadium tour":{ll:[33.9535,-118.3392],at:"the stadium",q:"SoFi Stadium"},
+ "Warner Bros. Studio Tour":{ll:[34.15,-118.337],at:"the studio",q:"Warner Bros. Studio Tour Hollywood"},
+ "Aquarium of the Pacific sleepover":{ll:[33.762,-118.197],at:"the aquarium",q:"Aquarium of the Pacific"},
+ "Camp Battleship (USS Iowa)":{ll:[33.742,-118.277],at:"the ship",q:"Battleship USS Iowa Museum"},
+ "Rose Bowl stadium tour":{ll:[34.1613,-118.1676],at:"the stadium",q:"Rose Bowl Stadium"}
+};
+// Smaller box for the non-trip tabs: who to call, the card's own site, weather and directions.
+function placeBox(p,link){
+  const tel=p.phone?`<a class="num" href="tel:${p.phone.replace(/[^0-9]/g,"")}">${p.phone}</a>`:"";
+  const who=p.who?`<p>${p.who}${tel?`: ${tel}`:""}</p>`:`<p class="byg-none">Use the source link for hours, booking and group rates.</p>`;
+  const wx=p.ll?`<p>Weather and directions for ${p.at}: <a href="https://forecast.weather.gov/MapClick.php?lat=${p.ll[0]}&lon=${p.ll[1]}" target="_blank" rel="noopener">7-day forecast ↗</a> · <a href="https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(p.q||p.ll.join(","))}" target="_blank" rel="noopener">Directions ↗</a></p>`:"";
+  return `<div class="byg"><b>Before you go</b>${who}${wx}</div>`;
+}
 // One "Before you go" box for any listing: agency + own phone, conditions and booking links, and status.
 function contactFor(id,link){
   const c=CONTACT[id]||{}, a=AG[c.ag]||{};
@@ -370,7 +449,14 @@ function beforeYouGo(i){
   const rows = {}; (typeof T !== "undefined" ? T : []).forEach(r => rows[r[0]] = r);
   function enhance(card) {
     if (card.dataset.byg) return;
-    const box = card.querySelector("input[data-done]"); if (!box) return;
+    const box = card.querySelector("input[data-done]");
+    if (!box) {
+      const h = card.querySelector("h3"), p = h && PLACES[h.textContent.trim()]; if (!p) return;
+      card.dataset.byg = "1";
+      const anchor2 = card.querySelector(".badges") || card.querySelector(".cardfoot");
+      if (anchor2) anchor2.insertAdjacentHTML("beforebegin", placeBox(p)); else card.insertAdjacentHTML("beforeend", placeBox(p));
+      return;
+    }
     const r = rows[box.dataset.done]; if (!r) return;
     card.dataset.byg = "1";
     const i = { id: r[0], link: r[11], ...(r[12] || {}) };
