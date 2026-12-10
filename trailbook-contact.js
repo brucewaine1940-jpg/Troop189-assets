@@ -115,6 +115,7 @@ var STATUS={
  valleyforge:{s:"check",why:"Forest Service pages disagree on which approaches are open; call before going",checked:"2026-12"},
  silvermoc:{s:"check",why:"Open, but the stretch from Newcomb Saddle to West Fork was badly overgrown in a May 2026 report",checked:"2026-12"},
  torrey:{s:"closed",why:"State Parks closed the reserve to all visitors on Sept. 22, 2026",opens:"",checked:"2026-12"},
+ ratbeach:{s:"check",why:"Newest listings found are from 2015–2016; the ride may have ended. Confirm a current date before planning",checked:"2026-12"},
  jpburns:{s:"check",why:"A bridge project closes the main parking lot and McWay Falls overlook at times; Partington Cove trail is open",checked:"2026-12"}
 };
 // COORDS = latitude/longitude of the spot a group starts from (trailhead, parking or campground), used for the
@@ -139,6 +140,7 @@ var COORDS={
  gcraft:{ll:[36.8653,-111.5868],at:"Lees Ferry launch"},
  trinityalps:{ll:[40.8866,-123.0247],at:"Canyon Creek trailhead"},
  finishride:{ll:[34.1487,-118.2820],at:"the Autry, Griffith Park"},
+ ratbeach:{ll:[33.8470,-118.3960],at:"Seaside Lagoon, Redondo Beach",q:"Seaside Lagoon, Redondo Beach"},
  tourfoothills:{ll:[34.0975,-117.6467],at:"start, 217 E A St, Upland"},
  // batch 2 (Dec 2026): approximate points for the forecast; "q" is what Google Maps searches for directions
  placeritacamp:{ll:[34.3772,-118.4672],at:"the nature center",q:"Placerita Canyon Nature Center"},
