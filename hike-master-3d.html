@@ -96,7 +96,10 @@ input[type=date]{padding:4px 6px;border:1px solid var(--line);border-radius:6px}
   <h2>Walk it before you hike it</h2>
   <div class="row">
     <button class="primary" id="play">▶ Fly the route</button>
-    <span class="seg" id="speed"><button data-v="60">Slow</button><button data-v="140" class="on">Medium</button><button data-v="320">Fast</button></span>
+    <span class="seg" id="speed"><button data-v="25">Slow</button><button data-v="60" class="on">Medium</button><button data-v="150">Fast</button></span>
+  </div>
+  <div class="row"><span class="hint" style="margin:0">Camera:</span>
+    <span class="seg" id="camSeg"><button data-v="eye">Hiker's eye</button><button data-v="close" class="on">Close behind</button><button data-v="high">High above</button></span>
   </div>
   <svg id="profile" viewBox="0 0 340 110" preserveAspectRatio="none" aria-label="Elevation profile; click to jump the camera there"></svg>
   <p class="hint" id="profHint">Click the profile to look at that spot. Drag the map to turn it; right-drag or two-finger drag to tilt.</p>
@@ -115,6 +118,7 @@ input[type=date]{padding:4px 6px;border:1px solid var(--line);border-radius:6px}
   <label class="sl">Trip date <input type="date" id="date"><span></span></label>
   <label class="sl">Time of day <input type="range" id="hour" min="5" max="20" step="0.25" value="14"><output id="hourO">2:00 PM</output></label>
   <p class="hint" id="sunTxt"></p>
+  <p class="hint" id="offNote"></p>
 
   <h2>Share</h2>
   <div class="row"><button id="share">Copy link to this plan</button></div>
@@ -193,19 +197,36 @@ map.on("load",()=>{
   const pinEl=(c,t)=>{const e=document.createElement("div");e.className="pin";e.style.background=c;e.innerHTML=`<span>${t}</span>`;return e};
   new maplibregl.Marker({element:pinEl("#24553f","S"),anchor:"bottom-left"}).setLngLat(ll(P[0])).setPopup(new maplibregl.Popup({offset:20}).setText("Start")).addTo(map);
   if(hav(P[0],P[P.length-1])>60)new maplibregl.Marker({element:pinEl("#9b3b1b","E"),anchor:"bottom-left"}).setLngLat(ll(P[P.length-1])).setPopup(new maplibregl.Popup({offset:20}).setText("End")).addTo(map);
-  overview();setSun();drawStops();
+  overview();setSun();drawStops();loadOfficial();
 });
+// official Forest Service trails (purple glow under the route), so you can see the route sits on the real trail
+async function loadOfficial(){
+  let la0=90,la1=-90,lo0=180,lo1=-180;P.forEach(([a,b])=>{la0=Math.min(la0,a);la1=Math.max(la1,a);lo0=Math.min(lo0,b);lo1=Math.max(lo1,b)});
+  const q=new URLSearchParams({where:"1=1",geometry:[lo0-.02,la0-.02,lo1+.02,la1+.02].map(v=>v.toFixed(4)).join(","),geometryType:"esriGeometryEnvelope",inSR:"4326",spatialRel:"esriSpatialRelIntersects",outFields:"trail_name,trail_no",returnGeometry:"true",geometryPrecision:"5",outSR:"4326",f:"geojson"});
+  try{const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),20000);const r=await fetch("https://apps.fs.usda.gov/arcx/rest/services/EDW/EDW_TrailNFSPublish_01/MapServer/0/query?"+q,{signal:ac.signal});clearTimeout(tm);
+    const j=await r.json();if(!j||!Array.isArray(j.features)||!j.features.length)return;
+    map.addSource("usfs",{type:"geojson",data:j});
+    map.addLayer({id:"usfs",type:"line",source:"usfs",layout:{"line-join":"round","line-cap":"round"},paint:{"line-color":"#7b4fa0","line-opacity":.35,"line-width":["interpolate",["linear"],["zoom"],11,5,16,16]}},"route-casing");
+    $("#offNote").textContent="Purple glow = official Forest Service trails.";
+  }catch(e){}
+}
 
 // ---------- elevation (same source and smoothing as the 2D planner) ----------
 let Z=null; // {d:[m along route], z:[m], g:[cumulative gain m]}
 (async()=>{
-  const n=Math.min(200,Math.max(20,Math.round(TOT/40))),ds=[...Array(n)].map((_,i)=>TOT*i/(n-1)),pts=ds.map(at),z=[];
-  try{for(let i=0;i<n;i+=100){const c=pts.slice(i,i+100);
+  const n=Math.min(200,Math.max(20,Math.round(TOT/40))),ds=[...Array(n)].map((_,i)=>TOT*i/(n-1)),pts=ds.map(at);let z=null,H=5;
+  // USGS 3DEP first (same as the planner), Open-Meteo if USGS is slow or down
+  try{const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),15000);
+    const body=new URLSearchParams({geometry:JSON.stringify({points:pts.map(q=>[+q[1].toFixed(6),+q[0].toFixed(6)]),spatialReference:{wkid:4326}}),geometryType:"esriGeometryMultipoint",returnFirstValueOnly:"true",f:"json"});
+    const r=await fetch("https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer/getSamples",{method:"POST",body,signal:ac.signal});clearTimeout(tm);
+    const s=((await r.json()).samples||[]).slice().sort((a,b)=>a.locationId-b.locationId);
+    if(s.length===n&&s.every(x=>isFinite(parseFloat(x.value)))){z=s.map(x=>parseFloat(x.value));H=3}}catch(e){}
+  if(!z)try{z=[];for(let i=0;i<n;i+=100){const c=pts.slice(i,i+100);
       const r=await fetch(`https://api.open-meteo.com/v1/elevation?latitude=${c.map(x=>x[0].toFixed(5)).join(",")}&longitude=${c.map(x=>x[1].toFixed(5)).join(",")}`);
       if(!r.ok)throw 0;z.push(...(await r.json()).elevation)}
   }catch(e){$("#profHint").textContent="Couldn't reach the elevation service, so gain and times are missing. The 3D terrain still works.";return}
   const sm=z.map((v,i)=>{const w=z.slice(Math.max(0,i-2),i+3).sort((a,b)=>a-b);return w[w.length>>1]});
-  const g=[0];let ref=sm[0],acc=0;for(let i=1;i<n;i++){const v=sm[i];if(v-ref>=5){acc+=v-ref;ref=v}else if(ref-v>=5)ref=v;g.push(acc)}
+  const g=[0];let ref=sm[0],acc=0;for(let i=1;i<n;i++){const v=sm[i];if(v-ref>=H){acc+=v-ref;ref=v}else if(ref-v>=H)ref=v;g.push(acc)}
   Z={d:ds,z:sm,g};
   $("#sGain").textContent=ft(acc);$("#sHigh").textContent=ft(Math.max(...sm));$("#sTime").textContent=fmtH(hoursAt(TOT));
   drawStops();
@@ -294,11 +315,16 @@ function editStop(s){
 $("#stops").onclick=e=>{const g=e.target.dataset.go,d=e.target.dataset.del;if(g!=null){stopFly();lookAt(stops[g].d)}if(d!=null){stops.splice(d,1);drawStops()}};
 
 // ---------- fly-through ----------
-let flying=false,flyD=0,last=0,speed=140,smB=null,hiker=null,lastStop=-1;
+let flying=false,flyD=0,last=0,speed=60,smB=null,hiker=null,lastStop=-1,camAlt=null,lastG=null;
+// camera follows behind the hiker: how far back, how high above the ground, and how far ahead it looks (meters)
+const CAM={eye:{back:60,up:18,ahead:90},close:{back:150,up:55,ahead:110},high:{back:380,up:230,ahead:160}};let camMode="close";
+$("#camSeg").onclick=e=>{const b=e.target.closest("[data-v]");if(!b)return;camMode=b.dataset.v;camAlt=null;[...$("#camSeg").children].forEach(x=>x.classList.toggle("on",x===b))};
+function dest(p,deg,m){const R=6371008.8,t=Math.PI/180,d=m/R,la=p[0]*t,lo=p[1]*t,b=deg*t,la2=Math.asin(Math.sin(la)*Math.cos(d)+Math.cos(la)*Math.sin(d)*Math.cos(b));return[la2/t,(lo+Math.atan2(Math.sin(b)*Math.sin(d)*Math.cos(la),Math.cos(d)-Math.sin(la)*Math.sin(la2)))/t]}
+const groundAt=p=>{try{const v=map.queryTerrainElevation(new maplibregl.LngLat(p[1],p[0]));return v==null||!isFinite(v)?null:v}catch(e){return null}};
 $("#speed").onclick=e=>{const b=e.target.closest("[data-v]");if(!b)return;speed=+b.dataset.v;[...$("#speed").children].forEach(x=>x.classList.toggle("on",x===b))};
 $("#play").onclick=()=>flying?stopFly():startFly();
 function startFly(){
-  if(flyD>=TOT-1)flyD=0;flying=true;last=0;smB=null;$("#play").textContent="❚❚ Pause";$("#hud").style.display="block";
+  if(flyD>=TOT-1)flyD=0;flying=true;last=0;smB=null;camAlt=null;$("#play").textContent="❚❚ Pause";$("#hud").style.display="block";
   if(!hiker){const e=document.createElement("div");e.className="hiker";hiker=new maplibregl.Marker({element:e}).setLngLat(ll(P[0])).addTo(map)}
   requestAnimationFrame(step);
 }
@@ -307,7 +333,13 @@ function step(t){
   if(!flying)return;const dt=last?Math.min(.1,(t-last)/1000):0;last=t;flyD=Math.min(TOT,flyD+speed*dt);
   const p=at(flyD),q=at(Math.min(TOT,flyD+220)),b=brg(p,q);
   if(smB==null)smB=b;else{let df=((b-smB+540)%360)-180;smB=(smB+df*Math.min(1,dt*1.6)+360)%360}
-  map.jumpTo({center:ll(at(Math.min(TOT,flyD+70))),bearing:smB,pitch:72,zoom:15.6});
+  // place the camera behind the hiker, above the highest ground between them, aimed at the trail just ahead
+  const C=CAM[camMode],tgt=at(Math.min(TOT,flyD+C.ahead*.35)),back=(smB+180)%360,cam=dest(p,back,C.back);
+  let gP=groundAt(p);if(gP==null)gP=lastG??0;lastG=gP;const gT=groundAt(tgt)??gP;let top=Math.max(gP,groundAt(cam)??gP);
+  for(let k=1;k<6;k++){const v=groundAt(dest(p,back,C.back*k/6));if(v!=null)top=Math.max(top,v)}
+  const want=top+C.up;camAlt=camAlt==null||want>camAlt?want:camAlt+(want-camAlt)*Math.min(1,dt*2.5); // rise at once, settle down gently
+  if(map.calculateCameraOptionsFromTo){const o=map.calculateCameraOptionsFromTo(new maplibregl.LngLat(cam[1],cam[0]),camAlt,new maplibregl.LngLat(tgt[1],tgt[0]),gT);if(o.pitch>80)o.pitch=80;map.jumpTo(o)}
+  else map.jumpTo({center:ll(tgt),bearing:smB,pitch:70,zoom:17});
   hiker.setLngLat(ll(p));
   map.getSource("walked").setData({type:"Feature",geometry:{type:"LineString",coordinates:P.slice(0,idxAt(flyD)+1).map(ll).concat([ll(p)])}});
   cursorD=flyD;drawProfile();
