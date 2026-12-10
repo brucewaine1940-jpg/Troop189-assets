@@ -1,7 +1,8 @@
 // Trailbook nightly health check
 // ------------------------------------------------------------
 // Reads trailbook-data.js, checks every source link, pulls official
-// National Park Service closure alerts for parks in the Trailbook,
+// National Park Service closure alerts and Forest Service alert lists
+// for the forests in the Trailbook, flags closures not re-checked in 3 months,
 // compares with last night, and writes a short report ONLY when
 // something changed. GitHub Actions turns that report into an issue,
 // and GitHub emails it to you.
@@ -53,8 +54,9 @@ function loadData() {
   const CONTACT_JS = path.join(ROOT, "trailbook-contact.js");
   // trailbook-contact.js also draws on the page; only its data part (before the "add the box" section) is read here.
   const contactData = fs.existsSync(CONTACT_JS) ? fs.readFileSync(CONTACT_JS, "utf8").split("// ---------- add the box")[0] : "var AG={},CONTACT={},PLACES={};";
-  vm.runInContext(fs.readFileSync(DATA, "utf8") + ";" + contactData + ";this.D={T,BTS,CITY,CAMPS,SUMMER,DATES,AG,CONTACT,PLACES:typeof PLACES===\"undefined\"?{}:PLACES};", ctx);
+  vm.runInContext(fs.readFileSync(DATA, "utf8") + ";" + contactData + ";this.D={T,BTS,CITY,CAMPS,SUMMER,DATES,AG,CONTACT,STATUS:typeof STATUS===\"undefined\"?{}:STATUS,PLACES:typeof PLACES===\"undefined\"?{}:PLACES};", ctx);
   const D = ctx.D, entries = [];
+  globalThis.TB = D;
   // Which page(s) each entry shows on. The Pack page lists trips that aren't troop-only
   // (and skips backpacking, urban treks and hikes over 4 miles).
   const onPack = r => r[5] !== "Troop" && r[2] !== "Backpacking" && r[2] !== "Urban treks" && !((r[12] || {}).miles > 4);
@@ -146,6 +148,45 @@ async function npsAlerts(codes) {
   } catch (e) { return { error: "Couldn't reach the NPS API", alerts: [] }; }
 }
 
+
+// ---------- Forest Service alerts ----------
+// Each national forest lists its closure orders and alerts at fs.usda.gov/r05/<forest>/alerts.
+// We read the alert titles there each night and report any that are new, with the trips in that forest.
+const FORESTS = {
+  angeles: { name: "Angeles NF", ag: /^anf/ },
+  lospadres: { name: "Los Padres NF", ag: /^lp_/ },
+  sanbernardino: { name: "San Bernardino NF", ag: /^sbnf/ },
+  cleveland: { name: "Cleveland NF", ag: /^cnf/ },
+  inyo: { name: "Inyo NF", ag: /^inyo/ },
+  sequoia: { name: "Sequoia NF", ag: /^seq_/ },
+  "shasta-trinity": { name: "Shasta-Trinity NF", ag: /^stnf/ },
+};
+function forestTrips(slug) {
+  const f = FORESTS[slug], out = new Set();
+  for (const r of TB.T) {
+    const c = TB.CONTACT[r[0]];
+    if ((c && c.ag && f.ag.test(c.ag)) || (r[11] || "").includes(`fs.usda.gov/r05/${slug}`)) out.add(r[1]);
+  }
+  return [...out];
+}
+async function forestAlerts() {
+  const found = {}, errors = [];
+  for (const slug of Object.keys(FORESTS)) {
+    const url = `https://www.fs.usda.gov/r05/${slug}/alerts`;
+    try {
+      const r = await fetchWithTimeout(url, "GET");
+      if (!r.ok) { errors.push(`${FORESTS[slug].name} (${r.status})`); continue; }
+      const html = await r.text(), re = new RegExp(`href="(?:https://www\\.fs\\.usda\\.gov)?(/r05/${slug}/alerts/[a-z0-9-]+)"[^>]*>([\\s\\S]*?)</a>`, "g");
+      let m;
+      while ((m = re.exec(html))) {
+        const title = m[2].replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+        if (title) found[m[1]] = { forest: slug, title, url: "https://www.fs.usda.gov" + m[1] };
+      }
+    } catch (e) { errors.push(FORESTS[slug].name); }
+  }
+  return { found, errors };
+}
+
 // ---------- main ----------
 const entries = loadData();
 const prev = fs.existsSync(STATE) ? JSON.parse(fs.readFileSync(STATE, "utf8")) : { links: {}, alerts: [], firstRun: true };
@@ -171,6 +212,13 @@ for (const e of entries) {
 }
 const nps = await npsAlerts(Object.keys(parkTrips));
 const prevAlertIds = new Set((prev.alerts || []).map(a => a.id));
+const fsr = await forestAlerts();
+const prevFs = prev.forestAlerts || null;
+const newFs = prevFs ? Object.entries(fsr.found).filter(([k]) => !prevFs[k]).map(([, v]) => v) : [];
+const goneFs = prevFs ? Object.entries(prevFs).filter(([k, v]) => !fsr.found[k] && !fsr.errors.includes(FORESTS[v.forest].name)).map(([, v]) => v) : [];
+// "closed" / "check" statuses that haven't been re-checked in 3+ months
+const monthsAgo = d => { const [y, m] = (d || "2000-01").split("-").map(Number), n = new Date(); return (n.getUTCFullYear() - y) * 12 + (n.getUTCMonth() + 1 - m); };
+const staleStatus = Object.entries(TB.STATUS || {}).filter(([, v]) => monthsAgo(v.checked) >= 3).map(([k, v]) => ({ id: k, name: (TB.T.find(r => r[0] === k) || [, k])[1], s: v.s, checked: v.checked }));
 
 // ---------- build the report (only new news) ----------
 const byLink = {};
@@ -204,6 +252,23 @@ if (moved.length) {
   moved.forEach(u => lines.push(`- ${names(u)}: ${u} now goes to ${links[u].moved}`));
   lines.push("");
 }
+if (newFs.length) {
+  lines.push(`### New Forest Service alerts (${newFs.length})`, "A forest posted a new closure order or alert. Check whether these trips are affected, then tell Claude what to change.", "");
+  newFs.forEach(a => { const t = forestTrips(a.forest); lines.push(`- **${FORESTS[a.forest].name}**: ${a.title}. ${a.url}${t.length ? `\n  Trips in this forest: ${t.join(", ")}` : ""}`); });
+  lines.push("");
+}
+if (goneFs.length) {
+  lines.push(`### Forest Service alerts that were taken down (${goneFs.length})`, "Often a closure has ended. If a trip is marked closed because of one of these, it may be open again.", "");
+  goneFs.forEach(a => lines.push(`- **${FORESTS[a.forest].name}**: ${a.title}`));
+  lines.push("");
+}
+const prevStale = new Set(prev.staleStatus || []);
+const newStale = staleStatus.filter(x => !prevStale.has(x.id + "@" + x.checked));
+if (newStale.length) {
+  lines.push(`### Closures to re-check (${newStale.length})`, "These trips are marked closed or \"check status\" and haven't been re-checked in 3 months or more.", "");
+  newStale.forEach(x => lines.push(`- ${x.name}: marked ${x.s}, last checked ${x.checked}`));
+  lines.push("");
+}
 if (fixed.length) {
   lines.push(`### Working again (${fixed.length})`, "");
   fixed.forEach(u => lines.push(`- ${names(u)}`));
@@ -216,6 +281,8 @@ if (newlyExpired.length) {
   newlyExpired.forEach(e => lines.push(`- ${e.name}: ended ${e.end}`));
   lines.push("");
 }
+if (fsr.errors.length && newFs.length + goneFs.length) lines.push(`_Note: couldn't read Forest Service alerts for ${fsr.errors.join(", ")} tonight._`);
+if (!prevFs && Object.keys(fsr.found).length) lines.push(`_Now watching ${Object.keys(fsr.found).length} Forest Service alerts across ${Object.keys(FORESTS).length} national forests. You'll hear when one is added or taken down._`);
 if (nps.error) lines.push(`_Note: ${nps.error}; park alerts were skipped tonight._`);
 if (nps.skipped && prev.firstRun) lines.push("_Park alerts are off until an NPS_API_KEY secret is added._");
 
@@ -224,8 +291,8 @@ const counts = Object.values(links).reduce((a, s) => (a[s.kind] = (a[s.kind] || 
 console.log("Results:", counts, "| new alerts:", newAlerts.length);
 
 fs.mkdirSync(DIR, { recursive: true });
-fs.writeFileSync(STATE, JSON.stringify({ checked: new Date().toISOString(), counts, links, alerts: nps.error ? prev.alerts : nps.alerts, expiredDates: expiredDates.map(e => e.id) }, null, 1));
-const news = newlyBroken.length || newAlerts.length || moved.length || fixed.length || newlyExpired.length || prev.firstRun;
+fs.writeFileSync(STATE, JSON.stringify({ checked: new Date().toISOString(), counts, links, alerts: nps.error ? prev.alerts : nps.alerts, forestAlerts: { ...(prevFs || {}), ...Object.fromEntries(Object.entries(prevFs || {}).filter(([k, v]) => !fsr.found[k] && !fsr.errors.includes(FORESTS[v.forest].name)).map(([k]) => [k, undefined])), ...fsr.found }, staleStatus: staleStatus.map(x => x.id + "@" + x.checked), expiredDates: expiredDates.map(e => e.id) }, null, 1));
+const news = newFs.length || goneFs.length || newStale.length || (!prevFs && Object.keys(fsr.found).length) || newlyBroken.length || newAlerts.length || moved.length || fixed.length || newlyExpired.length || prev.firstRun;
 if (news) {
   lines.push("", `_Checked ${urls.size} links on ${today}. ${blocked} sites block automated checks and are skipped. Change a trip in trailbook-data.js (or send the list to Claude) and this issue can be closed._`);
   fs.writeFileSync(REPORT, lines.join("\n"));
