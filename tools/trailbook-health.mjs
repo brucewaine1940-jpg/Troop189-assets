@@ -52,8 +52,8 @@ function loadData() {
   vm.createContext(ctx);
   const CONTACT_JS = path.join(ROOT, "trailbook-contact.js");
   // trailbook-contact.js also draws on the page; only its data part (before the "add the box" section) is read here.
-  const contactData = fs.existsSync(CONTACT_JS) ? fs.readFileSync(CONTACT_JS, "utf8").split("// ---------- add the box")[0] : "var AG={},CONTACT={};";
-  vm.runInContext(fs.readFileSync(DATA, "utf8") + ";" + contactData + ";this.D={T,BTS,CITY,CAMPS,SUMMER,DATES,AG,CONTACT};", ctx);
+  const contactData = fs.existsSync(CONTACT_JS) ? fs.readFileSync(CONTACT_JS, "utf8").split("// ---------- add the box")[0] : "var AG={},CONTACT={},PLACES={};";
+  vm.runInContext(fs.readFileSync(DATA, "utf8") + ";" + contactData + ";this.D={T,BTS,CITY,CAMPS,SUMMER,DATES,AG,CONTACT,PLACES:typeof PLACES===\"undefined\"?{}:PLACES};", ctx);
   const D = ctx.D, entries = [];
   // Which page(s) each entry shows on. The Pack page lists trips that aren't troop-only
   // (and skips backpacking, urban treks and hikes over 4 miles).
@@ -68,6 +68,7 @@ function loadData() {
   D.DATES.forEach(x => entries.push({ id: "date:" + x[3] + "|" + x[2], name: `${x[3]} (${x[2]})`, link: x[4], where: "Big Trip Planner", page: "Troop", start: x[0], end: x[1] }));
   // "Before you go" links: each agency's conditions page and each booking link
   for (const [k, a] of Object.entries(D.AG)) for (const u of [a.cond, a.book]) if (u) entries.push({ id: "ag:" + k + "|" + u, name: a.name, link: u, where: "Before you go (agency)", page: "Troop + Pack" });
+  for (const [k, p] of Object.entries(D.PLACES)) if (p.site) entries.push({ id: "place:" + k + "|" + p.site, name: k, link: p.site, where: "Before you go (official site)", page: "Troop + Pack" });
   for (const [k, c] of Object.entries(D.CONTACT)) for (const u of [c.cond, c.book]) if (u) entries.push({ id: "contact:" + k + "|" + u, name: (D.T.find(r => r[0] === k) || [, k])[1], link: u, where: "Before you go", page: "Troop + Pack" });
   // Links written directly into the pages (e.g. the Pack page's Midway-by-Train sources)
   const known = new Set(entries.map(e => e.link));
