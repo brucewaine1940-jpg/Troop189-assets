@@ -357,7 +357,7 @@ async function loadRoads(lat,lon,seq){
   addWays(j.elements);roadLoaded=true;
   lots=j.elements.filter(e=>e.tags&&e.tags.amenity==="parking").map(e=>({ll:e.type==="node"?[e.lat,e.lon]:e.center?[e.center.lat,e.center.lon]:null,t:e.tags})).filter(l=>l.ll);
   $("#roadNote").textContent="Roads are loaded (thin gray lines).";
-  drawParking();updateLinks();
+  drawParking();updateLinks();fillDest();
 }
 const poiKind=t=>t.tourism==="camp_site"||t.tourism==="wilderness_hut"?["c","Camp"]:t.natural==="peak"?["v","Peak"]:t.waterway==="waterfall"?["v","Waterfall"]:t.tourism==="viewpoint"?["v","Viewpoint"]:t.natural==="saddle"?["v","Saddle"]:t.natural==="spring"?["w","Spring"]:t.amenity==="drinking_water"?["w","Drinking water"]:null;
 const wayKind=t=>t.highway==="track"?"f":/^(path|footway|bridleway|steps)$/.test(t.highway)||t.sac_scale?"t":"r";
@@ -418,9 +418,23 @@ function fillDest(){
   if(!graph){s.disabled=true;s.innerHTML='<option value="">Loading destinations…</option>';return}
   if(!pois.length){s.disabled=true;s.innerHTML='<option value="">No camps, peaks or water mapped nearby</option>';return}
   const o=wps[0].ll,g=[["c","Camps"],["v","Peaks, falls and viewpoints"],["w","Water"]];
+  // trail miles from the start to every destination (one search over the whole trail network), so the list matches the route
+  const start=wps[0].node||nearestNode(o,SNAP_M*2),far=trailDistances(start);
+  const miles=p=>{const n=nearestNode(p.ll,SNAP_M);return n!=null&&far.has(n)?far.get(n):null};
+  pois.forEach(p=>p.trailM=miles(p));
   s.disabled=false;
-  s.innerHTML='<option value="">Choose a destination…</option>'+g.map(([t,lab])=>{const l=pois.map((p,i)=>[p,i]).filter(([p])=>p.t===t).sort((a,b)=>hav(o,a[0].ll)-hav(o,b[0].ll)).slice(0,40);
-    return l.length?`<optgroup label="${lab}">${l.map(([p,i])=>`<option value="${i}">${esc(p.n)} · ${mi(hav(o,p.ll))} mi away${p.ele?" · "+p.ele.toLocaleString()+" ft":""}</option>`).join("")}</optgroup>`:""}).join("");
+  s.innerHTML='<option value="">Choose a destination…</option>'+g.map(([t,lab])=>{const l=pois.map((p,i)=>[p,i]).filter(([p])=>p.t===t)
+      .sort((a,b)=>(a[0].trailM??1e9)-(b[0].trailM??1e9)||hav(o,a[0].ll)-hav(o,b[0].ll)).slice(0,40);
+    return l.length?`<optgroup label="${lab}">${l.map(([p,i])=>`<option value="${i}">${esc(p.n)} · ${p.trailM!=null?mi(p.trailM)+" mi by trail":"no connected trail"}${p.ele?" · "+p.ele.toLocaleString()+" ft":""}</option>`).join("")}</optgroup>`:""}).join("");
+}
+// one Dijkstra from the start, using the same route choice as routing; returns node -> real miles (meters) along the chosen way
+function trailDistances(a){
+  const out=new Map();if(a==null||!graph)return out;const M=MODES[$("#mode").value]||MODES.trails;
+  const cost=new Map([[a,0]]),h=[[0,a,0]];out.set(a,0);
+  const push=x=>{h.push(x);let i=h.length-1;while(i){const q=(i-1)>>1;if(h[q][0]<=h[i][0])break;[h[q],h[i]]=[h[i],h[q]];i=q}};
+  const pop=()=>{const t=h[0],l=h.pop();if(h.length){h[0]=l;let i=0;for(;;){let m=i;const L1=2*i+1,R1=L1+1;if(L1<h.length&&h[L1][0]<h[m][0])m=L1;if(R1<h.length&&h[R1][0]<h[m][0])m=R1;if(m===i)break;[h[m],h[i]]=[h[i],h[m]];i=m}}return t};
+  while(h.length){const[c,u,len]=pop();if(c>cost.get(u))continue;for(const[v,w,k]of graph.adj.get(u)||[]){const nc=c+w*M[k||"t"];if(!isFinite(nc))continue;if(nc<(cost.has(v)?cost.get(v):Infinity)){cost.set(v,nc);out.set(v,len+w);push([nc,v,len+w])}}}
+  return out;
 }
 $("#dest").onchange=e=>{const i=e.target.value;if(i!=="")routeTo(pois[+i]);e.target.value=""};
 function routeMsg(t,warn){$("#routeMsg").innerHTML=t?`<div class="msg${warn?" warn":""}">${t}</div>`:""}
@@ -454,6 +468,7 @@ routeLine.on("click",e=>{
   routeMsg("Added a bend point. Drag it where you want the route to go.");redraw();
 });
 $("#mode").onchange=()=>{
+  setTimeout(fillDest,0);
   // "no paved roads": points sitting on a road move to the nearest trail or fire road
   if($("#mode").value==="noroad"&&graph)wps=wps.map(w=>{if(nodeKind.get(w.node)!=="r")return w;const n=nearestNode(w.ll,SNAP_M*2);return n?{...w,ll:graph.nodes.get(n),node:n}:w});
   if(wps.length>1){legs=wps.slice(1).map((w,i)=>legBetween(wps[i],w));redraw()}else saveHash();
