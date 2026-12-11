@@ -117,7 +117,7 @@ label.tog{display:flex;align-items:center;gap:6px;font-size:14px}
   .app{display:block;height:auto}.panel{overflow:visible;border:0;padding:0}
   #map{display:none!important}
   .cue{max-height:none;overflow:visible}
-  #printMap canvas{width:100%;height:auto;border:1px solid #999;page-break-inside:avoid;display:block}
+  #printMap canvas,#printMap img{width:100%;height:auto;border:1px solid #999;page-break-inside:avoid;display:block}
   #printMeta{font-size:12px;margin:2px 0 6px}
   .print-only{display:block}
   body{background:#fff;font-size:12px}
@@ -139,6 +139,7 @@ label.tog{display:flex;align-items:center;gap:6px;font-size:14px}
 
   <div class="noprint">
     <h2>Plot your route</h2>
+    <label class="fld">Start from<select id="startSel" disabled><option value="th">Pick a trailhead first…</option></select></label>
     <label class="fld">Go to a destination<select id="dest" disabled><option value="">Pick a trailhead first…</option></select></label>
     <p class="hint">Finds the shortest trail route from your start. Camps, peaks, falls and water come from OpenStreetMap; you can also click their round icons on the map.</p>
     <div id="routeMsg"></div>
@@ -298,7 +299,8 @@ let legs=[];                  // legs[i] = [lat,lon]… from wps[i] to wps[i+1]
 let pins=[];                  // stops placed along the route but not shaping it: {ll, t, n} (moved or edited auto breaks)
 let autos=[];                 // automatic breaks, recomputed from the pace settings: {d, t:"b", n, auto:true}
 let noAuto=[];                // spots where the leader deleted an automatic break
-let pois=[];                  // destinations from OpenStreetMap: {ll, t, kind, n}
+let pois=[];                  // destinations from OpenStreetMap: {ll, t, kind, n, alts:[every mapped point of that place]}
+let lastDest=null, pickStart=false;
 let roadLoaded=false, lots=[], loadSeq=0;
 // what each mapped line is: t = trail, f = fire road / dirt road, r = paved or public road
 const KIND={t:"trail",f:"fire road",r:"road"}, RANK={t:0,f:1,r:2};
@@ -339,7 +341,7 @@ async function loadTrails(lat,lon){
   $("#trails").innerHTML='<span class="hint">Loading trails and destinations (usually 10–30 seconds)…</span>';
   const A=`(around:${RADIUS_M},${lat},${lon})`;
   const q=`[out:json][timeout:30];(way["highway"~"^(path|footway|track|bridleway|steps)$"]${A};way["highway"]["sac_scale"]${A};)->.t;.t out body;.t >;out skel qt;`+
-    `(node["tourism"~"^(camp_site|wilderness_hut|viewpoint)$"]${A};way["tourism"~"^(camp_site|wilderness_hut)$"]${A};node["natural"~"^(peak|spring|saddle)$"]${A};node["waterway"="waterfall"]${A};node["amenity"="drinking_water"]${A};);out center tags;`;
+    `(node["tourism"~"^(camp_site|wilderness_hut|viewpoint)$"]${A};way["tourism"~"^(camp_site|wilderness_hut)$"]${A};rel["tourism"="camp_site"]${A};nwr["highway"="trailhead"]${A};node["natural"~"^(peak|spring|saddle)$"]${A};node["waterway"="waterfall"]${A};node["amenity"="drinking_water"]${A};);out center tags;`;
   const j=await overpass(q,()=>{$("#trails").innerHTML='<span class="hint">Trail server busy, trying a backup…</span>'});
   if(seq!==loadSeq)return;
   if(!j){graph=null;$("#trails").innerHTML='<span class="msg warn">Couldn\'t load trail lines right now (the free OpenStreetMap server may be busy). You can still plot a route by clicking; turn off "Snap to trails".</span>';fillDest();return}
@@ -359,7 +361,7 @@ async function loadRoads(lat,lon,seq){
   $("#roadNote").textContent="Roads are loaded (thin gray lines).";
   drawParking();updateLinks();fillDest();
 }
-const poiKind=t=>t.tourism==="camp_site"||t.tourism==="wilderness_hut"?["c","Camp"]:t.natural==="peak"?["v","Peak"]:t.waterway==="waterfall"?["v","Waterfall"]:t.tourism==="viewpoint"?["v","Viewpoint"]:t.natural==="saddle"?["v","Saddle"]:t.natural==="spring"?["w","Spring"]:t.amenity==="drinking_water"?["w","Drinking water"]:null;
+const poiKind=t=>t.highway==="trailhead"?["","Trailhead"]:t.tourism==="camp_site"||t.tourism==="wilderness_hut"?["c","Camp"]:t.natural==="peak"?["v","Peak"]:t.waterway==="waterfall"?["v","Waterfall"]:t.tourism==="viewpoint"?["v","Viewpoint"]:t.natural==="saddle"?["v","Saddle"]:t.natural==="spring"?["w","Spring"]:t.amenity==="drinking_water"?["w","Drinking water"]:null;
 const wayKind=t=>t.highway==="track"?"f":/^(path|footway|bridleway|steps)$/.test(t.highway)||t.sac_scale?"t":"r";
 // add mapped lines to the routing network; trails, fire roads and roads join wherever they share a point
 function addWays(els){
@@ -385,9 +387,14 @@ function buildGraph(j){
   const {nodes,names}=graph;
   // destinations (camps, peaks, falls, water)
   const seen=new Set();
-  pois=j.elements.map(e=>{if(!e.tags)return null;const k=poiKind(e.tags);if(!k)return null;const ll=e.type==="node"?[e.lat,e.lon]:e.center?[e.center.lat,e.center.lon]:null;if(!ll)return null;
+  const raw=j.elements.map(e=>{if(!e.tags)return null;const k=poiKind(e.tags);if(!k)return null;const ll=e.type==="node"?[e.lat,e.lon]:e.center?[e.center.lat,e.center.lon]:null;if(!ll)return null;
     const n=e.tags.name||("Unnamed "+k[1].toLowerCase()),key=n+"|"+ll[0].toFixed(3)+ll[1].toFixed(3);if(seen.has(key))return null;seen.add(key);
-    return{ll,t:k[0],kind:k[1],n,ele:e.tags.ele?Math.round(+e.tags.ele*FT):null}}).filter(Boolean);
+    return{ll,t:k[0],kind:k[1],n,area:e.type!=="node",ele:e.tags.ele?Math.round(+e.tags.ele*FT):null}}).filter(Boolean);
+  // a campground is often mapped as an area plus many sites with the same name: keep one entry per name within 3 km
+  // (shown at the area's center when there is one); routing goes to whichever of its points is nearest by trail
+  pois=[];raw.forEach(p=>{const g=!/^Unnamed /.test(p.n)&&pois.find(q=>q.n.toLowerCase()===p.n.toLowerCase()&&q.t===p.t&&hav(q.ll,p.ll)<3000);
+    if(!g){pois.push({...p,alts:[p.ll]});return}
+    g.alts.push(p.ll);if(p.area&&!g.area){g.ll=p.ll;g.area=true}if(p.ele&&!g.ele)g.ele=p.ele});
   pois.forEach(p=>L.circleMarker(p.ll,{radius:6,color:"#fff",weight:2,fillColor:TYPES[p.t][1],fillOpacity:1,bubblingMouseEvents:false})
     .bindTooltip(`${esc(p.n)} (${p.kind}${p.ele?", "+p.ele.toLocaleString()+" ft":""}) · click to route here`).on("click",()=>routeTo(p)).addTo(poiLayer));
   fillDest();
@@ -417,17 +424,43 @@ function fillDest(){
   if(!wps.length){s.disabled=true;s.innerHTML='<option value="">Pick a trailhead first…</option>';return}
   if(!graph){s.disabled=true;s.innerHTML='<option value="">Loading destinations…</option>';return}
   if(!pois.length){s.disabled=true;s.innerHTML='<option value="">No camps, peaks or water mapped nearby</option>';return}
-  const o=wps[0].ll,g=[["c","Camps"],["v","Peaks, falls and viewpoints"],["w","Water"]];
+  const o=wps[0].ll,g=[["c","Camps"],["v","Peaks, falls and viewpoints"],["w","Water"],["","Trailheads"]];
   // trail miles from the start to every destination (one search over the whole trail network), so the list matches the route
   const start=wps[0].node||nearestNode(o,SNAP_M*2),far=trailDistances(start);
-  const miles=p=>{const n=nearestNode(p.ll,SNAP_M);return n!=null&&far.has(n)?far.get(n):null};
-  pois.forEach(p=>p.trailM=miles(p));
+  // trail miles to the nearest mapped point of each place; that point becomes the routing target
+  pois.forEach(p=>{p.trailM=null;p.best=p.ll;(p.alts||[p.ll]).forEach(a=>{const n=nearestNode(a,SNAP_M);if(n!=null&&far.has(n)&&(p.trailM==null||far.get(n)<p.trailM)){p.trailM=far.get(n);p.best=a}})});
+  const here=p=>hav(p.ll,o)<300||(wps[0].n&&p.n===wps[0].n);
   s.disabled=false;
-  s.innerHTML='<option value="">Choose a destination…</option>'+g.map(([t,lab])=>{const l=pois.map((p,i)=>[p,i]).filter(([p])=>p.t===t)
+  fillStart();
+  s.innerHTML='<option value="">Choose a destination…</option>'+g.map(([t,lab])=>{const l=pois.map((p,i)=>[p,i]).filter(([p])=>p.t===t&&!here(p))
       .sort((a,b)=>(a[0].trailM??1e9)-(b[0].trailM??1e9)||hav(o,a[0].ll)-hav(o,b[0].ll)).slice(0,40);
     return l.length?`<optgroup label="${lab}">${l.map(([p,i])=>`<option value="${i}">${esc(p.n)} · ${p.trailM!=null?mi(p.trailM)+" mi by trail":"no connected trail"}${p.ele?" · "+p.ele.toLocaleString()+" ft":""}</option>`).join("")}</optgroup>`:""}).join("");
 }
 // one Dijkstra from the start, using the same route choice as routing; returns node -> real miles (meters) along the chosen way
+// "Start from": the Trailbook trailhead, any camp or trailhead loaded for the area, or a spot you tap
+function fillStart(){
+  const s=$("#startSel"),th=tripId&&COORDS[tripId]?COORDS[tripId]:null,base=th?th.ll:(wps[0]&&wps[0].ll);
+  if(!base||!graph){s.disabled=true;return}
+  const cur=wps[0]&&wps[0].n||"",list=(t)=>pois.map((p,i)=>[p,i]).filter(([p])=>p.t===t).sort((a,b)=>hav(base,a[0].ll)-hav(base,b[0].ll)).slice(0,40);
+  const opt=([p,i])=>`<option value="${i}"${p.n===cur?" selected":""}>${esc(p.n)} · ${mi(hav(base,p.ll))} mi from the trailhead (straight line)</option>`;
+  s.disabled=false;
+  s.innerHTML=`<option value="th"${cur?"":" selected"}>${th?"Trailhead: "+esc(th.at):"Where you first tapped"}</option>`+
+    [["c","Camps (base camps, campgrounds, trail camps)"],["","Trailheads"]].map(([t,lab])=>{const l=list(t);return l.length?`<optgroup label="${lab}">${l.map(opt).join("")}</optgroup>`:""}).join("")+
+    `<option value="map">Tap the map to choose a start…</option>`;
+  if(cur&&![...s.options].some(o=>o.selected&&o.value!=="th"))s.value="th";
+}
+function startAt(ll,name){
+  const n=graph?nearestNode(ll,SNAP_M):null;
+  wps=[{ll:n!=null?graph.nodes.get(n):ll,node:n,t:"",n:name||""}];legs=[];pins=[];noAuto=[];map.closePopup();
+  if(lastDest&&!(name&&lastDest.n===name)){routeTo(lastDest)}else{redraw();map.panTo(wps[0].ll)}
+  fillDest();
+  if(!lastDest)routeMsg(`Starting from <b>${esc(name||"your chosen spot")}</b>. Now pick a destination or tap along the trail.`);
+}
+$("#startSel").onchange=e=>{const v=e.target.value;
+  if(v==="map"){pickStart=true;routeMsg("Tap the map where you want to start.");return}
+  pickStart=false;
+  if(v==="th"){const th=COORDS[tripId];if(th)startAt(th.ll,"");return}
+  const p=pois[+v];if(p)startAt(p.best||p.ll,p.n)};
 function trailDistances(a){
   const out=new Map();if(a==null||!graph)return out;const M=MODES[$("#mode").value]||MODES.trails;
   const cost=new Map([[a,0]]),h=[[0,a,0]];out.set(a,0);
@@ -442,7 +475,9 @@ function routeTo(p){
   if(!wps.length){routeMsg("Pick a trailhead or click a start point first.",1);return}
   if(!graph){routeMsg("Trail lines are still loading; try again in a moment.",1);return}
   if(!wps[0].node){const n=nearestNode(wps[0].ll,SNAP_M*2);if(n)wps[0]={...wps[0],ll:graph.nodes.get(n),node:n}}
-  const dn=nearestNode(p.ll,SNAP_M);
+  lastDest=p;
+  let dn=null,bestL=Infinity;const far=trailDistances(wps[0].node);
+  (p.alts||[p.ll]).forEach(a=>{const n=nearestNode(a,SNAP_M);if(n!=null){const L=far.has(n)?far.get(n):Infinity;if(dn==null||L<bestL){dn=n;bestL=L}}});
   if(!wps[0].node||!dn){routeMsg(`${esc(p.n)} isn't within about 500 m of a mapped trail, so it can't be routed automatically. Click a route by hand instead.`,1);return}
   const path=shortest(wps[0].node,dn);
   if(!path){routeMsg(`The map data has no connected trail between your start and ${esc(p.n)}. Click a route by hand, or pick another destination.`,1);return}
@@ -475,11 +510,12 @@ $("#mode").onchange=()=>{
   if($("#mode").value==="noroad"&&wps.some(w=>nodeKind.get(w.node)==="r"))routeMsg("A route point is on a road with no trail nearby, so that part is drawn as a straight line. Drag the point onto a trail, or pick another “Route along” choice.",1)};
 map.on("click",e=>{
   if(skipClick){skipClick=false;return}
+  if(pickStart){pickStart=false;startAt([e.latlng.lat,e.latlng.lng],"Custom start");$("#startSel").value="th";return}
   if(!tripId&&!wps.length){setStart([e.latlng.lat,e.latlng.lng],"");return}
   addPoint([e.latlng.lat,e.latlng.lng]);
 });
 $("#undo").onclick=()=>{if(!wps.length)return;wps.pop();legs.pop();redraw()};
-$("#clear").onclick=()=>{wps=wps.slice(0,1);legs=[];pins=[];noAuto=[];routeMsg("");redraw()};
+$("#clear").onclick=()=>{lastDest=null;wps=wps.slice(0,1);legs=[];pins=[];noAuto=[];routeMsg("");redraw()};
 $("#loop").onclick=()=>{if(wps.length>1)addPoint(wps[0].ll)};
 $("#oab").onchange=redraw;
 function movePoint(i,latlng){
@@ -613,7 +649,7 @@ function refresh(){
     r.textContent=`${lab} (rating ${Math.round(s)}) · about ${dur(sched.totalH)} with breaks for ${P.lab.replace("…","")} · ${sched.days>1?`${sched.days} days, `:""}${$("#oab").checked?"back at the trailhead":"done"} about ${clock(sched.end)}`;
   }
   $("#printMeta").textContent=`${P.lab.replace("…","")} · ${P.mph} mph pace · ${+$("#every").value?`breaks every ${$("#every").selectedOptions[0].text} for ${$("#blen").value} min`:"no automatic breaks"} · start ${clock(toMin($("#t0").value))} · ${mi(sched.tot)} mi${prof?", +"+ft(prof.g[prof.g.length-1])+" ft":""} · about ${dur(sched.totalH)}`;
-  drawProfile(sched);drawCue(sched);saveHash();
+  drawProfile(sched);drawCue(sched);saveHash();schedulePrintMap();
 }
 // split the route into runs of trail / fire road / road / unmapped straight line
 function runs(p){const out=[];for(let i=1;i<p.length;i++){const a=posId.get(pkey(p[i-1])),b=posId.get(pkey(p[i])),e=a!=null&&b!=null?edgeKind.get(ekey(a,b)):null,k=e?e.k:"x",nm=e?e.nm:"";
@@ -690,7 +726,7 @@ function drawProfile(sched){
 
 // ---------- start point ----------
 function setStart(ll,id){
-  tripId=id;wps=[];legs=[];pins=[];noAuto=[];elev=null;prof=null;routeMsg("");
+  tripId=id;wps=[];legs=[];pins=[];noAuto=[];elev=null;prof=null;routeMsg("");lastDest=null;pickStart=false;
   if(thMarker)map.removeLayer(thMarker);thMarker=L.marker(ll).addTo(map).bindTooltip(id?COORDS[id].at:"Start");
   map.setView(ll,14);loadTrails(ll[0],ll[1]);setTimeout(drawParking,0);
   const r=rows[id];$("#ttl").textContent=r?r[1]:"Custom start";
@@ -761,10 +797,12 @@ async function renderPrintMap(){
   let z=16;while(z>8&&(wx(lo1,z)-wx(lo0,z)>W-2*pad||wy(la0,z)-wy(la1,z)>H-2*pad))z--;
   const ox=(wx(lo0,z)+wx(lo1,z))/2-W/2,oy=(wy(la0,z)+wy(la1,z))/2-H/2,P=ll=>[wx(ll[1],z)-ox,wy(ll[0],z)-oy];
   const cv=document.createElement("canvas");cv.width=W;cv.height=H;const x=cv.getContext("2d");x.fillStyle="#f2f2ee";x.fillRect(0,0,W,H);
-  const jobs=[];
+  const jobs=[];let plain=false;
   for(let tx=Math.floor(ox/TS);tx<=Math.floor((ox+W)/TS);tx++)for(let ty=Math.floor(oy/TS);ty<=Math.floor((oy+H)/TS);ty++){
-    jobs.push(new Promise(res=>{const im=new Image();const t=setTimeout(()=>res(0),10000);im.onload=()=>{clearTimeout(t);x.drawImage(im,tx*TS-ox,ty*TS-oy);res(1)};im.onerror=()=>{clearTimeout(t);res(0)};
-      im.src=USGS_TOPO.replace("{z}",z).replace("{y}",ty).replace("{x}",tx)}))}
+    // load each tile as a shareable image (so the finished map can become a picture); if the server refuses, load it plainly
+    const url=USGS_TOPO.replace("{z}",z).replace("{y}",ty).replace("{x}",tx);
+    jobs.push(new Promise(res=>{let tried=false;const t=setTimeout(()=>res(0),10000);const go=cors=>{const im=new Image();if(cors)im.crossOrigin="anonymous";
+      im.onload=()=>{clearTimeout(t);x.drawImage(im,tx*TS-ox,ty*TS-oy);if(!cors)plain=true;res(1)};im.onerror=()=>{if(cors&&!tried){tried=true;go(false)}else{clearTimeout(t);res(0)}};im.src=url};go(true)}))}
   const got=(await Promise.all(jobs)).filter(Boolean).length;
   x.fillStyle="rgba(255,255,255,.12)";x.fillRect(0,0,W,H);
   const line=(w,c)=>{x.beginPath();p.forEach((q,i)=>{const[a,b]=P(q);i?x.lineTo(a,b):x.moveTo(a,b)});x.lineWidth=w;x.strokeStyle=c;x.lineJoin=x.lineCap="round";x.stroke()};
@@ -786,12 +824,21 @@ async function renderPrintMap(){
   x.fillStyle="#1d2a22";x.font='600 18px Arial,sans-serif';x.fillText(`${step} mi`,30,H-46);
   {const cr="Hike Master · Base map: USGS The National Map · Trails © OpenStreetMap contributors";x.font='14px Arial,sans-serif';const tw=x.measureText(cr).width;x.fillStyle="rgba(255,255,255,.85)";x.fillRect(W-tw-26,H-30,tw+16,22);x.fillStyle="#333";x.fillText(cr,W-tw-18,H-14)}
   if(!got)label("(Map background couldn't load; route and stops shown on plain paper.)",30,40,20);
-  box.appendChild(cv);
+  // a picture prints more reliably than a drawing surface (phones especially)
+  let out=cv;if(!plain){try{const im=new Image();im.src=cv.toDataURL("image/jpeg",.9);im.alt="Route map";out=im}catch(e){}}
+  box.innerHTML="";box.appendChild(out);printKey=routeKey();
 }
+// render the printed map ahead of time (after the route settles) so Print, or the phone's share-sheet Print, has it ready
+let printKey="",printTimer=0;
+const routeKey=()=>JSON.stringify([fullPath().length,wps.map(w=>w.ll),stopsAll().map(s=>[s.t,Math.round(s.d),s.n]),$("#t0").value,$("#every").value,$("#oab").checked]);
+function schedulePrintMap(){clearTimeout(printTimer);printTimer=setTimeout(()=>{if(fullPath().length>1&&routeKey()!==printKey)renderPrintMap().catch(()=>{})},2500)}
 $("#print").onclick=async()=>{
+  // map already drawn for this exact plan: print at once (phones only allow printing straight from the tap)
+  if(routeKey()===printKey&&$("#printMap").firstChild){window.print();return}
   const b=$("#print");b.disabled=true;b.textContent="Preparing the map…";
   try{refresh();await renderPrintMap()}catch(e){}
-  b.disabled=false;b.textContent="Print Trip Packet";window.print();
+  b.disabled=false;b.textContent="Print Trip Packet (map ready)";setTimeout(()=>b.textContent="Print Trip Packet",4000);
+  window.print();
 };
 
 // ---------- official Forest Service trails (National Forest System Trails, CC BY 4.0) ----------
