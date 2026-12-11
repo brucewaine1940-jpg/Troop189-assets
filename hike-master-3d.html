@@ -118,7 +118,7 @@ input[type=date]{padding:4px 6px;border:1px solid var(--line);border-radius:6px}
   <div id="stops"></div>
 
   <h2>View</h2>
-  <div class="row"><span class="seg" id="baseSeg"><button data-v="topo" class="on">USGS Topo</button><button data-v="sat">Satellite</button></span>
+  <div class="row"><span class="seg" id="baseSeg"><button data-v="topo" class="on">USGS Topo</button><button data-v="sat">Satellite</button><button data-v="naip" title="USDA aerial photos, the newest and sharpest (retaken every 2–3 years)">Aerial, newest</button></span>
     <button id="overview">Whole route</button><button id="fromStart">From the start</button></div>
   <div class="row tgl"><label><input type="checkbox" id="showRoute" checked> Our route line (orange)</label>
     <label><input type="checkbox" id="showUsfs" checked> Official trails (purple)</label></div>
@@ -185,6 +185,7 @@ const map=new maplibregl.Map({container:"map",maxPitch:85,pitch:62,center:ll(P[0
     sources:{
       topo:{type:"raster",tiles:["https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/{z}/{y}/{x}"],tileSize:256,maxzoom:16,attribution:"USGS The National Map"},
       sat:{type:"raster",tiles:["https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/{z}/{y}/{x}"],tileSize:256,maxzoom:16,attribution:"USGS The National Map"},
+      naip:{type:"raster",tiles:["https://apps.geo.fpac.usda.gov/geo-imagery/rest/services/naip/conus_naip/ImageServer/exportImage?bbox={bbox-epsg-3857}&bboxSR=3857&imageSR=3857&size=256,256&format=jpgpng&f=image"],tileSize:256,minzoom:8,maxzoom:18,attribution:"USDA NAIP aerial photography"},
       dem:{type:"raster-dem",tiles:[DEM],encoding:"terrarium",tileSize:256,maxzoom:15,attribution:"Terrain Tiles: Mapzen, AWS (USGS, SRTM)"},
       hs:{type:"raster-dem",tiles:[DEM],encoding:"terrarium",tileSize:256,maxzoom:15},
       route:{type:"geojson",data:{type:"Feature",geometry:{type:"LineString",coordinates:P.map(ll)}}},
@@ -193,6 +194,7 @@ const map=new maplibregl.Map({container:"map",maxPitch:85,pitch:62,center:ll(P[0
     layers:[
       {id:"topo",type:"raster",source:"topo"},
       {id:"sat",type:"raster",source:"sat",layout:{visibility:"none"}},
+      {id:"naip",type:"raster",source:"naip",layout:{visibility:"none"}},
       {id:"hs",type:"hillshade",source:"hs",paint:{"hillshade-illumination-anchor":"map","hillshade-exaggeration":.45,"hillshade-shadow-color":"#1d2a22","hillshade-highlight-color":"#fff6e0"}},
       {id:"route-casing",type:"line",source:"route",layout:{"line-join":"round","line-cap":"round"},paint:{"line-color":"#fff","line-width":["interpolate",["linear"],["zoom"],11,4,16,10]}},
       {id:"route",type:"line",source:"route",layout:{"line-join":"round","line-cap":"round"},paint:{"line-color":"#c4561b","line-width":["interpolate",["linear"],["zoom"],11,2.5,16,6]}},
@@ -392,7 +394,7 @@ map.on("dragstart",()=>{if(flying)stopFly()});
 
 // ---------- view controls ----------
 $("#baseSeg").onclick=e=>{const b=e.target.closest("[data-v]");if(!b)return;[...$("#baseSeg").children].forEach(x=>x.classList.toggle("on",x===b));
-  map.setLayoutProperty("topo","visibility",b.dataset.v==="topo"?"visible":"none");map.setLayoutProperty("sat","visibility",b.dataset.v==="sat"?"visible":"none")};
+  ["topo","sat","naip"].forEach(l=>map.setLayoutProperty(l,"visibility",b.dataset.v===l?"visible":"none"))};
 $("#exag").oninput=e=>{$("#exagO").textContent=(+e.target.value).toFixed(1)+"×";if(map.getTerrain())map.setTerrain({source:"dem",exaggeration:+e.target.value})};
 $("#overview").onclick=()=>{stopFly();cursorD=null;drawProfile();overview()};
 $("#fromStart").onclick=()=>{stopFly();lookAt(0)};
@@ -415,7 +417,7 @@ function setSun(){
   const up=Math.max(0,s.alt);
   map.setPaintProperty("hs","hillshade-illumination-direction",Math.round(s.bearing));
   map.setPaintProperty("hs","hillshade-exaggeration",s.alt<=0?.75:Math.min(.8,.3+.5*(1-up/70)));
-  const bright=s.alt<=-6?.35:s.alt<=0?.6:1;["topo","sat"].forEach(l=>map.setPaintProperty(l,"raster-brightness-max",bright));
+  const bright=s.alt<=-6?.35:s.alt<=0?.6:1;["topo","sat","naip"].forEach(l=>map.setPaintProperty(l,"raster-brightness-max",bright));
   if(map.setSky){const dusk=s.alt<8;map.setSky({"sky-color":s.alt<-6?"#0b1a2e":dusk?"#e9a46b":"#7fb2e5","horizon-color":dusk?"#f3c98b":"#dbe8f3","fog-color":dusk?"#f0d2b0":"#e6eef2","sky-horizon-blend":.6,"horizon-fog-blend":.6,"fog-ground-blend":.25,"atmosphere-blend":.8})}
   const dir=["N","NE","E","SE","S","SW","W","NW"][Math.round(s.bearing/45)%8];
   $("#sunTxt").textContent=s.alt<=0?"Sun is down at this time: bring headlamps.":`Sun is ${Math.round(s.alt)}° up in the ${dir}. Slopes facing ${dir} are lit; slopes facing away are in shade.`;

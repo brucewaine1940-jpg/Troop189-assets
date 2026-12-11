@@ -60,6 +60,8 @@ footer{font-size:12px;color:var(--muted);margin-top:18px}
       <div><span>Distance · climb</span><b id="dist">–</b></div>
     </div>
     <p class="muted" id="sumline"></p>
+    <div id="alerts" aria-live="polite"></div>
+    <p class="muted" id="alertNote">Checking for fire and weather warnings near the route…</p>
   </div>
 
   <div class="card alert">
@@ -99,6 +101,7 @@ footer{font-size:12px;color:var(--muted);margin-top:18px}
   <footer id="credit">Hike Master · Map: USGS The National Map · Trails © OpenStreetMap contributors and USDA Forest Service.</footer>
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="hike-alerts.js"></script>
 <script>
 // The whole plan travels in the link (after #), packed by the planner; nothing is stored on a server.
 const $=s=>document.querySelector(s);
@@ -158,6 +161,9 @@ const niceDate=d=>{if(!d)return"";const t=new Date(d+"T12:00:00");return isNaN(t
   const person=(lab,o)=>o&&(o.name||o.phone)?`<p><b>${esc(lab)}:</b> ${esc(o.name||"")} ${tel(o.phone)}</p>`:"";
   $("#who").innerHTML=(person("Trip leader",L)+person("Second adult",A)+person("Home contact (has this plan)",H))||'<p class="muted">The leader didn\'t add contacts. Ask them for a phone number before the trip.</p>';
   if(P.notes){$("#notesCard").hidden=false;$("#notes").textContent=P.notes}
+  // live fire and weather warnings near the route, as of when this page is opened
+  if(path.length>1&&window.HMAlerts){HMAlerts.run(path,$("#alerts")).then(r=>{const t=new Date().toLocaleTimeString(undefined,{hour:"numeric",minute:"2-digit"});
+    $("#alertNote").textContent=!r||!r.ok?"Couldn't check fire and weather warnings right now. See the weather forecast link below.":r.fire.length||r.wx.length?`Checked at ${t}. Warnings can change; check again before the trip.`:`No fire or weather warnings near the route right now (checked at ${t}).`}).catch(()=>{$("#alertNote").textContent=""})}else $("#alertNote").remove();
   // 3D preview of the same route
   if(path.length>1){const h=new URLSearchParams();h.set("n",P.n||"Route");h.set("p",P.p);if(P.s3)h.set("s",P.s3);$("#threeD").href="hike-master-3d.html#"+h.toString()}else $("#threeD").remove();
 })();
