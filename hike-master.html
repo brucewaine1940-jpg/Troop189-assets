@@ -392,9 +392,12 @@ function buildGraph(j){
     return{ll,t:k[0],kind:k[1],n,area:e.type!=="node",ele:e.tags.ele?Math.round(+e.tags.ele*FT):null}}).filter(Boolean);
   // a campground is often mapped as an area plus many sites with the same name: keep one entry per name within 3 km
   // (shown at the area's center when there is one); routing goes to whichever of its points is nearest by trail
-  pois=[];raw.forEach(p=>{const g=!/^Unnamed /.test(p.n)&&pois.find(q=>q.n.toLowerCase()===p.n.toLowerCase()&&q.t===p.t&&hav(q.ll,p.ll)<3000);
+  // names that differ only by words like "camp" or "campground" are the same place ("Camp Crystal Lake" = "Crystal Lake Campground")
+  const norm=n=>String(n).toLowerCase().replace(/[^a-z0-9 ]/g," ").split(/\s+/).filter(w=>w&&!/^(camp|camps|campground|campgrounds|campsite|campsites|site|sites|trail|tc|the|area|recreation|rec|of|at)$/.test(w)).join(" ");
+  const same=(a,b)=>{const x=norm(a),y=norm(b);return x.length>=4&&y.length>=4&&(x===y||x.includes(y)||y.includes(x))};
+  pois=[];raw.forEach(p=>{const g=!/^Unnamed /.test(p.n)&&pois.find(q=>q.t===p.t&&same(q.n,p.n)&&hav(q.ll,p.ll)<(q.n.toLowerCase()===p.n.toLowerCase()?3000:2000));
     if(!g){pois.push({...p,alts:[p.ll]});return}
-    g.alts.push(p.ll);if(p.area&&!g.area){g.ll=p.ll;g.area=true}if(p.ele&&!g.ele)g.ele=p.ele});
+    g.alts.push(p.ll);(g.names=g.names||[g.n]).includes(p.n)||g.names.push(p.n);if(p.area&&!g.area){g.ll=p.ll;g.area=true;g.n=p.n}if(p.ele&&!g.ele)g.ele=p.ele});
   pois.forEach(p=>L.circleMarker(p.ll,{radius:6,color:"#fff",weight:2,fillColor:TYPES[p.t][1],fillOpacity:1,bubblingMouseEvents:false})
     .bindTooltip(`${esc(p.n)} (${p.kind}${p.ele?", "+p.ele.toLocaleString()+" ft":""}) · click to route here`).on("click",()=>routeTo(p)).addTo(poiLayer));
   fillDest();
@@ -429,12 +432,12 @@ function fillDest(){
   const start=wps[0].node||nearestNode(o,SNAP_M*2),far=trailDistances(start);
   // trail miles to the nearest mapped point of each place; that point becomes the routing target
   pois.forEach(p=>{p.trailM=null;p.best=p.ll;(p.alts||[p.ll]).forEach(a=>{const n=nearestNode(a,SNAP_M);if(n!=null&&far.has(n)&&(p.trailM==null||far.get(n)<p.trailM)){p.trailM=far.get(n);p.best=a}})});
-  const here=p=>hav(p.ll,o)<300||(wps[0].n&&p.n===wps[0].n);
+  const here=p=>hav(p.ll,o)<300||(wps[0].n&&(p.names||[p.n]).includes(wps[0].n));
   s.disabled=false;
   fillStart();
   s.innerHTML='<option value="">Choose a destination…</option>'+g.map(([t,lab])=>{const l=pois.map((p,i)=>[p,i]).filter(([p])=>p.t===t&&!here(p))
       .sort((a,b)=>(a[0].trailM??1e9)-(b[0].trailM??1e9)||hav(o,a[0].ll)-hav(o,b[0].ll)).slice(0,40);
-    return l.length?`<optgroup label="${lab}">${l.map(([p,i])=>`<option value="${i}">${esc(p.n)} · ${p.trailM!=null?mi(p.trailM)+" mi by trail":"no connected trail"}${p.ele?" · "+p.ele.toLocaleString()+" ft":""}</option>`).join("")}</optgroup>`:""}).join("");
+    return l.length?`<optgroup label="${lab}">${l.map(([p,i])=>`<option value="${i}"${p===lastDest?" selected":""}>${esc(p.n)} · ${p.trailM!=null?mi(p.trailM)+" mi by trail":"no connected trail"}${p.ele?" · "+p.ele.toLocaleString()+" ft":""}</option>`).join("")}</optgroup>`:""}).join("");
 }
 // one Dijkstra from the start, using the same route choice as routing; returns node -> real miles (meters) along the chosen way
 // "Start from": the Trailbook trailhead, any camp or trailhead loaded for the area, or a spot you tap
@@ -469,7 +472,7 @@ function trailDistances(a){
   while(h.length){const[c,u,len]=pop();if(c>cost.get(u))continue;for(const[v,w,k]of graph.adj.get(u)||[]){const nc=c+w*M[k||"t"];if(!isFinite(nc))continue;if(nc<(cost.has(v)?cost.get(v):Infinity)){cost.set(v,nc);out.set(v,len+w);push([nc,v,len+w])}}}
   return out;
 }
-$("#dest").onchange=e=>{const i=e.target.value;if(i!=="")routeTo(pois[+i]);e.target.value=""};
+$("#dest").onchange=e=>{const i=e.target.value;if(i!=="")routeTo(pois[+i])};
 function routeMsg(t,warn){$("#routeMsg").innerHTML=t?`<div class="msg${warn?" warn":""}">${t}</div>`:""}
 function routeTo(p){
   if(!wps.length){routeMsg("Pick a trailhead or click a start point first.",1);return}
@@ -483,6 +486,7 @@ function routeTo(p){
   if(!path){routeMsg(`The map data has no connected trail between your start and ${esc(p.n)}. Click a route by hand, or pick another destination.`,1);return}
   wps=[wps[0],{ll:graph.nodes.get(dn),node:dn,t:p.t,n:p.n}];legs=[path];pins=[];noAuto=[];map.closePopup();
   redraw();map.fitBounds(L.latLngBounds(path),{padding:[30,30]});
+  fillDest();
   routeMsg(`Routed to <b>${esc(p.n)}</b>: ${mi(pathLen(path))} mi one way along the trails.${$("#oab").checked?"":" Tick <b>Out and back</b> to add the return trip."} Drag any point to change the way it goes.`);
 }
 
