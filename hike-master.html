@@ -152,6 +152,7 @@ label.tog{display:flex;align-items:center;gap:6px;font-size:14px}
     <p class="hint"><b>Detour around a section</b> (by road or fire road): click the orange route to add a bend point, then drag it onto the road. The route follows the road and rejoins the trail. <span id="roadNote">Roads and parking load after the trails.</span> <span id="offNote"></span></p>
     <div class="row">
       <label class="tog"><input type="checkbox" id="snap" checked> Snap to trails</label>
+      <label class="tog" title="Where an official Forest Service trail (purple) runs alongside the route, draw the route exactly on it"><input type="checkbox" id="onOfficial" checked> Draw on official trail line</label>
       <label class="tog"><input type="checkbox" id="oab"> Out and back</label>
     </div>
     <div class="row">
@@ -314,7 +315,35 @@ let elev=null, prof=null;     // elev: {pts:[[lat,lon,distM]], z:[m]}; prof: smo
 function hav(a,b){const R=6371008.8,t=Math.PI/180,dl=(b[0]-a[0])*t,dn=(b[1]-a[1])*t,x=Math.sin(dl/2)**2+Math.cos(a[0]*t)*Math.cos(b[0]*t)*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(x))}
 function pathLen(p){let d=0;for(let i=1;i<p.length;i++)d+=hav(p[i-1],p[i]);return d}
 function brg(a,b){const t=Math.PI/180,y=Math.sin((b[1]-a[1])*t)*Math.cos(b[0]*t),x=Math.cos(a[0]*t)*Math.sin(b[0]*t)-Math.sin(a[0]*t)*Math.cos(b[0]*t)*Math.cos((b[1]-a[1])*t);return(Math.atan2(y,x)/t+360)%360}
-function fullPath(){if(!wps.length)return[];let p=[wps[0].ll];legs.forEach(l=>p=p.concat(l.slice(1)));if($("#oab").checked&&p.length>1)p=p.concat(p.slice(0,-1).reverse());return p}
+// rawPath = the route as routed on OpenStreetMap trails (used for trail names, directions, road and fire-road detection);
+// fullPath = what people see, print, export and fly: the same route laid exactly onto the official purple line wherever one runs alongside
+function rawPath(){if(!wps.length)return[];let p=[wps[0].ll];legs.forEach(l=>p=p.concat(l.slice(1)));if($("#oab").checked&&p.length>1)p=p.concat(p.slice(0,-1).reverse());return p}
+const ONLINE_M=40;let confCache={k:"",v:null};
+function fullPath(){
+  const r=rawPath();if(r.length<2||!usfs.length||!$("#onOfficial").checked)return r;
+  let k=r.length+"|"+usfs.length;for(let i=0;i<r.length;i+=7)k+="|"+r[i][0].toFixed(5)+","+r[i][1].toFixed(5);k+="|"+r[r.length-1].join(",");
+  if(confCache.k!==k)confCache={k,v:conflate(r)};return confCache.v;
+}
+// move each point of the route (every ~8 m) onto the nearest official line within 40 m, sticking with the same official trail
+// while it stays close, so the line doesn't hop between neighbouring trails; points with no official line nearby stay as they are
+function conflate(r){
+  let la0=90,la1=-90,lo0=180,lo1=-180;r.forEach(([a,b])=>{la0=Math.min(la0,a);la1=Math.max(la1,a);lo0=Math.min(lo0,b);lo1=Math.max(lo1,b)});
+  const pad=.0006,segs=[];
+  usfs.forEach((t,ti)=>t.lines.forEach(l=>{for(let i=1;i<l.length;i++){const a=l[i-1],b=l[i];if(Math.max(a[0],b[0])<la0-pad||Math.min(a[0],b[0])>la1+pad||Math.max(a[1],b[1])<lo0-pad||Math.min(a[1],b[1])>lo1+pad)continue;segs.push([a,b,ti])}}));
+  if(!segs.length)return r;
+  const dense=[r[0]];for(let i=1;i<r.length;i++){const a=r[i-1],b=r[i],n=Math.max(1,Math.ceil(hav(a,b)/8));for(let k=1;k<=n;k++)dense.push([a[0]+(b[0]-a[0])*k/n,a[1]+(b[1]-a[1])*k/n])}
+  const out=[];let prevT=-1;
+  for(const q of dense){
+    const k=Math.cos(q[0]*Math.PI/180),X=p=>[(p[1]-q[1])*111320*k,(p[0]-q[0])*110540];let best=null,bestPrev=null;
+    for(const[a0,b0,ti]of segs){const a=X(a0),b=X(b0),dx=b[0]-a[0],dy=b[1]-a[1],L2=dx*dx+dy*dy||1,f=Math.max(0,Math.min(1,-(a[0]*dx+a[1]*dy)/L2)),d=Math.hypot(a[0]+dx*f,a[1]+dy*f);
+      if(d>ONLINE_M)continue;const c={d,ti,ll:[a0[0]+(b0[0]-a0[0])*f,a0[1]+(b0[1]-a0[1])*f]};if(!best||d<best.d)best=c;if(ti===prevT&&(!bestPrev||d<bestPrev.d))bestPrev=c}
+    const pick=bestPrev&&best&&bestPrev.d<=best.d+12?bestPrev:best;
+    if(pick){out.push(pick.ll);prevT=pick.ti}else{out.push(q);prevT=-1}
+  }
+  return out.filter((q,i)=>!i||hav(q,out[i-1])>.5);
+}
+// where a route point is drawn: on the displayed line (so markers sit on the purple line too)
+function onLine(ll){const p=fullPath();if(p.length<2||!$("#onOfficial").checked||!usfs.length)return ll;return pointAt(p,cumul(p),distOnPath(p,cumul(p),ll))}
 function cumul(p){const c=[0];for(let i=1;i<p.length;i++)c.push(c[i-1]+hav(p[i-1],p[i]));return c}
 function pointAt(p,c,d){d=Math.max(0,Math.min(c[c.length-1],d));let i=0;while(i<c.length-2&&c[i+1]<d)i++;const f=(d-c[i])/((c[i+1]-c[i])||1);return[p[i][0]+(p[i+1][0]-p[i][0])*f,p[i][1]+(p[i+1][1]-p[i][1])*f]}
 function distOnPath(p,c,ll){let bi=0,bd=Infinity;for(let i=0;i<p.length;i++){const d=hav(p[i],ll);if(d<bd){bd=d;bi=i}}return c[bi]}
@@ -521,7 +550,7 @@ map.on("click",e=>{
 $("#undo").onclick=()=>{if(!wps.length)return;wps.pop();legs.pop();redraw()};
 $("#clear").onclick=()=>{lastDest=null;wps=wps.slice(0,1);legs=[];pins=[];noAuto=[];routeMsg("");redraw()};
 $("#loop").onclick=()=>{if(wps.length>1)addPoint(wps[0].ll)};
-$("#oab").onchange=redraw;
+$("#oab").onchange=redraw;$("#onOfficial").onchange=()=>{confCache.k="";redraw()};
 function movePoint(i,latlng){
   const ll=[latlng.lat,latlng.lng],node=$("#snap").checked&&graph?nearestNode(ll):null;
   wps[i]={...wps[i],ll:node?graph.nodes.get(node):ll,node};
@@ -578,7 +607,7 @@ function moveH(d){if(!dayLoad.length)return baseMove(d);let h=0;for(const s of d
 const restMin=t=>t==="l"||t==="r"?LUNCH_MIN:t==="c"||!t?0:+$("#blen").value;
 function stopsAll(){ // every stop on the route, sorted by distance from the start
   const p=fullPath(),c=cumul(p),out=[];
-  wps.forEach((w,i)=>{if(i&&(w.t||w.n))out.push({d:wpDist(i),t:w.t,n:w.n,wp:i,ll:w.ll})});
+  wps.forEach((w,i)=>{if(i&&(w.t||w.n)){const ll=onLine(w.ll);out.push({d:distOnPath(p,c,ll),t:w.t,n:w.n,wp:i,ll})}});
   pins.forEach(s=>out.push({d:distOnPath(p,c,s.ll),t:s.t,n:s.n,ref:s,ll:s.ll}));
   autos.forEach(s=>out.push(s));
   return out.sort((a,b)=>a.d-b.d);
@@ -617,7 +646,7 @@ function drawMarkers(sched){
   wpLayer.clearLayers();
   wps.forEach((w,i)=>{
     const typed=!!w.t,sz=typed?24:i===0?22:14;
-    const m=L.marker(w.ll,{draggable:true,autoPan:true,icon:L.divIcon({className:"wpi",iconSize:[sz,sz],html:`<div class="wpm" style="background:${typed?TYPES[w.t][1]:i===0?"#24553f":"#c4561b"}">${typed?TYPES[w.t][0][0]:i===0?"S":""}</div>`}),title:w.n||(typed?TYPES[w.t][0]:i===0?"Start":"Route point")});
+    const m=L.marker(onLine(w.ll),{draggable:true,autoPan:true,icon:L.divIcon({className:"wpi",iconSize:[sz,sz],html:`<div class="wpm" style="background:${typed?TYPES[w.t][1]:i===0?"#24553f":"#c4561b"}">${typed?TYPES[w.t][0][0]:i===0?"S":""}</div>`}),title:w.n||(typed?TYPES[w.t][0]:i===0?"Start":"Route point")});
     m.on("click",()=>editPoint(i));m.on("dragend",e=>movePoint(i,e.target.getLatLng()));m.addTo(wpLayer);
   });
   const p=fullPath(),c=cumul(p);
@@ -667,14 +696,16 @@ function drawKinds(p){
   const part=(k,cls,lab)=>tot[k]>15?`<span class="sw ${cls}"></span>${mi(tot[k])} mi ${lab}`:"";
   $("#kinds").innerHTML=`<b>On the route:</b> `+[part("t","","trail"),part("f","f","fire road"),part("r","r","road"+(rn.size?" ("+esc([...rn].slice(0,3).join(", "))+")":"")),tot.x>15?`${mi(tot.x)} mi off mapped trails (straight line)`:""].filter(Boolean).join(" · ")+
     ((os=>{if(!os||os.on+os.off<=0)return"";
-      os.spots.forEach(s=>L.polyline(s.pts.length>1?s.pts:[s.pts[0],s.pts[0]],{color:"#d63384",weight:9,opacity:.55,dashArray:"2 8"}).bindTooltip(`Trail maps differ here by up to ${Math.round(s.max*FT)} ft (OpenStreetMap vs. Forest Service). Check this spot on the ground or on satellite view.`,{sticky:true}).addTo(kindLayer));
+      const drawnOn=$("#onOfficial").checked;
+      if(!drawnOn)os.spots.forEach(s=>L.polyline(s.pts.length>1?s.pts:[s.pts[0],s.pts[0]],{color:"#d63384",weight:9,opacity:.55,dashArray:"2 8"}).bindTooltip(`Trail maps differ here by up to ${Math.round(s.max*FT)} ft (OpenStreetMap vs. Forest Service). Check this spot on the ground or on satellite view.`,{sticky:true}).addTo(kindLayer));
       const big=os.spots.length?Math.max(...os.spots.map(s=>s.max)):0;
       return`<div>${mi(os.on)} mi on official Forest Service trails${os.off>80?` · ${mi(os.off)} mi on trails not on the Forest Service list (informal or other agencies)`:""}.</div>`+
-        (os.on>0?`<div>The two trail maps agree within 50 ft on ${Math.round(100*os.agree/os.on)}% of the official part${os.spots.length?`; ${os.spots.length} spot${os.spots.length>1?"s":""} differ by up to ${Math.round(big*FT)} ft (pink dashes on the map)`:""}.</div>`:"")})(officialSplit(p)))+
+        (os.on>0?(drawnOn?`<div>The route is drawn on the official trail line.${os.spots.length?` OpenStreetMap's line for it differs by up to ${Math.round(big*FT)} ft at ${os.spots.length} spot${os.spots.length>1?"s":""} (untick "Draw on official trail line" to see them).`:""}</div>`
+          :`<div>The two trail maps agree within 50 ft on ${Math.round(100*os.agree/os.on)}% of the official part${os.spots.length?`; ${os.spots.length} spot${os.spots.length>1?"s":""} differ by up to ${Math.round(big*FT)} ft (pink dashes on the map)`:""}.</div>`):"")})(officialSplit(p)))+
     (tot.r>15?`<div class="msg warn">Part of this route is on a road${rn.size?" ("+esc([...rn].slice(0,3).join(", "))+")":""}. Walk single file facing traffic, keep the group together, and wear something bright.</div>`:"");
 }
 function redraw(){
-  const p=fullPath();routeLine.setLatLngs(p);drawKinds(p);
+  const p=fullPath();routeLine.setLatLngs(p);drawKinds(rawPath());
   $("#sMi").textContent=mi(pathLen(p));
   updateLinks();refresh();
   clearTimeout(redraw.t);redraw.t=setTimeout(()=>fetchElevation(p),600);
@@ -811,7 +842,7 @@ async function renderPrintMap(){
   x.fillStyle="rgba(255,255,255,.12)";x.fillRect(0,0,W,H);
   const line=(w,c)=>{x.beginPath();p.forEach((q,i)=>{const[a,b]=P(q);i?x.lineTo(a,b):x.moveTo(a,b)});x.lineWidth=w;x.strokeStyle=c;x.lineJoin=x.lineCap="round";x.stroke()};
   line(11,"#fff");line(6,"#c4561b");
-  runs(p).forEach(r=>{if(r.k!=="f"&&r.k!=="r")return;x.beginPath();r.pts.forEach((q,i)=>{const[a,b]=P(q);i?x.lineTo(a,b):x.moveTo(a,b)});x.setLineDash(r.k==="f"?[10,12]:[5,10]);x.lineWidth=r.k==="f"?3:4;x.strokeStyle=r.k==="f"?"#fff":"#1d2a22";x.stroke();x.setLineDash([])});
+  runs(rawPath()).forEach(r=>{if(r.k!=="f"&&r.k!=="r")return;x.beginPath();r.pts.forEach((q,i)=>{const[a,b]=P(q);i?x.lineTo(a,b):x.moveTo(a,b)});x.setLineDash(r.k==="f"?[10,12]:[5,10]);x.lineWidth=r.k==="f"?3:4;x.strokeStyle=r.k==="f"?"#fff":"#1d2a22";x.stroke();x.setLineDash([])});
   const label=(t,a,b,size=20)=>{x.font=`700 ${size}px "Source Sans 3",Arial,sans-serif`;x.lineWidth=5;x.strokeStyle="#fff";x.strokeText(t,a,b);x.fillStyle="#1d2a22";x.fillText(t,a,b)};
   const dot=(a,b,r,col,t)=>{x.beginPath();x.arc(a,b,r,0,7);x.fillStyle=col;x.fill();x.lineWidth=3;x.strokeStyle="#fff";x.stroke();if(t){x.fillStyle="#fff";x.font=`700 ${Math.round(r*1.1)}px Arial,sans-serif`;x.textAlign="center";x.textBaseline="middle";x.fillText(t,a,b+1);x.textAlign="left";x.textBaseline="alphabetic"}};
   // mile marks (outbound only on an out-and-back, so they don't overprint)
@@ -910,7 +941,7 @@ function cueList(p,sched){
   return out.sort((a,b)=>a.d-b.d||(a.stop?1:-1));
 }
 function drawCue(sched){
-  const p=fullPath(),L2=cueList(p,sched);
+  const p=rawPath(),L2=cueList(p,sched);
   $("#cue").innerHTML=L2.length?L2.map(o=>`<div class="${o.stop?"stop":""}"><span class="m">${mi(o.d)}</span><span>${esc(o.txt)}</span><span class="t">${o.eta!=null?clock(o.eta):""}</span></div>`).join(""):'<div><span></span><span class="hint">Plot a route to see directions.</span><span></span></div>';
 }
 
