@@ -44,6 +44,7 @@ button.on{background:var(--blaze);border-color:var(--blaze);color:#fff}
 .stat{border:1px solid var(--line);border-radius:6px;padding:6px 8px}
 .stat b{display:block;font:600 21px/1.1 var(--mono)}
 .stat span{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.tgl{gap:16px}.tgl label{display:flex;align-items:center;gap:6px;font-size:14px;cursor:pointer}.tgl input{width:18px;height:18px}
 label.sl{display:grid;grid-template-columns:92px 1fr 62px;gap:8px;align-items:center;font-size:14px;margin:6px 0}
 label.sl output{font:500 13px var(--mono);text-align:right}
 input[type=range]{width:100%}
@@ -119,6 +120,8 @@ input[type=date]{padding:4px 6px;border:1px solid var(--line);border-radius:6px}
   <h2>View</h2>
   <div class="row"><span class="seg" id="baseSeg"><button data-v="topo" class="on">USGS Topo</button><button data-v="sat">Satellite</button></span>
     <button id="overview">Whole route</button><button id="fromStart">From the start</button></div>
+  <div class="row tgl"><label><input type="checkbox" id="showRoute" checked> Our route line (orange)</label>
+    <label><input type="checkbox" id="showUsfs" checked> Official trails (purple)</label></div>
   <label class="sl">Terrain <input type="range" id="exag" min="1" max="3" step="0.1" value="1.4"><output id="exagO">1.4×</output></label>
   <label class="sl">Trip date <input type="date" id="date"><span></span></label>
   <label class="sl">Time of day <input type="range" id="hour" min="5" max="20" step="0.25" value="14"><output id="hourO">2:00 PM</output></label>
@@ -425,6 +428,10 @@ function saveHash(){const h=new URLSearchParams();if(tripId)h.set("trip",tripId)
   if(H.get("pace"))h.set("pace",H.get("pace"));if(H.get("pl"))h.set("pl",H.get("pl"));
   if(stops.length)h.set("s",stops.map(s=>`${s.t}.${Math.round(s.d)}.${s.n}`).join("|"));h.set("date",$("#date").value);h.set("hr",$("#hour").value);
   history.replaceState(null,"","#"+h.toString())}
+// show or hide our route line and the official (purple) trails, so the purple line can be checked on its own
+function applyShow(){const vis=(ids,on)=>ids.forEach(id=>{try{if(map.getLayer(id))map.setLayoutProperty(id,"visibility",on?"visible":"none")}catch(e){}});
+  vis(["route-casing","route"],$("#showRoute").checked);vis(["usfs"],$("#showUsfs").checked)}
+$("#showRoute").onchange=applyShow;$("#showUsfs").onchange=applyShow;map.on("styledata",applyShow);map.on("idle",applyShow);
 $("#share").onclick=async()=>{try{await navigator.clipboard.writeText(location.href);$("#share").textContent="Link copied"}catch(e){prompt("Copy this link:",location.href)}setTimeout(()=>$("#share").textContent="Copy link to this plan",2000)};
 }
 </script>

@@ -353,8 +353,18 @@ function conflate(r){
   const slice=(pc,s0,s1)=>{const l=pc.l,c=pc.c,out=[pointAt(l,c,s0)];
     if(s1>=s0){for(let i=0;i<l.length;i++)if(c[i]>s0&&c[i]<s1)out.push(l[i])}else{for(let i=l.length-1;i>=0;i--)if(c[i]<s0&&c[i]>s1)out.push(l[i])}
     out.push(pointAt(l,c,s1));return out};
+  // where the route goes from one official line onto the next, meet at the spot where the two lines actually touch
+  // (instead of jumping straight across the corner); a short unmatched bit between them is dropped
+  const seg=keep.map(u=>({u,s0:m[u.i].s,s1:m[u.j].s}));
+  for(let k=1;k<seg.length;k++){const A=seg[k-1],B=seg[k];if(dc[B.u.i]-dc[A.u.j]>60)continue;
+    const pa=pcs[A.u.pi],pb=pcs[B.u.pi],LA=pa.c[pa.c.length-1],LB=pb.c[pb.c.length-1],W=120;let best=null;
+    for(let sa=Math.max(0,A.s1-W);sa<=Math.min(LA,A.s1+W);sa+=3){const qa=pointAt(pa.l,pa.c,sa);
+      for(let sb=Math.max(0,B.s0-W);sb<=Math.min(LB,B.s0+W);sb+=3){const d=hav(qa,pointAt(pb.l,pb.c,sb));
+        const sc=d+.05*(Math.abs(sa-A.s1)+Math.abs(sb-B.s0));if(!best||sc<best.sc)best={sc,d,sa,sb}}}
+    // keep each slice going the same way it was going
+    if(best&&best.d<25&&Math.sign(best.sa-A.s0)===Math.sign(A.s1-A.s0||1)&&Math.sign(B.s1-best.sb)===Math.sign(B.s1-B.s0||1)){A.s1=best.sa;B.s0=best.sb;B.join=true}}
   const out=[];let i=0;
-  for(const u of keep){for(;i<u.i;i++)out.push(dense[i]);out.push(...slice(pcs[u.pi],m[u.i].s,m[u.j].s));i=u.j+1}
+  for(const g of seg){const u=g.u;if(!g.join)for(;i<u.i;i++)out.push(dense[i]);out.push(...slice(pcs[u.pi],g.s0,g.s1));i=u.j+1}
   for(;i<dense.length;i++)out.push(dense[i]);
   // keep the exact start and end points
   out[0]=r[0];out[out.length-1]=r[r.length-1];
