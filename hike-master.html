@@ -302,7 +302,7 @@ let autos=[];                 // automatic breaks, recomputed from the pace sett
 let noAuto=[];                // spots where the leader deleted an automatic break
 let pois=[];                  // destinations from OpenStreetMap: {ll, t, kind, n, alts:[every mapped point of that place]}
 let lastDest=null, pickStart=false;
-let roadLoaded=false, lots=[], loadSeq=0;
+let roadLoaded=false, lots=[], loadSeq=0, pendingDest=null;
 // what each mapped line is: t = trail, f = fire road / dirt road, r = paved or public road
 const KIND={t:"trail",f:"fire road",r:"road"}, RANK={t:0,f:1,r:2};
 // how strongly each route choice avoids a kind of line (multiplies its length when finding the best way)
@@ -381,14 +381,25 @@ function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",
 
 // ---------- trails and destinations from OpenStreetMap ----------
 // ask the free OpenStreetMap servers in turn; the busy ones can be slow, so each gets a time limit
+// Ask the free OpenStreetMap servers, a few seconds apart, all running at once; the first good answer wins and the
+// others are stopped. Answers are kept in this browser for 14 days, so a second visit to the same area loads at once.
+const OP_DAYS=14;
+function opDB(){return new Promise(res=>{try{const r=indexedDB.open("hikemaster",1);r.onupgradeneeded=()=>r.result.createObjectStore("op");r.onsuccess=()=>res(r.result);r.onerror=()=>res(null)}catch(e){res(null)}})}
+async function opGet(k){const db=await opDB();if(!db)return null;return new Promise(res=>{try{const r=db.transaction("op").objectStore("op").get(k);r.onsuccess=()=>{const v=r.result;res(v&&Date.now()-v.t<OP_DAYS*864e5?v.d:null)};r.onerror=()=>res(null)}catch(e){res(null)}})}
+async function opPut(k,d){const db=await opDB();if(!db)return;try{db.transaction("op","readwrite").objectStore("op").put({t:Date.now(),d},k)}catch(e){}}
 async function overpass(q,onRetry){
-  for(const[k,url]of OVERPASS.entries()){
-    const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),k===OVERPASS.length-1?45000:20000);
-    try{const r=await fetch(url,{method:"POST",body:"data="+encodeURIComponent(q),headers:{"Content-Type":"application/x-www-form-urlencoded"},signal:ac.signal});
-      if(r.ok){const d=JSON.parse(await r.text());if(d&&Array.isArray(d.elements)){clearTimeout(tm);return d}}}catch(e){}
-    clearTimeout(tm);if(onRetry)onRetry();
-  }
-  return null;
+  const hit=await opGet(q);if(hit)return hit;
+  const acs=OVERPASS.map(()=>new AbortController());let done=false,fails=0;
+  const one=(url,k)=>new Promise(res=>{const start=()=>{if(done)return res(null);
+      fetch(url,{method:"POST",body:"data="+encodeURIComponent(q),headers:{"Content-Type":"application/x-www-form-urlencoded"},signal:acs[k].signal})
+        .then(r=>r.ok?r.text():null).then(t=>{let d=null;try{d=t&&JSON.parse(t)}catch(e){}res(d&&Array.isArray(d.elements)?d:null)}).catch(()=>res(null))};
+    setTimeout(start,[0,2500,5000,5000][k]??6000)});
+  const all=OVERPASS.map((u,k)=>one(u,k).then(d=>{if(d&&!done){done=true;acs.forEach(a=>a.abort());return d}if(!d&&++fails===1&&onRetry&&!done)onRetry();return null}));
+  const limit=new Promise(res=>setTimeout(()=>res(null),60000));
+  const d=await Promise.race([Promise.all(all).then(r=>r.find(Boolean)||null),new Promise(res=>all.forEach(p=>p.then(x=>{if(x)res(x)}))),limit]);
+  acs.forEach(a=>a.abort());done=true;
+  if(d)opPut(q,d);
+  return d;
 }
 async function loadTrails(lat,lon){
   const seq=++loadSeq;
@@ -399,9 +410,13 @@ async function loadTrails(lat,lon){
   const A=`(around:${RADIUS_M},${lat},${lon})`;
   const q=`[out:json][timeout:30];(way["highway"~"^(path|footway|track|bridleway|steps)$"]${A};way["highway"]["sac_scale"]${A};)->.t;.t out body;.t >;out skel qt;`+
     `(node["tourism"~"^(camp_site|wilderness_hut|viewpoint)$"]${A};way["tourism"~"^(camp_site|wilderness_hut)$"]${A};rel["tourism"="camp_site"]${A};nwr["highway"="trailhead"]${A};node["natural"~"^(peak|spring|saddle)$"]${A};node["waterway"="waterfall"]${A};node["amenity"="drinking_water"]${A};);out center tags;`;
-  const j=await overpass(q,()=>{$("#trails").innerHTML='<span class="hint">Trail server busy, trying a backup…</span>'});
+  // the places list (camps, peaks, water, trailheads) is a small, quick download: show it while the trails load
+  const pq=`[out:json][timeout:25];(node["tourism"~"^(camp_site|wilderness_hut|viewpoint)$"]${A};way["tourism"~"^(camp_site|wilderness_hut)$"]${A};rel["tourism"="camp_site"]${A};nwr["highway"="trailhead"]${A};node["natural"~"^(peak|spring|saddle)$"]${A};node["waterway"="waterfall"]${A};node["amenity"="drinking_water"]${A};);out center tags;`;
+  overpass(pq).then(pj=>{if(seq!==loadSeq||graph||!pj)return;makePois(pj.elements);fillDest();
+    $("#trails").innerHTML='<span class="hint">Places loaded. Trail lines still loading; you can pick a start and destination now and the route draws when they arrive…</span>'});
+  const j=await overpass(q,()=>{if(!pois.length)$("#trails").innerHTML='<span class="hint">Trail server busy, trying the backups too…</span>'});
   if(seq!==loadSeq)return;
-  if(!j){graph=null;$("#trails").innerHTML='<span class="msg warn">Couldn\'t load trail lines right now (the free OpenStreetMap server may be busy). You can still plot a route by clicking; turn off "Snap to trails".</span>';fillDest();return}
+  if(!j){graph=null;pendingDest=null;$("#trails").innerHTML='<span class="msg warn">Couldn\'t load trail lines right now (the free OpenStreetMap server may be busy). You can still plot a route by clicking; turn off "Snap to trails".</span>';fillDest();return}
   buildGraph(j);
   loadRoads(lat,lon,seq);loadOfficial(lat,lon,seq);
 }
@@ -442,9 +457,19 @@ function buildGraph(j){
   graph={nodes:new Map(),adj:new Map(),names:new Map()};
   addWays(j.elements);
   const {nodes,names}=graph;
-  // destinations (camps, peaks, falls, water)
+  makePois(j.elements);
+  fillDest();
+  // points placed before the trails arrived: snap them now and route between them along the trails
+  if(wps.length&&$("#snap").checked){wps=wps.map(w=>{if(w.node)return w;const n=nearestNode(w.ll,SNAP_M);return n?{...w,ll:nodes.get(n),node:n}:w});legs=wps.slice(1).map((w,i)=>legBetween(wps[i],w));redraw()}
+  if(pendingDest){const p=pois.find(q=>q.n===pendingDest.n&&hav(q.ll,pendingDest.ll)<3000)||pendingDest;pendingDest=null;routeTo(p)}
+  const list=[...names.entries()].map(([n,segs])=>[n,segs.reduce((s,l)=>s+pathLen(l),0)]).sort((a,b)=>a[0].localeCompare(b[0]));
+  $("#trails").innerHTML=list.length?list.map(([n,m])=>`<div data-n="${esc(n)}">${esc(n)} <span class="hint">· ${mi(m)} mi mapped</span></div>`).join(""):'<span class="hint">No named trails mapped within about 5 miles.</span>';
+}
+// destinations (camps, peaks, falls, water) from an OpenStreetMap answer
+function makePois(elements){
+  poiLayer.clearLayers();
   const seen=new Set();
-  const raw=j.elements.map(e=>{if(!e.tags)return null;const k=poiKind(e.tags);if(!k)return null;const ll=e.type==="node"?[e.lat,e.lon]:e.center?[e.center.lat,e.center.lon]:null;if(!ll)return null;
+  const raw=elements.map(e=>{if(!e.tags)return null;const k=poiKind(e.tags);if(!k)return null;const ll=e.type==="node"?[e.lat,e.lon]:e.center?[e.center.lat,e.center.lon]:null;if(!ll)return null;
     const n=e.tags.name||("Unnamed "+k[1].toLowerCase()),key=n+"|"+ll[0].toFixed(3)+ll[1].toFixed(3);if(seen.has(key))return null;seen.add(key);
     return{ll,t:k[0],kind:k[1],n,area:e.type!=="node",ele:e.tags.ele?Math.round(+e.tags.ele*FT):null}}).filter(Boolean);
   // a campground is often mapped as an area plus many sites with the same name: keep one entry per name within 3 km
@@ -457,11 +482,6 @@ function buildGraph(j){
     g.alts.push(p.ll);(g.names=g.names||[g.n]).includes(p.n)||g.names.push(p.n);if(p.area&&!g.area){g.ll=p.ll;g.area=true;g.n=p.n}if(p.ele&&!g.ele)g.ele=p.ele});
   pois.forEach(p=>L.circleMarker(p.ll,{radius:6,color:"#fff",weight:2,fillColor:TYPES[p.t][1],fillOpacity:1,bubblingMouseEvents:false})
     .bindTooltip(`${esc(p.n)} (${p.kind}${p.ele?", "+p.ele.toLocaleString()+" ft":""}) · click to route here`).on("click",()=>routeTo(p)).addTo(poiLayer));
-  fillDest();
-  // points placed before the trails arrived: snap them now and route between them along the trails
-  if(wps.length&&$("#snap").checked){wps=wps.map(w=>{if(w.node)return w;const n=nearestNode(w.ll,SNAP_M);return n?{...w,ll:nodes.get(n),node:n}:w});legs=wps.slice(1).map((w,i)=>legBetween(wps[i],w));redraw()}
-  const list=[...names.entries()].map(([n,segs])=>[n,segs.reduce((s,l)=>s+pathLen(l),0)]).sort((a,b)=>a[0].localeCompare(b[0]));
-  $("#trails").innerHTML=list.length?list.map(([n,m])=>`<div data-n="${esc(n)}">${esc(n)} <span class="hint">· ${mi(m)} mi mapped</span></div>`).join(""):'<span class="hint">No named trails mapped within about 5 miles.</span>';
 }
 $("#trails").onclick=e=>{const d=e.target.closest("[data-n]");if(!d||!graph)return;if(hiLite)map.removeLayer(hiLite);hiLite=L.polyline(graph.names.get(d.dataset.n),{color:"#2d5e86",weight:7,opacity:.6}).addTo(map);map.fitBounds(hiLite.getBounds(),{padding:[30,30]})};
 
@@ -482,25 +502,25 @@ function legBetween(a,b){let leg=null;if(graph&&a.node&&b.node)leg=shortest(a.no
 function fillDest(){
   const s=$("#dest");
   if(!wps.length){s.disabled=true;s.innerHTML='<option value="">Pick a trailhead first…</option>';return}
-  if(!graph){s.disabled=true;s.innerHTML='<option value="">Loading destinations…</option>';return}
+  if(!graph&&!pois.length){s.disabled=true;s.innerHTML='<option value="">Loading destinations…</option>';fillStart();return}
   if(!pois.length){s.disabled=true;s.innerHTML='<option value="">No camps, peaks or water mapped nearby</option>';return}
   const o=wps[0].ll,g=[["c","Camps"],["v","Peaks, falls and viewpoints"],["w","Water"],["","Trailheads"]];
   // trail miles from the start to every destination (one search over the whole trail network), so the list matches the route
-  const start=wps[0].node||nearestNode(o,SNAP_M*2),far=trailDistances(start);
+  const start=graph?(wps[0].node||nearestNode(o,SNAP_M*2)):null,far=trailDistances(start);
   // trail miles to the nearest mapped point of each place; that point becomes the routing target
-  pois.forEach(p=>{p.trailM=null;p.best=p.ll;(p.alts||[p.ll]).forEach(a=>{const n=nearestNode(a,SNAP_M);if(n!=null&&far.has(n)&&(p.trailM==null||far.get(n)<p.trailM)){p.trailM=far.get(n);p.best=a}})});
+  pois.forEach(p=>{p.trailM=null;p.best=p.ll;if(graph)(p.alts||[p.ll]).forEach(a=>{const n=nearestNode(a,SNAP_M);if(n!=null&&far.has(n)&&(p.trailM==null||far.get(n)<p.trailM)){p.trailM=far.get(n);p.best=a}})});
   const here=p=>hav(p.ll,o)<300||(wps[0].n&&(p.names||[p.n]).includes(wps[0].n));
   s.disabled=false;
   fillStart();
   s.innerHTML='<option value="">Choose a destination…</option>'+g.map(([t,lab])=>{const l=pois.map((p,i)=>[p,i]).filter(([p])=>p.t===t&&!here(p))
-      .sort((a,b)=>(a[0].trailM??1e9)-(b[0].trailM??1e9)||hav(o,a[0].ll)-hav(o,b[0].ll)).slice(0,40);
-    return l.length?`<optgroup label="${lab}">${l.map(([p,i])=>`<option value="${i}"${p===lastDest?" selected":""}>${esc(p.n)} · ${p.trailM!=null?mi(p.trailM)+" mi by trail":"no connected trail"}${p.ele?" · "+p.ele.toLocaleString()+" ft":""}</option>`).join("")}</optgroup>`:""}).join("");
+      .sort((a,b)=>graph?(a[0].trailM??1e9)-(b[0].trailM??1e9)||hav(o,a[0].ll)-hav(o,b[0].ll):hav(o,a[0].ll)-hav(o,b[0].ll)).slice(0,40);
+    return l.length?`<optgroup label="${lab}">${l.map(([p,i])=>`<option value="${i}"${p===lastDest?" selected":""}>${esc(p.n)} · ${!graph?mi(hav(o,p.ll))+" mi away (straight line; trail miles once trails load)":p.trailM!=null?mi(p.trailM)+" mi by trail":"no connected trail"}${p.ele?" · "+p.ele.toLocaleString()+" ft":""}</option>`).join("")}</optgroup>`:""}).join("");
 }
 // one Dijkstra from the start, using the same route choice as routing; returns node -> real miles (meters) along the chosen way
 // "Start from": the Trailbook trailhead, any camp or trailhead loaded for the area, or a spot you tap
 function fillStart(){
   const s=$("#startSel"),th=tripId&&COORDS[tripId]?COORDS[tripId]:null,base=th?th.ll:(wps[0]&&wps[0].ll);
-  if(!base||!graph){s.disabled=true;return}
+  if(!base||!pois.length){s.disabled=true;return}
   const cur=wps[0]&&wps[0].n||"",list=(t)=>pois.map((p,i)=>[p,i]).filter(([p])=>p.t===t).sort((a,b)=>hav(base,a[0].ll)-hav(base,b[0].ll)).slice(0,40);
   const opt=([p,i])=>`<option value="${i}"${p.n===cur?" selected":""}>${esc(p.n)} · ${mi(hav(base,p.ll))} mi from the trailhead (straight line)</option>`;
   s.disabled=false;
@@ -533,7 +553,7 @@ $("#dest").onchange=e=>{const i=e.target.value;if(i!=="")routeTo(pois[+i])};
 function routeMsg(t,warn){$("#routeMsg").innerHTML=t?`<div class="msg${warn?" warn":""}">${t}</div>`:""}
 function routeTo(p){
   if(!wps.length){routeMsg("Pick a trailhead or click a start point first.",1);return}
-  if(!graph){routeMsg("Trail lines are still loading; try again in a moment.",1);return}
+  if(!graph){pendingDest=p;lastDest=p;routeMsg(`Trail lines are still loading. The route to <b>${esc(p.n)}</b> will draw as soon as they arrive.`);return}
   if(!wps[0].node){const n=nearestNode(wps[0].ll,SNAP_M*2);if(n)wps[0]={...wps[0],ll:graph.nodes.get(n),node:n}}
   lastDest=p;
   let dn=null,bestL=Infinity;const far=trailDistances(wps[0].node);
