@@ -111,7 +111,24 @@ label.tog{display:flex;align-items:center;gap:6px;font-size:14px}
 .stopsTbl{width:100%;border-collapse:collapse;font-size:12px;margin:6px 0}
 .stopsTbl th,.stopsTbl td{border:1px solid #bbb;padding:3px 5px;text-align:left}
 .stopsTbl td.n{text-align:right;white-space:nowrap}
-@media (max-width:820px){.app{grid-template-columns:1fr;height:auto}.panel{border-right:0}#map{height:60vh}}
+details.sec{border:1px solid var(--line);border-radius:10px;margin:12px 0;background:var(--surface)}
+details.sec>summary{list-style:none;cursor:pointer;padding:12px 14px;font:700 17px/1.2 var(--display);letter-spacing:.02em;text-transform:uppercase;color:var(--forest);display:flex;align-items:center;gap:10px;min-height:44px}
+details.sec>summary::-webkit-details-marker{display:none}
+details.sec>summary::after{content:"▸";margin-left:auto;color:var(--muted);transition:transform .15s}
+details.sec[open]>summary::after{transform:rotate(90deg)}
+details.sec>summary .n{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--forest);color:#fff;font-size:13px}
+details.sec>*:not(summary){margin-left:14px;margin-right:14px}
+details.sec>*:last-child{margin-bottom:12px}
+details.sub{margin:8px 0;border-top:1px dashed var(--line);padding-top:6px}
+details.sub>summary{cursor:pointer;font-weight:600;color:var(--forest);padding:6px 0;min-height:32px}
+h3.sh{font:700 14px/1.2 var(--display);text-transform:uppercase;letter-spacing:.03em;color:var(--forest);margin:12px 0 4px}
+.fam{border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin:8px 0;background:var(--forest-soft)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
+.fam textarea{display:block;width:100%;margin-top:2px;padding:7px;border:1px solid var(--line);border-radius:6px;font:15px var(--body)}
+.sum{border:1px solid var(--line);border-radius:10px;padding:4px 14px 10px;background:var(--surface)}
+.sum h2.sumh{margin-top:10px}
+@media (max-width:820px){.app{grid-template-columns:1fr;height:auto;display:flex;flex-direction:column}.panel{border-right:0}#map{height:55vh;order:-1}
+  button,.fld select,.fld input{min-height:40px;font-size:16px}label.tog{font-size:15px;min-height:36px}label.tog input{width:20px;height:20px}}
 @media print{
   header .sub,header a,.noprint,.leaflet-control-container{display:none!important}
   .app{display:block;height:auto}.panel{overflow:visible;border:0;padding:0}
@@ -133,33 +150,53 @@ label.tog{display:flex;align-items:center;gap:6px;font-size:14px}
   <div class="print-only" id="printMeta"></div>
   <div class="print-only" id="printMap"></div>
   <select id="trip" class="noprint" aria-label="Trailhead"></select>
-  <p class="hint noprint">Or click anywhere on the map to start from there.</p>
+  <p class="hint noprint">Or tap anywhere on the map to start from there.</p>
   <div id="status"></div>
-  <div id="parking"></div>
+  <div id="byg"></div>
 
-  <div class="noprint">
-    <h2>Plot your route</h2>
+  <details class="sec noprint" id="secRoute" open><summary><span class="n">1</span>Plan the route</summary>
     <label class="fld">Start from<select id="startSel" disabled><option value="th">Pick a trailhead first…</option></select></label>
     <label class="fld">Go to a destination<select id="dest" disabled><option value="">Pick a trailhead first…</option></select></label>
-    <p class="hint">Finds the shortest trail route from your start. Camps, peaks, falls and water come from OpenStreetMap; you can also click their round icons on the map.</p>
     <div id="routeMsg"></div>
-    <p class="hint">Or click along the trail yourself. Points <b>snap to the nearest trail</b> (within about 500 m) and the route follows the trails between clicks. <b>Drag</b> a point to move it; <b>click</b> a point to name it, mark it as a stop, or delete it.</p>
-    <label class="fld">Route along<select id="mode">
-      <option value="trails">Trails first, roads only if needed</option>
-      <option value="fire">Prefer fire roads</option>
-      <option value="noroad">Trails and fire roads only (no paved roads)</option>
-      <option value="any">Shortest way, roads OK</option></select></label>
-    <p class="hint"><b>Detour around a section</b> (by road or fire road): click the orange route to add a bend point, then drag it onto the road. The route follows the road and rejoins the trail. <span id="roadNote">Roads and parking load after the trails.</span> <span id="offNote"></span></p>
     <div class="row">
-      <label class="tog"><input type="checkbox" id="snap" checked> Snap to trails</label>
-      <label class="tog" title="Wherever the route is on an official Forest Service trail, draw it exactly on that purple line"><input type="checkbox" id="onOfficial" checked> Follow the purple trail line</label>
       <label class="tog"><input type="checkbox" id="oab"> Out and back</label>
-    </div>
-    <div class="row">
       <button id="undo">Undo</button><button id="clear">Clear</button><button id="loop">Close the loop</button>
     </div>
+    <p class="hint">Or tap along the trail yourself; points snap to the trail. <b>Drag</b> a point to move it, <b>tap</b> it to name it, mark a stop or delete it.</p>
+    <details class="sub"><summary>More route options</summary>
+      <label class="fld">Route along<select id="mode">
+        <option value="trails">Trails first, roads only if needed</option>
+        <option value="fire">Prefer fire roads</option>
+        <option value="noroad">Trails and fire roads only (no paved roads)</option>
+        <option value="any">Shortest way, roads OK</option></select></label>
+      <p class="hint"><b>Detour around a section</b> (by road or fire road): tap the orange route to add a bend point, then drag it onto the road. The route follows the road and rejoins the trail.</p>
+      <div class="row">
+        <label class="tog"><input type="checkbox" id="snap" checked> Snap to trails (within about 500 m)</label>
+        <label class="tog" title="Wherever the route is on an official Forest Service trail, draw it exactly on that purple line"><input type="checkbox" id="onOfficial" checked> Follow the purple trail line</label>
+      </div>
+      <p class="hint">Destinations (camps, peaks, falls, water) come from OpenStreetMap; you can also tap their round icons on the map. <span id="roadNote">Roads and parking load after the trails.</span> <span id="offNote"></span></p>
+    </details>
+  </details>
 
-    <h2>Pace &amp; breaks</h2>
+  <div class="sum" id="secSum">
+  <h2 class="sumh">Trip at a glance</h2>
+  <div class="stats">
+    <div class="stat"><b id="sMi">0.0</b><span>Miles</span></div>
+    <div class="stat"><b id="sGain">0</b><span>Ft gain</span></div>
+    <div class="stat"><b id="sHigh">–</b><span>High point</span></div>
+    <div class="stat"><b id="sLoss">0</b><span>Ft loss</span></div>
+    <div class="stat"><b id="sTime">–</b><span>With breaks</span></div>
+    <div class="stat"><b id="sClass">–</b><span>Award</span></div>
+  </div>
+  <div id="rating" class="rating" style="display:none"></div>
+  <div id="kinds" class="kinds"></div>
+  <svg id="profile" viewBox="0 0 340 120" preserveAspectRatio="none" aria-label="Elevation profile"></svg>
+  <p class="hint" id="profHint">Elevation profile appears once you plot a route.</p>
+  <p class="elevsrc" id="elevSrc"></p>
+  </div>
+
+  <details class="sec" id="secStops" open><summary><span class="n">2</span>Pace, breaks &amp; stops</summary>
+    <div class="noprint">
     <label class="fld">Who's hiking<select id="group"></select></label>
     <label class="fld" id="mphRow" hidden>Speed on flat trail (mph)<input type="number" id="mph" min="0.5" max="4" step="0.1" value="1.5"></label>
     <div class="grid3">
@@ -168,8 +205,17 @@ label.tog{display:flex;align-items:center;gap:6px;font-size:14px}
       <label class="fld">Start hiking<input type="time" id="t0" value="08:00"></label>
     </div>
     <p class="hint" id="paceNote"></p>
+    </div>
+    <h3 class="sh">Stops</h3>
+    <div id="stopList" class="noprint"></div>
+    <div class="print-only"><table class="stopsTbl" id="printStops"></table></div>
+    <details class="sub" id="secCue"><summary>Turn by turn</summary>
+      <div id="cue" class="cue"><div><span></span><span class="hint">Plot a route to see directions.</span><span></span></div></div>
+    </details>
+  </details>
 
-    <h2>Group &amp; packs</h2>
+  <details class="sec" id="secGroup"><summary><span class="n">3</span>Group &amp; packs</summary>
+    <div class="noprint">
     <p class="hint">Add your hikers once; they're saved only in this browser (never in share links). Tick who's going: the plan can use the slowest hiker's pace and works out every pack's weight day by day, with food, water, resupply and shared gear.</p>
     <div id="roster"></div>
     <div class="row"><button id="addHiker">Add a hiker</button><label class="tog"><input type="checkbox" id="useGroup"> Use my group's pace</label></div>
@@ -185,38 +231,17 @@ label.tog{display:flex;align-items:center;gap:6px;font-size:14px}
       <table class="gear" id="gearTbl"></table>
       <button id="addGear">Add group gear</button>
     </details>
-  </div>
-  <div id="packOut"></div>
+    </div>
+    <div id="packOut"></div>
+  </details>
 
-  <h2>Turn by turn</h2>
-  <div id="cue" class="cue"><div><span></span><span class="hint">Plot a route to see directions.</span><span></span></div></div>
-
-  <h2>Stops</h2>
-  <div id="stopList" class="noprint"></div>
-  <div class="print-only"><table class="stopsTbl" id="printStops"></table></div>
-
-  <h2>The numbers</h2>
-  <div class="stats">
-    <div class="stat"><b id="sMi">0.0</b><span>Miles</span></div>
-    <div class="stat"><b id="sGain">0</b><span>Ft gain</span></div>
-    <div class="stat"><b id="sHigh">–</b><span>High point</span></div>
-    <div class="stat"><b id="sLoss">0</b><span>Ft loss</span></div>
-    <div class="stat"><b id="sTime">–</b><span>With breaks</span></div>
-    <div class="stat"><b id="sClass">–</b><span>Award</span></div>
-  </div>
-  <div id="rating" class="rating" style="display:none"></div>
-  <div id="kinds" class="kinds"></div>
-  <svg id="profile" viewBox="0 0 340 120" preserveAspectRatio="none" aria-label="Elevation profile"></svg>
-  <p class="hint" id="profHint">Elevation profile appears once you plot a route.</p>
-  <p class="elevsrc" id="elevSrc"></p>
-
-  <div class="noprint">
-    <h2>Take it with you</h2>
+  <details class="sec noprint" id="secTake" open><summary><span class="n">4</span>Take it with you</summary>
     <div class="row">
+      <span class="btnq"><button class="primary" id="famBtn">Family trip page</button><button class="q" data-h="hFam" aria-expanded="false" aria-label="What is the family trip page?">?</button></span>
       <span class="btnq"><button class="primary" id="print">Print Trip Packet</button><button class="q" data-h="hPrint" aria-expanded="false" aria-label="What is the Trip Packet?">?</button></span>
-      <span class="btnq"><button id="gpx">Download GPX</button><button class="q" data-h="hGpx" aria-expanded="false" aria-label="What is a GPX file?">?</button></span>
-      <span class="btnq"><button id="share">Copy share link</button><button class="q" data-h="hShare" aria-expanded="false" aria-label="What does the share link do?">?</button></span>
       <span class="btnq"><button id="go3d">3D view</button><button class="q" data-h="h3d" aria-expanded="false" aria-label="What is the 3D view?">?</button></span>
+      <span class="btnq"><button id="share">Copy share link</button><button class="q" data-h="hShare" aria-expanded="false" aria-label="What does the share link do?">?</button></span>
+      <span class="btnq"><button id="gpx">Download GPX</button><button class="q" data-h="hGpx" aria-expanded="false" aria-label="What is a GPX file?">?</button></span>
     </div>
     <div class="help" id="hGpx" hidden>
       <p><b>GPX is a route file for GPS apps and devices.</b> It holds your trail line plus your named stops (breaks, camps and so on). Load it into a phone app or GPS unit and it shows the route on the map with a dot for where you are, even with <b>no cell signal</b>, because phones and GPS units get their location from satellites.</p>
@@ -229,13 +254,35 @@ label.tog{display:flex;align-items:center;gap:6px;font-size:14px}
     </div>
     <div class="help" id="hPrint" hidden><p><b>The Trip Packet is a paper plan.</b> It prints a topo map of your route with every stop marked, the miles, climb and time, a stop-by-stop schedule with clock times, the Ten Essentials and blanks for leader, turnaround time and home contact. Leave one copy at home and carry one; paper works when batteries die.</p></div>
     <div class="help" id="hShare" hidden><p><b>The share link copies this exact plan</b> (trailhead, route, stops) to your clipboard. Paste it in a text or email to other leaders; it opens the same plan for them. Nothing is saved on a server, so keep the link.</p></div>
+    <div class="help" id="hFam" hidden><p><b>The family trip page</b> is a simple page for parents and anyone at home: the route on a map, the plan for the day with times, when you expect to be back, your turnaround time, who to call and what to do if the group is late. You send it as a link (text or email); it opens on any phone. The whole plan is inside the link, so nothing is stored on a server and nobody is tracked. Put in adults' names and numbers only, never Scouts' names.</p></div>
+    <div id="famBox" class="fam" hidden>
+      <div class="grid2">
+        <label class="fld">Trip date<input type="date" id="fDate"></label>
+        <label class="fld">Unit or group (optional)<input id="fOrg" maxlength="60" placeholder="e.g. Troop 189"></label>
+        <label class="fld">Trip leader<input id="fLeadN" maxlength="40" autocomplete="name"></label>
+        <label class="fld">Leader's cell<input id="fLeadP" type="tel" maxlength="20" autocomplete="tel"></label>
+        <label class="fld">Second adult (optional)<input id="fA2N" maxlength="40"></label>
+        <label class="fld">Their cell<input id="fA2P" type="tel" maxlength="20"></label>
+        <label class="fld">Home contact (has the plan)<input id="fHomeN" maxlength="40"></label>
+        <label class="fld">Home contact's phone<input id="fHomeP" type="tel" maxlength="20"></label>
+        <label class="fld">Turnaround time<input type="time" id="fTurn"></label>
+        <label class="fld">Back at trailhead by<input type="time" id="fBack"></label>
+        <label class="fld">Call if not back by<input type="time" id="fLate"></label>
+      </div>
+      <label class="fld">Notes for families (optional)<textarea id="fNotes" maxlength="400" rows="3" placeholder="Pickup spot, what to pack, phone signal…"></textarea></label>
+      <p class="hint">"Back by" starts at the planned finish plus 30 minutes, and "call if not back by" one hour after that; change them as you like. Names and numbers are remembered in this browser for next time. Adults only, never Scouts' names.</p>
+      <div class="row"><button class="primary" id="famOpen">Open family page</button><button id="famCopy">Copy family link</button></div>
+      <p class="hint" id="famMsg"></p>
+    </div>
     <div class="help" id="h3d" hidden><p><b>The 3D view</b> shows your route on real mountains you can tilt and turn. You can fly along the trail, add or move break and camp pins, and see sun and shade for your trip date and time.</p></div>
-    <div class="links" id="links"></div>
-    <h2>Trails near here</h2>
-    <div class="trails" id="trails"><span class="hint">Pick a trailhead to load trails.</span></div>
-  </div>
+  </details>
 
-  <div id="byg"></div>
+  <details class="sec noprint" id="secMore"><summary><span class="n">5</span>Parking, links &amp; nearby trails</summary>
+    <div id="parking"></div>
+    <div class="links" id="links"></div>
+    <h3 class="sh">Trails near here</h3>
+    <div class="trails" id="trails"><span class="hint">Pick a trailhead to load trails.</span></div>
+  </details>
 
   <div class="packet print-only">
     <h3>Trip plan</h3>
@@ -247,7 +294,7 @@ label.tog{display:flex;align-items:center;gap:6px;font-size:14px}
     <p><b>Leave a copy of this packet with someone at home.</b> In an emergency call 911 and give the trail name and the nearest trailhead.</p>
   </div>
 
-  <p class="foot">Trail lines © OpenStreetMap contributors (may be incomplete or out of date). Elevation from Open-Meteo (Copernicus DEM, about 90 m detail), so totals are estimates. Base maps: USGS The National Map, OpenTopoMap. Hiking times are starting estimates (flat-trail speed plus extra time for climbing and steep descents); adjust the group setting to match your Scouts. Always check closures before you go.</p>
+  <p class="foot">Trail lines © OpenStreetMap contributors (may be incomplete or out of date); official trails from the USDA Forest Service. Elevation from USGS 3DEP (Open-Meteo as a backup), so totals are estimates. Base maps: USGS The National Map, OpenTopoMap. Hiking times are starting estimates (flat-trail speed plus extra time for climbing and steep descents); adjust the group setting to match your Scouts. Always check closures before you go.</p>
 </div>
 <div id="map"></div>
 </div>
@@ -881,6 +928,53 @@ $("#go3d").onclick=()=>{
   h.set("pace",[P.mph,P.up,$("#every").value,$("#blen").value,$("#t0").value,lf.toFixed(3)].join(","));h.set("pl",P.lab.replace("…",""));
   location.href="hike-master-3d.html#"+h.toString();
 };
+// ---------- family trip page: the plan packed into a link (nothing stored on a server) ----------
+const FAM_KEYS=["fOrg","fLeadN","fLeadP","fA2N","fA2P","fHomeN","fHomeP"];
+function simplify(p,tol){ // Douglas-Peucker in meters, keeps the link short
+  if(p.length<3)return p;const keep=new Uint8Array(p.length);keep[0]=keep[p.length-1]=1;const st=[[0,p.length-1]];
+  const k=Math.cos(p[0][0]*Math.PI/180),X=q=>[q[1]*111320*k,q[0]*110540];
+  while(st.length){const[a,b]=st.pop(),A=X(p[a]),B=X(p[b]),dx=B[0]-A[0],dy=B[1]-A[1],L2=dx*dx+dy*dy||1;let md=0,mi2=-1;
+    for(let i=a+1;i<b;i++){const P=X(p[i]),f=Math.max(0,Math.min(1,((P[0]-A[0])*dx+(P[1]-A[1])*dy)/L2)),d=Math.hypot(A[0]+dx*f-P[0],A[1]+dy*f-P[1]);if(d>md){md=d;mi2=i}}
+    if(md>tol){keep[mi2]=1;st.push([a,mi2],[mi2,b])}}
+  return p.filter((_,i)=>keep[i])}
+const hhmm=m=>{m=((Math.round(m)%1440)+1440)%1440;return String(Math.floor(m/60)).padStart(2,"0")+":"+String(m%60).padStart(2,"0")};
+const fromHHMM=v=>v?clock(toMin(v)):"";
+function famDefaults(){
+  let saved={};try{saved=JSON.parse(localStorage.getItem("hm_family")||"{}")}catch(e){}
+  FAM_KEYS.forEach(k=>{if(!$("#"+k).value&&saved[k])$("#"+k).value=saved[k]});
+  if(!$("#fDate").value){const d=new Date();d.setDate(d.getDate()+((6-d.getDay()+7)%7||7));$("#fDate").value=d.toISOString().slice(0,10)}
+  const sched=schedule(),endMin=sched.end;
+  if(!$("#fBack").dataset.touched)$("#fBack").value=hhmm(Math.ceil((endMin+30)/15)*15);
+  if(!$("#fLate").dataset.touched)$("#fLate").value=hhmm(toMin($("#fBack").value)+60);
+  if(!$("#fTurn").dataset.touched&&$("#oab").checked&&sched.days===1){ // out and back: turnaround is when the group reaches the far end
+    const far=t0Min()+(moveH(sched.tot/2))*60+sched.list.filter(s=>s.d<=sched.tot/2).reduce((a,s)=>a+restMin(s.t),0);$("#fTurn").value=hhmm(Math.ceil(far/15)*15)}
+}
+const t0Min=()=>toMin($("#t0").value);
+["fBack","fLate","fTurn"].forEach(id=>$("#"+id).addEventListener("input",e=>e.target.dataset.touched="1"));
+async function famLink(){
+  const p=fullPath();if(p.length<2){alert("Plot a route first, then make the family page.");return null}
+  const saved={};FAM_KEYS.forEach(k=>saved[k]=$("#"+k).value.trim());try{localStorage.setItem("hm_family",JSON.stringify(saved))}catch(e){}
+  const sched=schedule(),P=pace(),r=rows[tripId],c=r&&typeof contactFor==="function"?contactFor(tripId,r[11]):{};
+  const sp=simplify(p,6),gain=prof?Math.round(prof.g[prof.g.length-1]*FT/10)*10:0;
+  const pick=(n,ph)=>({name:$("#"+n).value.trim(),phone:$("#"+ph).value.trim()});
+  const plan={v:1,n:$("#ttl").textContent.trim()||"Hike",org:$("#fOrg").value.trim(),date:$("#fDate").value,
+    at:tripId&&COORDS[tripId]?COORDS[tripId].at:"the start point",th:wps[0]?wps[0].ll.map(v=>+v.toFixed(5)):null,
+    t0:clock(t0Min()),fin:clock(sched.end),back:fromHHMM($("#fBack").value),late:fromHHMM($("#fLate").value),turn:fromHHMM($("#fTurn").value),
+    mi:mi(sched.tot),gain:gain?gain.toLocaleString():"",days:sched.days,oab:$("#oab").checked?1:0,
+    rating:$("#rating").style.display!=="none"?$("#rating").textContent.split(" · ")[0]:"",grp:P.lab.replace("…",""),
+    stops:sched.list.map(s=>[s.t||"",s.n||"",mi(s.d),clock(s.eta),s.day,+s.ll[0].toFixed(5),+s.ll[1].toFixed(5)]),
+    leader:pick("fLeadN","fLeadP"),adult2:pick("fA2N","fA2P"),home:pick("fHomeN","fHomeP"),notes:$("#fNotes").value.trim(),
+    ranger:c&&c.phone?{who:c.who||"",phone:c.phone}:null,p:enc(sp),
+    s3:sched.list.filter(s=>s.t).map(s=>`${s.t}.${Math.round(s.d)}.${s.n||""}`).join("|")};
+  const json=JSON.stringify(plan);let packed;
+  try{const cs=new Blob([json]).stream().pipeThrough(new CompressionStream("deflate-raw"));const u=new Uint8Array(await new Response(cs).arrayBuffer());let b="";u.forEach(x=>b+=String.fromCharCode(x));packed="z"+btoa(b)}
+  catch(e){packed="j"+btoa(unescape(encodeURIComponent(json)))}
+  packed=packed.replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+  return new URL("hike-master-family.html#"+packed,location.href).href;
+}
+$("#famBtn").onclick=()=>{const b=$("#famBox");b.hidden=!b.hidden;if(!b.hidden){famDefaults();b.scrollIntoView({block:"nearest",behavior:"smooth"})}};
+$("#famOpen").onclick=async()=>{const u=await famLink();if(u)window.open(u,"_blank","noopener")};
+$("#famCopy").onclick=async()=>{const u=await famLink();if(!u)return;try{await navigator.clipboard.writeText(u);$("#famMsg").textContent=`Copied (${u.length.toLocaleString()} characters). Paste it in a text or email to families.`}catch(e){prompt("Copy this family link:",u)}};
 // ? buttons: open one explanation at a time
 document.querySelectorAll(".q").forEach(b=>b.onclick=()=>{const open=b.getAttribute("aria-expanded")!=="true";
   document.querySelectorAll(".q").forEach(x=>{x.setAttribute("aria-expanded","false");$("#"+x.dataset.h).hidden=true});
@@ -1123,6 +1217,11 @@ $("#share").onclick=async()=>{try{await navigator.clipboard.writeText(location.h
     redraw();}
   drawRoster();drawGear();updateLinks();refresh();
 })();
+</script>
+<script>
+// the Trip Packet prints every section, folded or not
+(function(){let closed=[];addEventListener("beforeprint",()=>{closed=[...document.querySelectorAll("details:not([open])")];closed.forEach(d=>d.open=true)});
+  addEventListener("afterprint",()=>{closed.forEach(d=>d.open=false);closed=[]})})();
 </script>
 </body>
 </html>

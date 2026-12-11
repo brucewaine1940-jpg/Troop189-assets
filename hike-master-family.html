@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Trip plan for families · Hike Master</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Source+Sans+3:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+:root{--ink:#1d2a22;--muted:#5d6b62;--line:#d9dfd9;--bg:#f4f4ef;--surface:#fff;--forest:#24553f;--forest-soft:#e3ece5;--blaze:#c4561b;--blaze-soft:#f7e6db;--warn:#a33;
+  --display:"Barlow Condensed","Arial Narrow",system-ui,sans-serif;--body:"Source Sans 3",system-ui,-apple-system,Segoe UI,sans-serif}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 var(--body)}
+header{background:var(--forest);color:#fff;padding:12px 16px}
+header h1{margin:0;font:700 26px/1.1 var(--display);letter-spacing:.03em;text-transform:uppercase}
+header .sub{font-size:14px;opacity:.9}
+main{max-width:760px;margin:0 auto;padding:12px 14px 40px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin:12px 0}
+h2{font:700 19px/1.2 var(--display);text-transform:uppercase;letter-spacing:.03em;color:var(--forest);margin:0 0 8px}
+.big{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.big div{background:var(--forest-soft);border-radius:10px;padding:10px 12px}
+.big b{display:block;font:700 28px/1.1 var(--display)}
+.big span{font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.big .back{background:var(--blaze-soft)}
+#map{height:340px;border-radius:10px;border:1px solid var(--line)}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;padding:7px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:12px;text-transform:uppercase;color:var(--muted);letter-spacing:.04em}
+td.n{white-space:nowrap}
+.who p{margin:6px 0}
+a.tel{font-weight:700;font-size:18px;white-space:nowrap}
+.alert{border-left:5px solid var(--blaze);background:var(--blaze-soft)}
+.alert ol{margin:6px 0 0 18px;padding:0}
+.alert li{margin:6px 0}
+.muted{color:var(--muted);font-size:14px}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+.btns a,.btns button{display:inline-block;border:1px solid var(--forest);color:var(--forest);background:#fff;border-radius:8px;padding:10px 14px;font:600 16px var(--body);text-decoration:none;cursor:pointer;min-height:44px}
+.btns .primary{background:var(--forest);color:#fff}
+.dot{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;color:#fff;font-size:12px;font-weight:700}
+.wpm{width:22px;height:22px;border-radius:50%;border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.4);color:#fff;font:700 11px/18px var(--body);text-align:center}
+#err{display:none}
+footer{font-size:12px;color:var(--muted);margin-top:18px}
+@media print{header{background:none;color:#000;padding:0}.btns,.noprint{display:none!important}.card{break-inside:avoid;border-color:#bbb}body{background:#fff}#map{height:300px}}
+</style>
+</head>
+<body>
+<header><h1 id="h">Trip plan</h1><div class="sub" id="hsub">For families at home · made with Hike Master</div></header>
+<main>
+  <div class="card alert" id="err"><h2>This link is incomplete</h2><p>The trip details didn't come through. Ask the trip leader to send the family link again (it's long, so make sure the whole link was copied).</p></div>
+
+  <div id="page" hidden>
+  <div class="card">
+    <div class="big">
+      <div class="back"><span>Back at the trailhead by</span><b id="backBy">–</b></div>
+      <div><span>Start hiking</span><b id="start">–</b></div>
+      <div><span>Turnaround time</span><b id="turn">–</b></div>
+      <div><span>Distance · climb</span><b id="dist">–</b></div>
+    </div>
+    <p class="muted" id="sumline"></p>
+  </div>
+
+  <div class="card alert">
+    <h2>If they're not back</h2>
+    <ol id="overdue"></ol>
+  </div>
+
+  <div class="card">
+    <h2>Where they're hiking</h2>
+    <div id="map" aria-label="Map of the planned route"></div>
+    <p class="muted" id="where"></p>
+    <div class="btns noprint" id="whereBtns"></div>
+  </div>
+
+  <div class="card">
+    <h2>Plan for the day</h2>
+    <table id="sched"></table>
+    <p class="muted">Times are planning estimates for the group's pace, including breaks. Trail conditions, weather and the group's energy can change them.</p>
+  </div>
+
+  <div class="card who">
+    <h2>Who to contact</h2>
+    <div id="who"></div>
+  </div>
+
+  <div class="card" id="notesCard" hidden>
+    <h2>Notes from the leader</h2>
+    <p id="notes"></p>
+  </div>
+
+  <div class="card noprint">
+    <div class="btns"><button class="primary" onclick="print()">Print this page</button><a id="threeD" href="#">See the route in 3D</a></div>
+    <p class="muted">Many trails have little or no cell signal, so no news during the hike is normal. This page doesn't track anyone; it shows the plan the leader shared.</p>
+  </div>
+  </div>
+
+  <footer id="credit">Hike Master · Map: USGS The National Map · Trails © OpenStreetMap contributors and USDA Forest Service.</footer>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+// The whole plan travels in the link (after #), packed by the planner; nothing is stored on a server.
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const TYPES={b:["Break","#2f6fa3"],l:["Lunch","#b07a12"],w:["Water","#1a8fb5"],c:["Camp","#24553f"],v:["Viewpoint","#7b4fa0"],r:["Resupply","#8a5a2b"],"":["Stop","#c4561b"]};
+function dec(s){const pts=[];let i=0,la=0,lo=0;const one=()=>{let r=0,sh=0,b;do{b=s.charCodeAt(i++)-63;r|=(b&31)<<sh;sh+=5}while(b>=32);return r&1?~(r>>1):r>>1};while(i<s.length){la+=one();lo+=one();pts.push([la/1e5,lo/1e5])}return pts}
+async function unpack(h){
+  const kind=h[0],b=h.slice(1).replace(/-/g,"+").replace(/_/g,"/"),bin=atob(b+"===".slice((b.length+3)%4)),u=Uint8Array.from(bin,c=>c.charCodeAt(0));
+  if(kind==="z"){const st=new Blob([u]).stream().pipeThrough(new DecompressionStream("deflate-raw"));return JSON.parse(await new Response(st).text())}
+  return JSON.parse(new TextDecoder().decode(u));
+}
+const tel=p=>p?`<a class="tel" href="tel:${esc(String(p).replace(/[^0-9+]/g,""))}">${esc(p)}</a>`:"";
+const niceDate=d=>{if(!d)return"";const t=new Date(d+"T12:00:00");return isNaN(t)?d:t.toLocaleDateString(undefined,{weekday:"long",month:"long",day:"numeric",year:"numeric"})};
+(async()=>{
+  let P=null;try{P=await unpack(location.hash.slice(1))}catch(e){}
+  if(!P||P.v!==1){$("#err").style.display="block";return}
+  $("#page").hidden=false;
+  document.title=`${P.n} · trip plan for families`;
+  $("#h").textContent=P.n||"Trip plan";
+  $("#hsub").textContent=[niceDate(P.date),P.org].filter(Boolean).join(" · ")||"For families at home";
+  const dayName=n=>{if(!P.date)return n>1?"Day "+n:"";const t=new Date(P.date+"T12:00:00");t.setDate(t.getDate()+n-1);return t.toLocaleDateString(undefined,{weekday:"long"})};
+  const onDay=s=>s&&P.days>1?`${dayName(P.days)}, ${s}`:s;
+  $("#backBy").textContent=onDay(P.back)||"–";
+  $("#start").textContent=P.t0||"–";
+  if(P.turn)$("#turn").textContent=P.turn;else $("#turn").parentElement.remove();
+  $("#dist").textContent=`${P.mi} mi${P.gain?" · "+P.gain+" ft":""}`;
+  $("#sumline").textContent=[P.rating,P.grp&&`Planned for ${P.grp}`,P.days>1&&`${P.days} days`].filter(Boolean).join(" · ");
+  // what to do if they're late
+  const L=P.leader||{},A=P.adult2||{},H=P.home||{},late=P.late||"";
+  $("#overdue").innerHTML=[
+    `A late return is usually just a slow group. Hikes often run 30–60 minutes over plan.`,
+    late?`If they're <b>not back by ${esc(onDay(late))}</b>${H.name||H.phone?`, contact <b>${esc(H.name||"the home contact")}</b> ${tel(H.phone)}`:""}${L.phone?`, and try the leader ${tel(L.phone)}`:""}.`:"",
+    `If no one can reach the group and it's getting dark or the weather is bad, <b>call 911</b>. Say a hiking group is overdue, give the trailhead (${esc(P.at||"see the map")}), the route on this page and how many are in the group. Sheriff's search and rescue handles overdue hikers.`,
+    P.ranger&&P.ranger.phone?`For trail closures or conditions (not emergencies): ${esc(P.ranger.who||"the land agency")} ${tel(P.ranger.phone)}.`:""
+  ].filter(Boolean).map(x=>`<li>${x}</li>`).join("");
+  // map (if the map library can't load, the rest of the page still works)
+  const path=P.p?dec(P.p):[];
+  try{
+  const map=L.map("map",{scrollWheelZoom:false,zoomControl:true,attributionControl:true});
+  L.tileLayer("https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/{z}/{y}/{x}",{maxZoom:17,maxNativeZoom:16,attribution:"USGS The National Map"}).addTo(map);
+  if(path.length>1){const line=L.polyline(path,{color:"#c4561b",weight:5,opacity:.95}).addTo(map);map.fitBounds(line.getBounds(),{padding:[24,24]})}
+  else if(P.th)map.setView(P.th,13);
+  const pin=(ll,t,txt,title)=>L.marker(ll,{icon:L.divIcon({className:"",iconSize:[22,22],html:`<div class="wpm" style="background:${t}">${txt}</div>`}),title}).addTo(map);
+  if(path.length)pin(path[0],"#24553f","S","Start: "+(P.at||"trailhead"));
+  (P.stops||[]).forEach(s=>{const ty=TYPES[s[0]]||TYPES[""];if(s[5]!=null)pin([s[5],s[6]],ty[1],ty[0][0],`${s[1]||ty[0]} · ${s[3]}`)});
+  }catch(e){$("#map").outerHTML='<p class="muted">The map couldn\'t load here. Use "Directions to the trailhead" below, or open the 3D view.</p>'}
+  // where
+  const th=P.th||path[0];
+  $("#where").innerHTML=`Start: <b>${esc(P.at||"trailhead")}</b>${P.end?` · Finish: <b>${esc(P.end)}</b>`:""}.`;
+  $("#whereBtns").innerHTML=th?`<a href="https://www.google.com/maps/dir/?api=1&destination=${th[0]},${th[1]}" target="_blank" rel="noopener">Directions to the trailhead</a><a href="https://forecast.weather.gov/MapClick.php?lat=${th[0]}&lon=${th[1]}" target="_blank" rel="noopener">Weather forecast there</a>`:"";
+  // schedule
+  const rows=[`<tr><th>Time</th><th>Where</th><th>Mile</th></tr>`,`<tr><td class="n">${P.days>1?dayName(1)+", ":""}${esc(P.t0)}</td><td>Start hiking at ${esc(P.at||"the trailhead")}</td><td class="n">0.0</td></tr>`];
+  (P.stops||[]).forEach(s=>{const ty=TYPES[s[0]]||TYPES[""];rows.push(`<tr><td class="n">${P.days>1&&s[4]?dayName(s[4])+", ":""}${esc(s[3])}</td><td><span class="dot" style="background:${ty[1]}">${ty[0][0]}</span> ${s[1]&&s[1].toLowerCase().startsWith(ty[0].toLowerCase())?esc(s[1]):esc(ty[0])+(s[1]?": "+esc(s[1]):"")}</td><td class="n">${esc(s[2])}</td></tr>`)});
+  rows.push(`<tr><td class="n"><b>${P.days>1?dayName(P.days)+", ":""}${esc(P.fin||"")}</b></td><td><b>${esc(P.oab?"Back at the trailhead":"Finish")}</b> (plan)</td><td class="n">${esc(P.mi)}</td></tr>`);
+  $("#sched").innerHTML=rows.join("");
+  // contacts (adults only)
+  const person=(lab,o)=>o&&(o.name||o.phone)?`<p><b>${esc(lab)}:</b> ${esc(o.name||"")} ${tel(o.phone)}</p>`:"";
+  $("#who").innerHTML=(person("Trip leader",L)+person("Second adult",A)+person("Home contact (has this plan)",H))||'<p class="muted">The leader didn\'t add contacts. Ask them for a phone number before the trip.</p>';
+  if(P.notes){$("#notesCard").hidden=false;$("#notes").textContent=P.notes}
+  // 3D preview of the same route
+  if(path.length>1){const h=new URLSearchParams();h.set("n",P.n||"Route");h.set("p",P.p);if(P.s3)h.set("s",P.s3);$("#threeD").href="hike-master-3d.html#"+h.toString()}else $("#threeD").remove();
+})();
+</script>
+</body>
+</html>
