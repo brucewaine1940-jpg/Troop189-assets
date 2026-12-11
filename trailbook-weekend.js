@@ -72,6 +72,10 @@
   #weekend .wk-pill{font-size:12px;font-weight:600;border-radius:4px;padding:1px 7px;background:var(--forest-soft);color:var(--forest)}
   #weekend .wk-pill.d{font-family:var(--mono);background:var(--sky-soft);color:var(--sky)}
   #weekend .wk-pill.b{background:var(--blaze-soft);color:var(--blaze)}
+  #weekend .wk-reg{font-size:13px;font-weight:700;margin-top:4px}
+  #weekend .wk-reg.soon{color:#fff;background:#c4361b;border-radius:4px;padding:2px 7px;display:inline-block}
+  #weekend .wk-reg.open{color:var(--sky)}
+  #weekend .wk-reg.closed{color:var(--muted);text-decoration:line-through}
   #weekend ul.wk-list{margin:2px 0 0;padding-left:18px;font-size:14px}
   #weekend ul.wk-list li{margin:2px 0}
   #weekend .wk-alert{border-color:var(--warn);background:var(--warn-soft)}
@@ -240,8 +244,21 @@
       <div class="wk-when">${nice(parse(e.start))}${time(e) ? `, ${time(e)}` : ""}</div>
       <h4><a href="${esc(e.url)}" target="_blank" rel="noopener">${esc(e.title)}</a></h4>
       <div class="wk-meta">${esc(e.location)} · ${e.approx ? "~" : ""}${e.miles} mi${e.approx ? " (council area)" : ""}</div>
+      ${regLine(e)}
       ${e.badges.length ? `<div class="wk-pills">${e.badges.map((b) => `<span class="wk-pill b">${esc(b)}</span>`).join("")}</div>` : ""}</article>`).join("")
       || empty(`No Scout events for this unit within ${maxMi} miles this weekend.`);
+  }
+
+  // registration deadline from the Event Finder ("regBy", local time at the event)
+  function regLine(e) {
+    if (!e.regBy) return "";
+    const d = new Date(e.regBy), now = new Date();
+    if (isNaN(d)) return "";
+    const day = d.toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" });
+    if (d < now) return `<div class="wk-reg closed">Registration closed ${esc(day)}</div>`;
+    const n = Math.round((new Date(d).setHours(0, 0, 0, 0) - new Date(now).setHours(0, 0, 0, 0)) / 86400000);
+    return n <= 14 ? `<div class="wk-reg soon">⏰ ${n === 0 ? "Register TODAY" : `Register by ${esc(day)} · ${n === 1 ? "1 day left!" : n + " days left"}`}</div>`
+      : `<div class="wk-reg open">Register by ${esc(day)}</div>`;
   }
 
   panel.querySelector("#wkZipForm").addEventListener("submit", (e) => { e.preventDefault(); setZip(panel.querySelector("#wkZip").value.trim()); });
