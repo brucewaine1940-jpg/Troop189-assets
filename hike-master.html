@@ -401,12 +401,27 @@ async function overpass(q,onRetry){
   if(d)opPut(q,d);
   return d;
 }
+// Trail data saved nightly on this site (tools/trail-cache.mjs) for every Trailbook hike start point:
+// used first, so those areas load in a second or two without waiting on the public map servers
+let cacheIdx=null,areaData=null;
+async function cachedArea(lat,lon){
+  try{const get=async(u,ms)=>{const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),ms);try{const r=await fetch(u,{signal:ac.signal});return r.ok?await r.json():null}finally{clearTimeout(tm)}};
+    if(!cacheIdx)cacheIdx=await get("trail-cache/index.json",5000)||{areas:{}};
+    let best=null,bd=300;for(const[k,a]of Object.entries(cacheIdx.areas||{})){const d=hav([lat,lon],a.ll);if(d<bd){bd=d;best=k}}
+    if(!best)return null;const c=await get("trail-cache/"+best+".json",15000);
+    return c&&c.t&&Array.isArray(c.t.elements)&&c.t.elements.length?{...c,saved:cacheIdx.areas[best].checked}:null}catch(e){return null}
+}
 async function loadTrails(lat,lon){
   const seq=++loadSeq;
   roadLayer.clearLayers();trailLayer.clearLayers();usfsLayer.clearLayers();usfs=[];$("#offNote").textContent="";poiLayer.clearLayers();parkLayer.clearLayers();graph=null;pois=[];lots=[];roadLoaded=false;
   edgeKind=new Map();nodeKind=new Map();posId=new Map();fillDest();drawParking();
   $("#roadNote").textContent="Roads and parking load after the trails.";
-  $("#trails").innerHTML='<span class="hint">Loading trails and destinations (usually 10–30 seconds)…</span>';
+  $("#trails").innerHTML='<span class="hint">Loading trails and destinations…</span>';
+  areaData=null;
+  const c=await cachedArea(lat,lon);
+  if(seq!==loadSeq)return;
+  if(c){areaData=c;buildGraph(c.t);loadRoads(lat,lon,seq);loadOfficial(lat,lon,seq);
+    $("#trails").insertAdjacentHTML("afterbegin",`<div class="hint">Trail data saved on this site ${esc(c.saved||"")} (refreshed every few days from OpenStreetMap and the Forest Service).</div>`);return}
   const A=`(around:${RADIUS_M},${lat},${lon})`;
   const q=`[out:json][timeout:30];(way["highway"~"^(path|footway|track|bridleway|steps)$"]${A};way["highway"]["sac_scale"]${A};)->.t;.t out body;.t >;out skel qt;`+
     `(node["tourism"~"^(camp_site|wilderness_hut|viewpoint)$"]${A};way["tourism"~"^(camp_site|wilderness_hut)$"]${A};rel["tourism"="camp_site"]${A};nwr["highway"="trailhead"]${A};node["natural"~"^(peak|spring|saddle)$"]${A};node["waterway"="waterfall"]${A};node["amenity"="drinking_water"]${A};);out center tags;`;
@@ -425,7 +440,7 @@ async function loadRoads(lat,lon,seq){
   $("#roadNote").textContent="Loading roads and parking…";
   const q=`[out:json][timeout:40];(way["highway"~"^(primary|secondary|tertiary|unclassified)$"](around:${RADIUS_M},${lat},${lon});way["highway"~"^(service|residential|living_street)$"](around:3000,${lat},${lon}););out body;>;out skel qt;`+
     `(node["amenity"="parking"](around:2500,${lat},${lon});way["amenity"="parking"](around:2500,${lat},${lon}););out center tags;`;
-  const j=await overpass(q);
+  const j=areaData&&areaData.r&&areaData.r.elements?areaData.r:await overpass(q);
   if(seq!==loadSeq||!graph)return;
   if(!j){$("#roadNote").textContent="Couldn't load roads and parking right now; trails still work.";return}
   addWays(j.elements);roadLoaded=true;
@@ -930,7 +945,7 @@ const tcase=s=>String(s||"").toLowerCase().replace(/\b([a-z])/g,c=>c.toUpperCase
 async function loadOfficial(lat,lon,seq){
   const dlat=RADIUS_M/111000,dlon=RADIUS_M/(111000*Math.cos(lat*Math.PI/180)),bb=[lon-dlon,lat-dlat,lon+dlon,lat+dlat].map(v=>v.toFixed(4)).join(",");
   const q=new URLSearchParams({where:"1=1",geometry:bb,geometryType:"esriGeometryEnvelope",inSR:"4326",spatialRel:"esriSpatialRelIntersects",outFields:"trail_name,trail_no,trail_class,trail_surface",returnGeometry:"true",geometryPrecision:"5",outSR:"4326",f:"geojson"});
-  let j=null;try{const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),20000);const r=await fetch(USFS_TRAILS+"?"+q,{signal:ac.signal});clearTimeout(tm);if(r.ok)j=await r.json()}catch(e){}
+  let j=areaData&&areaData.u&&Array.isArray(areaData.u.features)?areaData.u:null;if(!j)try{const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),20000);const r=await fetch(USFS_TRAILS+"?"+q,{signal:ac.signal});clearTimeout(tm);if(r.ok)j=await r.json()}catch(e){}
   if(seq!==loadSeq||!j||!Array.isArray(j.features))return;
   usfs=j.features.filter(f=>f.geometry&&/LineString/.test(f.geometry.type)).map(f=>{const g=f.geometry,ls=g.type==="LineString"?[g.coordinates]:g.coordinates,p=f.properties||{};
     return{name:tcase(p.trail_name),no:p.trail_no||"",cls:p.trail_class||"",surf:p.trail_surface||"",lines:ls.map(l=>l.map(c=>[c[1],c[0]]))}});

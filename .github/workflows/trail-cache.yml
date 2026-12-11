@@ -1,0 +1,49 @@
+# Nightly trail data for Hike Master.
+# Saves trails, places, roads/parking and official Forest Service trails for every
+# Trailbook hike start point into trail-cache/, so the planner loads those areas
+# from this site in a second or two instead of waiting on the public map servers.
+# Each night it refreshes the areas older than 3 days (up to 20). You can also run
+# it any time from the Actions tab ("Run workflow").
+name: Hike Master trail data
+
+on:
+  schedule:
+    - cron: "41 11 * * *"   # about 3:40 am Pacific every night
+  workflow_dispatch:
+    inputs:
+      max:
+        description: "How many areas to refresh (51 = all)"
+        default: "20"
+
+permissions:
+  contents: write   # to save trail-cache/
+
+concurrency:
+  group: trail-cache
+  cancel-in-progress: false
+
+jobs:
+  cache:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Download trail data
+        env:
+          MAX_PER_RUN: ${{ github.event.inputs.max || '20' }}
+        run: node tools/trail-cache.mjs
+
+      - name: Save
+        run: |
+          git config user.name "hike-master-trails"
+          git config user.email "actions@users.noreply.github.com"
+          git add trail-cache
+          if git diff --cached --quiet; then echo "No changes tonight."; exit 0; fi
+          git commit -m "Hike Master trail data $(date -u +%F)"
+          for i in 1 2 3; do git pull --rebase --quiet && git push && exit 0; sleep 10; done
+          exit 1
