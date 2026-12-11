@@ -1,9 +1,9 @@
 {
- "checked": "2026-12-10T00:53:41.531Z",
+ "checked": "2026-12-11T03:23:43.948Z",
  "counts": {
-  "ok": 254,
-  "blocked": 26,
-  "error": 11,
+  "ok": 328,
+  "blocked": 29,
+  "error": 14,
   "broken": 1
  },
  "links": {
@@ -211,7 +211,7 @@
   "https://www.history.navy.mil/content/history/museums/seabee/visit-us.html": {
    "kind": "error",
    "code": "UNABLE_TO_VERIFY_LEAF_SIGNATURE",
-   "streak": 31,
+   "streak": 32,
    "reported": true
   },
   "https://www.independent.com/2026/09/23/overnight-camping-to-resume-on-portions-of-santa-rosa-island-on-october-14/": {
@@ -320,7 +320,7 @@
   "https://lamitopsail.org/about/": {
    "kind": "error",
    "code": 502,
-   "streak": 18,
+   "streak": 19,
    "reported": true
   },
   "https://fieldtrips.oceaninstitute.org/before-the-mast-overnight/": {
@@ -346,7 +346,7 @@
   "https://islandpackers.com/whale-watching-tours": {
    "kind": "broken",
    "code": 404,
-   "streak": 31,
+   "streak": 32,
    "reported": true
   },
   "https://visitmdr.com/?p=5029": {
@@ -401,7 +401,7 @@
   "https://pstramway.com/camping/": {
    "kind": "error",
    "code": 520,
-   "streak": 18,
+   "streak": 19,
    "reported": true
   },
   "https://hikingguy.com/hikes/bridge-to-nowhere/": {
@@ -594,7 +594,7 @@
   "https://mtwilson.edu/": {
    "kind": "error",
    "code": "UND_ERR_SOCKET",
-   "streak": 18,
+   "streak": 19,
    "reported": true
   },
   "https://www.laas.org/activities-1": {
@@ -642,7 +642,7 @@
   "https://adamsforge.org/": {
    "kind": "error",
    "code": "UND_ERR_SOCKET",
-   "streak": 18,
+   "streak": 19,
    "reported": true
   },
   "https://www.ocblacksmith.com/Intro-to-Blacksmithing.html": {
@@ -897,7 +897,7 @@
   "https://www.bigmorongo.org/": {
    "kind": "error",
    "code": "UND_ERR_SOCKET",
-   "streak": 18,
+   "streak": 19,
    "reported": true
   },
   "https://www.getty.edu/visit/center/": {
@@ -915,10 +915,9 @@
    "reported": false
   },
   "https://shop.newportwhales.com/mpacruise.html": {
-   "kind": "ok",
-   "code": 200,
-   "moved": "",
-   "streak": 0,
+   "kind": "error",
+   "code": 500,
+   "streak": 1,
    "reported": false
   },
   "https://marinemammalcare.org/visit-us/": {
@@ -1173,7 +1172,7 @@
   "https://lyonairmuseum.org/group-tours/": {
    "kind": "error",
    "code": "UND_ERR_SOCKET",
-   "streak": 18,
+   "streak": 19,
    "reported": true
   },
   "https://palmspringsairmuseum.org/school-and-youth-tours/": {
@@ -1363,6 +1362,26 @@
    "streak": 0,
    "reported": false
   },
+  "https://www.ciclavia.org/": {
+   "kind": "ok",
+   "code": 200,
+   "moved": "",
+   "streak": 0,
+   "reported": false
+  },
+  "https://runsignup.com/Race/CA/LosAngeles/FTRGriffithPark": {
+   "kind": "ok",
+   "code": 200,
+   "moved": "",
+   "streak": 0,
+   "reported": false
+  },
+  "https://socalcycling.com/?p=84899": {
+   "kind": "error",
+   "code": "AbortError",
+   "streak": 1,
+   "reported": false
+  },
   "https://www.hikespeak.com/trails/hoegees-camp/": {
    "kind": "ok",
    "code": 200,
@@ -1422,7 +1441,7 @@
   "https://pstramway.com/wp-content/uploads/2026/03/Media-Kit-Campground-Regulations.pdf": {
    "kind": "error",
    "code": 520,
-   "streak": 18,
+   "streak": 19,
    "reported": true
   },
   "https://hikingguy.com/hiking-trails/best-la-hikes/san-gorgonio-hike": {
@@ -1507,6 +1526,159 @@
    "streak": 0,
    "reported": false
   },
+  "https://www.hikespeak.com/trails/eagle-rock-topanga-state-park-trippet-ranch/": {
+   "kind": "ok",
+   "code": 200,
+   "moved": "",
+   "streak": 0,
+   "reported": false
+  },
+  "https://www.fs.usda.gov/r05/cleveland/recreation/trails/holy-jim-trail": {
+   "kind": "ok",
+   "code": 200,
+   "moved": "",
+   "streak": 0,
+   "reported": false
+  },
+  "https://www.mountainproject.com/area/105805238/holcomb-valley-pinnacles": {
+   "kind": "ok",
+   "code": 200,
+   "moved": "",
+   "streak": 0,
+   "reported": false
+  },
+  "https://www.fs.usda.gov/r05/angeles/alerts/eaton-fire-area-closure": {
+   "kind": "ok",
+   "code": 200,
+   "moved": "",
+   "streak": 0,
+   "reported": false
+  },
+  "https://www.fs.usda.gov/r05/angeles/recreation/trails/valley-forge-trail-camp-hike-campground": {
+   "kind": "ok",
+   "code": 200,
+   "moved": "",
+   "streak": 0,
+   "reported": false
+  },
+  "https://campflare.com/campground/west-fork-trail-camp-008": {
+   "kind": "ok",
+   "code": 200,
+   "moved": "",
+   "streak": 0,
+   "reported": false
+  },
+  "https://www.alltrails.com/poi/us/california/altadena/bear-canyon-trail-camp": {
+   "kind": "blocked",
+   "code": 403,
+   "streak": 0,
+   "reported": false
+  },
+  "https://campflare.com/campground/cooper-canyon-campground-019": {
+   "kind": "ok",
+   "code": 200,
+   "moved": "",
+   "streak": 0,
+   "reported": false
+  },
+  "https://www.fs.usda.gov/r05/angeles/recreation/cabin-flat-campground-hike-campground": {
+   "kind": "ok",
+   "code": 200,
+   "moved": "",
+   "streak": 0,
+   "reported": false
+  },
+  "https://en.wikipedia.org/wiki/Silver_Moccasin_Trail": {
+   "kind": "ok",
+   "code": 200,
+   "moved": "",
+   "streak": 0,
+   "reported": false
+  },
+  "https://www.fs.usda.gov/r05/angeles/recreation/chilao-campground": {
+   "kind": "ok",
+   "code": 200,
+   "moved": "",
+   "streak": 0,
+   "reported": false
+  },
+  "https://www.parks.ca.gov/?page_id=647": {
+   "kind": "ok",
+   "code": 200,
+   "moved": "",
+   "streak": 0,
+   "reported": false
+  },
+  "https://greaterlascouting.org/firestone-scout-reservation/": {
+   "kind": "ok",
+   "code": 200,
+   "moved": "",
+   "streak": 0,
+   "reported": false
+  },
+  "https://greaterlascouting.org/camp-trask/": {
+   "kind": "ok",
+   "code": 200,
+   "moved": "",
+   "streak": 0,
+   "reported": false
+  },
+  "https://newportbay.org/education/kayak-tours/": {
+   "kind": "ok",
+   "code": 200,
+   "moved": "",
+   "streak": 0,
+   "reported": false
+  },
+  "https://www.ymcasd.org/camps/camp-surf/group-retreats-and-family-retreats-surf": {
+   "kind": "ok",
+   "code": 200,
+   "moved": "",
+   "streak": 0,
+   "reported": false
+  },
+  "https://www.parks.ca.gov/?page_id=578": {
+   "kind": "ok",
+   "code": 200,
+   "moved": "",
+   "streak": 0,
+   "reported": false
+  },
+  "https://www.recreation.gov/permits/445859": {
+   "kind": "ok",
+   "code": 200,
+   "moved": "",
+   "streak": 0,
+   "reported": false
+  },
+  "https://www.fs.usda.gov/r05/shasta-trinity/recreation/mt-shasta-wilderness": {
+   "kind": "ok",
+   "code": 200,
+   "moved": "",
+   "streak": 0,
+   "reported": false
+  },
+  "https://raftwet.com/scouting-adventures/": {
+   "kind": "ok",
+   "code": 200,
+   "moved": "",
+   "streak": 0,
+   "reported": false
+  },
+  "https://home.nps.gov/grca/planyourvisit/river-concessioners.htm": {
+   "kind": "ok",
+   "code": 200,
+   "moved": "",
+   "streak": 0,
+   "reported": false
+  },
+  "https://fs.usda.gov/r05/shasta-trinity/recreation/trinity-alps-wilderness": {
+   "kind": "ok",
+   "code": 200,
+   "moved": "",
+   "streak": 0,
+   "reported": false
+  },
   "https://bucketlisters.com/experience/warner-bros-studio-tour-hollywood": {
    "kind": "blocked",
    "code": 403,
@@ -1529,7 +1701,7 @@
   "https://www.gdscc.nasa.gov/index.php/tours": {
    "kind": "error",
    "code": "ERR_TLS_CERT_ALTNAME_INVALID",
-   "streak": 31,
+   "streak": 32,
    "reported": true
   },
   "https://dornsife.usc.edu/hyperbaric/chamber-tours/": {
@@ -1656,7 +1828,7 @@
   "https://flightpathmuseum.com/": {
    "kind": "error",
    "code": "ERR_SSL_TLSV1_ALERT_INTERNAL_ERROR",
-   "streak": 31,
+   "streak": 32,
    "reported": true
   },
   "https://www.museumofflying.com/": {
@@ -1839,6 +2011,20 @@
    "streak": 0,
    "reported": false
   },
+  "https://scoutingevent.com/033-HESRSummerCamp": {
+   "kind": "ok",
+   "code": 200,
+   "moved": "",
+   "streak": 0,
+   "reported": false
+  },
+  "https://en.scoutwiki.org/Fiesta_Island_Youth_Aquatic_Center": {
+   "kind": "ok",
+   "code": 200,
+   "moved": "",
+   "streak": 0,
+   "reported": false
+  },
   "https://en.wikipedia.org/wiki/26th_World_Scout_Jamboree": {
    "kind": "ok",
    "code": 200,
@@ -1919,7 +2105,7 @@
   "https://scoutcampsnw.org/camps/camp-meriwether/": {
    "kind": "error",
    "code": 526,
-   "streak": 31,
+   "streak": 32,
    "reported": true
   },
   "https://en.wikipedia.org/wiki/Goshen_Scout_Reservation": {
@@ -1936,10 +2122,378 @@
    "streak": 0,
    "reported": false
   },
+  "https://ragbrai.com/": {
+   "kind": "ok",
+   "code": 200,
+   "moved": "",
+   "streak": 0,
+   "reported": false
+  },
   "https://onscouting.org/2025/12/11/register-soon-for-your-high-adventure-experience/": {
    "kind": "ok",
    "code": 200,
    "moved": "",
+   "streak": 0,
+   "reported": false
+  },
+  "https://www.fs.usda.gov/r05/angeles/conditions": {
+   "kind": "ok",
+   "code": 200,
+   "moved": "",
+   "streak": 0,
+   "reported": false
+  },
+  "https://www.fs.usda.gov/r05/lospadres/conditions": {
+   "kind": "ok",
+   "code": 200,
+   "moved": "",
+   "streak": 0,
+   "reported": false
+  },
+  "https://www.fs.usda.gov/r05/sanbernardino/conditions": {
+   "kind": "ok",
+   "code": 200,
+   "moved": "",
+   "streak": 0,
+   "reported": false
+  },
+  "https://www.fs.usda.gov/r05/inyo/conditions": {
+   "kind": "ok",
+   "code": 200,
+   "moved": "",
+   "streak": 0,
+   "reported": false
+  },
+  "https://www.fs.usda.gov/r05/sequoia/conditions": {
+   "kind": "ok",
+   "code": 200,
+   "moved": "",
+   "streak": 0,
+   "reported": false
+  },
+  "https://www.fs.usda.gov/r05/cleveland/conditions": {
+   "kind": "ok",
+   "code": 200,
+   "moved": "",
+   "streak": 0,
+   "reported": false
+  },
+  "https://www.nps.gov/samo/planyourvisit/conditions.htm": {
+   "kind": "ok",
+   "code": 200,
+   "moved": "",
+   "streak": 0,
+   "reported": false
+  },
+  "https://www.nps.gov/jotr/planyourvisit/conditions.htm": {
+   "kind": "ok",
+   "code": 200,
+   "moved": "",
+   "streak": 0,
+   "reported": false
+  },
+  "https://www.nps.gov/chis/planyourvisit/conditions.htm": {
+   "kind": "ok",
+   "code": 200,
+   "moved": "",
+   "streak": 0,
+   "reported": false
+  },
+  "https://www.nps.gov/moja/planyourvisit/conditions.htm": {
+   "kind": "ok",
+   "code": 200,
+   "moved": "",
+   "streak": 0,
+   "reported": false
+  },
+  "https://www.nps.gov/deva/planyourvisit/conditions.htm": {
+   "kind": "ok",
+   "code": 200,
+   "moved": "",
+   "streak": 0,
+   "reported": false
+  },
+  "https://www.nps.gov/seki/planyourvisit/conditions.htm": {
+   "kind": "ok",
+   "code": 200,
+   "moved": "",
+   "streak": 0,
+   "reported": false
+  },
+  "https://www.nps.gov/pinn/planyourvisit/conditions.htm": {
+   "kind": "ok",
+   "code": 200,
+   "moved": "",
+   "streak": 0,
+   "reported": false
+  },
+  "https://www.nps.gov/manz/planyourvisit/conditions.htm": {
+   "kind": "ok",
+   "code": 200,
+   "moved": "",
+   "streak": 0,
+   "reported": false
+  },
+  "https://www.nps.gov/depo/planyourvisit/conditions.htm": {
+   "kind": "ok",
+   "code": 200,
+   "moved": "",
+   "streak": 0,
+   "reported": false
+  },
+  "https://www.blm.gov/office/barstow-field-office": {
+   "kind": "ok",
+   "code": 200,
+   "moved": "",
+   "streak": 0,
+   "reported": false
+  },
+  "https://www.blm.gov/office/needles-field-office": {
+   "kind": "ok",
+   "code": 200,
+   "moved": "",
+   "streak": 0,
+   "reported": false
+  },
+  "https://www.blm.gov/office/ridgecrest-field-office": {
+   "kind": "ok",
+   "code": 200,
+   "moved": "",
+   "streak": 0,
+   "reported": false
+  },
+  "https://www.blm.gov/office/bishop-field-office": {
+   "kind": "ok",
+   "code": 200,
+   "moved": "",
+   "streak": 0,
+   "reported": false
+  },
+  "https://www.blm.gov/office/palm-springs-south-coast-field-office": {
+   "kind": "ok",
+   "code": 200,
+   "moved": "",
+   "streak": 0,
+   "reported": false
+  },
+  "https://www.parks.ca.gov/?page_id=685": {
+   "kind": "ok",
+   "code": 200,
+   "moved": "",
+   "streak": 0,
+   "reported": false
+  },
+  "https://www.parks.ca.gov/?page_id=646": {
+   "kind": "ok",
+   "code": 200,
+   "moved": "",
+   "streak": 0,
+   "reported": false
+  },
+  "https://www.parks.ca.gov/?page_id=651": {
+   "kind": "ok",
+   "code": 200,
+   "moved": "",
+   "streak": 0,
+   "reported": false
+  },
+  "https://www.parks.ca.gov/?page_id=650": {
+   "kind": "ok",
+   "code": 200,
+   "moved": "",
+   "streak": 0,
+   "reported": false
+  },
+  "https://www.parks.ca.gov/?page_id=636": {
+   "kind": "ok",
+   "code": 200,
+   "moved": "",
+   "streak": 0,
+   "reported": false
+  },
+  "https://www.parks.ca.gov/?page_id=657": {
+   "kind": "ok",
+   "code": 200,
+   "moved": "",
+   "streak": 0,
+   "reported": false
+  },
+  "https://parks.lacounty.gov/vasquez-rocks-natural-area-and-nature-center/": {
+   "kind": "ok",
+   "code": 200,
+   "moved": "",
+   "streak": 0,
+   "reported": false
+  },
+  "https://mrca.ca.gov/": {
+   "kind": "ok",
+   "code": 200,
+   "moved": "",
+   "streak": 0,
+   "reported": false
+  },
+  "https://www.visitcatalinaisland.com/camping": {
+   "kind": "ok",
+   "code": 200,
+   "moved": "",
+   "streak": 0,
+   "reported": false
+  },
+  "https://islandpackers.com/": {
+   "kind": "ok",
+   "code": 200,
+   "moved": "",
+   "streak": 0,
+   "reported": false
+  },
+  "https://www.nps.gov/yose/planyourvisit/conditions.htm": {
+   "kind": "ok",
+   "code": 200,
+   "moved": "",
+   "streak": 0,
+   "reported": false
+  },
+  "https://www.shastaavalanche.org/": {
+   "kind": "ok",
+   "code": 200,
+   "moved": "",
+   "streak": 0,
+   "reported": false
+  },
+  "https://www.fs.usda.gov/r05/shasta-trinity/conditions": {
+   "kind": "ok",
+   "code": 200,
+   "moved": "",
+   "streak": 0,
+   "reported": false
+  },
+  "https://greaterlascouting.org/": {
+   "kind": "ok",
+   "code": 200,
+   "moved": "",
+   "streak": 0,
+   "reported": false
+  },
+  "https://www.sdicscouting.org/": {
+   "kind": "ok",
+   "code": 200,
+   "moved": "",
+   "streak": 0,
+   "reported": false
+  },
+  "https://www.bobbakermarionettes.com/": {
+   "kind": "ok",
+   "code": 200,
+   "moved": "",
+   "streak": 0,
+   "reported": false
+  },
+  "https://kidspacemuseum.org/": {
+   "kind": "ok",
+   "code": 200,
+   "moved": "",
+   "streak": 0,
+   "reported": false
+  },
+  "https://www.wendemuseum.org/": {
+   "kind": "ok",
+   "code": 200,
+   "moved": "",
+   "streak": 0,
+   "reported": false
+  },
+  "https://www.getty.edu/visit/villa/": {
+   "kind": "ok",
+   "code": 200,
+   "moved": "",
+   "streak": 0,
+   "reported": false
+  },
+  "https://www.wbstudiotour.com/": {
+   "kind": "ok",
+   "code": 200,
+   "moved": "",
+   "streak": 0,
+   "reported": false
+  },
+  "https://www.mtwilson.edu/": {
+   "kind": "error",
+   "code": "UND_ERR_SOCKET",
+   "streak": 1,
+   "reported": false
+  },
+  "https://www.jpl.nasa.gov/events/tours/": {
+   "kind": "ok",
+   "code": 200,
+   "moved": "",
+   "streak": 0,
+   "reported": false
+  },
+  "https://californiasciencecenter.org/": {
+   "kind": "blocked",
+   "code": 403,
+   "streak": 0,
+   "reported": false
+  },
+  "https://www.thejapanesegarden.com/": {
+   "kind": "ok",
+   "code": 200,
+   "moved": "",
+   "streak": 0,
+   "reported": false
+  },
+  "https://www.mlb.com/dodgers/ballpark/tours": {
+   "kind": "ok",
+   "code": 200,
+   "moved": "https://www.dodgerstadiumtours.com/",
+   "streak": 0,
+   "reported": false
+  },
+  "https://www.petersen.org/": {
+   "kind": "ok",
+   "code": 200,
+   "moved": "",
+   "streak": 0,
+   "reported": false
+  },
+  "https://www.sofistadium.com/": {
+   "kind": "ok",
+   "code": 200,
+   "moved": "",
+   "streak": 0,
+   "reported": false
+  },
+  "https://www.rosebowlstadium.com/": {
+   "kind": "ok",
+   "code": 200,
+   "moved": "",
+   "streak": 0,
+   "reported": false
+  },
+  "https://www.recreation.gov/": {
+   "kind": "ok",
+   "code": 200,
+   "moved": "",
+   "streak": 0,
+   "reported": false
+  },
+  "https://www.recreation.gov/permits/445860": {
+   "kind": "ok",
+   "code": 200,
+   "moved": "",
+   "streak": 0,
+   "reported": false
+  },
+  "https://www.recreation.gov/permits/233262": {
+   "kind": "ok",
+   "code": 200,
+   "moved": "",
+   "streak": 0,
+   "reported": false
+  },
+  "https://www.reservecalifornia.com/": {
+   "kind": "blocked",
+   "code": 403,
    "streak": 0,
    "reported": false
   },
@@ -2016,6 +2570,20 @@
  },
  "alerts": [
   {
+   "id": "874F5DE0-E262-4CE7-97B4-C480AE3206D4",
+   "park": "jotr",
+   "category": "Park Closure",
+   "title": "Bighorn Complex Closed Due to Flooding",
+   "url": "https://www.nps.gov/jotr/planyourvisit/conditions.htm"
+  },
+  {
+   "id": "57E02AB2-BF75-4765-A78C-B01F4B06B6EB",
+   "park": "jotr",
+   "category": "Park Closure",
+   "title": "Geology Tour Road Closed Due to Flooding",
+   "url": "https://www.nps.gov/jotr/planyourvisit/conditions.htm"
+  },
+  {
    "id": "57A4F4CF-02A1-49E6-83E1-FE5FB911CFC7",
    "park": "deva",
    "category": "Caution",
@@ -2028,20 +2596,6 @@
    "category": "Park Closure",
    "title": "Kelso Depot Visitor Center closed",
    "url": "https://www.nps.gov/moja/planyourvisit/conditions.htm"
-  },
-  {
-   "id": "57E02AB2-BF75-4765-A78C-B01F4B06B6EB",
-   "park": "jotr",
-   "category": "Park Closure",
-   "title": "Geology Tour Road Closed Due to Flooding",
-   "url": "https://www.nps.gov/jotr/planyourvisit/conditions.htm"
-  },
-  {
-   "id": "874F5DE0-E262-4CE7-97B4-C480AE3206D4",
-   "park": "jotr",
-   "category": "Park Closure",
-   "title": "Bighorn Complex Closed Due to Flooding",
-   "url": "https://www.nps.gov/jotr/planyourvisit/conditions.htm"
   },
   {
    "id": "EF614A2C-8A9A-4188-AED2-768723DD55A3",
@@ -2163,6 +2717,449 @@
    "url": "https://www.nps.gov/subjects/digital/nps-apps.htm"
   }
  ],
+ "forestAlerts": {
+  "/r05/angeles/alerts/office-visitor-center-updates-need-info-or-passes": {
+   "forest": "angeles",
+   "title": "Office &amp; Visitor Center Updates - Need Info or Passes?",
+   "url": "https://www.fs.usda.gov/r05/angeles/alerts/office-visitor-center-updates-need-info-or-passes"
+  },
+  "/r05/angeles/alerts/mt-baldy-conditions": {
+   "forest": "angeles",
+   "title": "Mt. Baldy Conditions",
+   "url": "https://www.fs.usda.gov/r05/angeles/alerts/mt-baldy-conditions"
+  },
+  "/r05/angeles/alerts/wrightwood-conditions": {
+   "forest": "angeles",
+   "title": "Wrightwood Conditions",
+   "url": "https://www.fs.usda.gov/r05/angeles/alerts/wrightwood-conditions"
+  },
+  "/r05/angeles/alerts/rincon-redbox-road-2n24-closure": {
+   "forest": "angeles",
+   "title": "Rincon-Redbox Road (2N24) Closure",
+   "url": "https://www.fs.usda.gov/r05/angeles/alerts/rincon-redbox-road-2n24-closure"
+  },
+  "/r05/angeles/alerts/fire-danger-level-elevated-very-high": {
+   "forest": "angeles",
+   "title": "Fire Danger Level Elevated to &quot;Very High&quot;",
+   "url": "https://www.fs.usda.gov/r05/angeles/alerts/fire-danger-level-elevated-very-high"
+  },
+  "/r05/angeles/alerts/san-dimas-experimental-forest-closure": {
+   "forest": "angeles",
+   "title": "San Dimas Experimental Forest Closure",
+   "url": "https://www.fs.usda.gov/r05/angeles/alerts/san-dimas-experimental-forest-closure"
+  },
+  "/r05/angeles/alerts/san-gabriel-canyon-ohv-area-prohibitions": {
+   "forest": "angeles",
+   "title": "San Gabriel Canyon OHV Area Prohibitions",
+   "url": "https://www.fs.usda.gov/r05/angeles/alerts/san-gabriel-canyon-ohv-area-prohibitions"
+  },
+  "/r05/angeles/alerts/eaton-fire-area-closure": {
+   "forest": "angeles",
+   "title": "Eaton Fire Area Closure",
+   "url": "https://www.fs.usda.gov/r05/angeles/alerts/eaton-fire-area-closure"
+  },
+  "/r05/angeles/alerts/camping-equipment-prohibition": {
+   "forest": "angeles",
+   "title": "Camping Equipment Prohibition",
+   "url": "https://www.fs.usda.gov/r05/angeles/alerts/camping-equipment-prohibition"
+  },
+  "/r05/angeles/alerts/williamson-rock-area-and-trail-closure": {
+   "forest": "angeles",
+   "title": "Williamson Rock Area and Trail Closure",
+   "url": "https://www.fs.usda.gov/r05/angeles/alerts/williamson-rock-area-and-trail-closure"
+  },
+  "/r05/angeles/alerts/planning-camp-stay-limits-dispersed-camping-restrictions-until-dec-15-2026": {
+   "forest": "angeles",
+   "title": "Planning to Camp? (Stay Limits/Dispersed Camping Restrictions) until Dec. 15, 2026",
+   "url": "https://www.fs.usda.gov/r05/angeles/alerts/planning-camp-stay-limits-dispersed-camping-restrictions-until-dec-15-2026"
+  },
+  "/r05/lospadres/alerts/timber-fire-and-plaskett-fire-closure": {
+   "forest": "lospadres",
+   "title": "Timber Fire and Plaskett Fire Closure",
+   "url": "https://www.fs.usda.gov/r05/lospadres/alerts/timber-fire-and-plaskett-fire-closure"
+  },
+  "/r05/lospadres/alerts/santa-barbara-front-country-fire-use-restrictions": {
+   "forest": "lospadres",
+   "title": "Santa Barbara Front Country Fire Use Restrictions",
+   "url": "https://www.fs.usda.gov/r05/lospadres/alerts/santa-barbara-front-country-fire-use-restrictions"
+  },
+  "/r05/lospadres/alerts/ojai-ranger-district-office-temporary-closure": {
+   "forest": "lospadres",
+   "title": "Ojai Ranger District Office Temporary Closure",
+   "url": "https://www.fs.usda.gov/r05/lospadres/alerts/ojai-ranger-district-office-temporary-closure"
+  },
+  "/r05/lospadres/alerts/west-cuesta-fire-use-restrictions": {
+   "forest": "lospadres",
+   "title": "West Cuesta Fire Use Restrictions",
+   "url": "https://www.fs.usda.gov/r05/lospadres/alerts/west-cuesta-fire-use-restrictions"
+  },
+  "/r05/lospadres/alerts/special-closure-sbrd-storm-damage-recovery-0": {
+   "forest": "lospadres",
+   "title": "Special Closure - SBRD Storm Damage Recovery",
+   "url": "https://www.fs.usda.gov/r05/lospadres/alerts/special-closure-sbrd-storm-damage-recovery-0"
+  },
+  "/r05/lospadres/alerts/santa-lucia-ranger-district-storm-damage-recovery-0": {
+   "forest": "lospadres",
+   "title": "Santa Lucia Ranger District Storm Damage Recovery",
+   "url": "https://www.fs.usda.gov/r05/lospadres/alerts/santa-lucia-ranger-district-storm-damage-recovery-0"
+  },
+  "/r05/lospadres/alerts/san-carpoforo-beach-prohibition-overnight-camping-and-campfires": {
+   "forest": "lospadres",
+   "title": "San Carpoforo Beach Prohibition of Overnight Camping and Campfires",
+   "url": "https://www.fs.usda.gov/r05/lospadres/alerts/san-carpoforo-beach-prohibition-overnight-camping-and-campfires"
+  },
+  "/r05/lospadres/alerts/occupancy-and-use-forest-order-0": {
+   "forest": "lospadres",
+   "title": "Occupancy and Use Forest Order",
+   "url": "https://www.fs.usda.gov/r05/lospadres/alerts/occupancy-and-use-forest-order-0"
+  },
+  "/r05/lospadres/alerts/sespe-condor-sanctuary-closure-0": {
+   "forest": "lospadres",
+   "title": "Sespe Condor Sanctuary Closure",
+   "url": "https://www.fs.usda.gov/r05/lospadres/alerts/sespe-condor-sanctuary-closure-0"
+  },
+  "/r05/lospadres/alerts/roadside-camping-prohibited-nacimiento-fergusson-road": {
+   "forest": "lospadres",
+   "title": "Roadside Camping Prohibited: Nacimiento-Fergusson Road",
+   "url": "https://www.fs.usda.gov/r05/lospadres/alerts/roadside-camping-prohibited-nacimiento-fergusson-road"
+  },
+  "/r05/lospadres/alerts/dry-canyon-area-roads-and-trails-and-wilderness-closure": {
+   "forest": "lospadres",
+   "title": "Dry Canyon Area, Roads and Trails, and Wilderness Closure",
+   "url": "https://www.fs.usda.gov/r05/lospadres/alerts/dry-canyon-area-roads-and-trails-and-wilderness-closure"
+  },
+  "/r05/lospadres/alerts/road-use-restriction-sycamore-cyn-rd-pfeiffer-beach": {
+   "forest": "lospadres",
+   "title": "Road Use Restriction - Sycamore Cyn Rd to Pfeiffer Beach",
+   "url": "https://www.fs.usda.gov/r05/lospadres/alerts/road-use-restriction-sycamore-cyn-rd-pfeiffer-beach"
+  },
+  "/r05/cleveland/alerts/forest-truck-trail-and-road-closures": {
+   "forest": "cleveland",
+   "title": "Forest Truck Trail and Road Closures",
+   "url": "https://www.fs.usda.gov/r05/cleveland/alerts/forest-truck-trail-and-road-closures"
+  },
+  "/r05/cleveland/alerts/airport-fire-burned-area-closure": {
+   "forest": "cleveland",
+   "title": "Airport Fire Burned Area Closure",
+   "url": "https://www.fs.usda.gov/r05/cleveland/alerts/airport-fire-burned-area-closure"
+  },
+  "/r05/cleveland/alerts/cleveland-national-forest-begin-prescribed-burning": {
+   "forest": "cleveland",
+   "title": "Cleveland National Forest to begin Prescribed Burning",
+   "url": "https://www.fs.usda.gov/r05/cleveland/alerts/cleveland-national-forest-begin-prescribed-burning"
+  },
+  "/r05/cleveland/alerts/dispersed-camping-and-stay-limits-prohibition": {
+   "forest": "cleveland",
+   "title": "Dispersed Camping and Stay Limits Prohibition",
+   "url": "https://www.fs.usda.gov/r05/cleveland/alerts/dispersed-camping-and-stay-limits-prohibition"
+  },
+  "/r05/cleveland/alerts/cedar-creek-falls-alcohol-prohibition": {
+   "forest": "cleveland",
+   "title": "Cedar Creek Falls Alcohol Prohibition",
+   "url": "https://www.fs.usda.gov/r05/cleveland/alerts/cedar-creek-falls-alcohol-prohibition"
+  },
+  "/r05/cleveland/alerts/cedar-creek-falls-cliff-closure-area": {
+   "forest": "cleveland",
+   "title": "Cedar Creek Falls Cliff Closure Area",
+   "url": "https://www.fs.usda.gov/r05/cleveland/alerts/cedar-creek-falls-cliff-closure-area"
+  },
+  "/r05/cleveland/alerts/cedar-creek-falls-visitor-use-permit-area": {
+   "forest": "cleveland",
+   "title": "Cedar Creek Falls Visitor Use Permit Area",
+   "url": "https://www.fs.usda.gov/r05/cleveland/alerts/cedar-creek-falls-visitor-use-permit-area"
+  },
+  "/r05/cleveland/alerts/orosco-ridge-closures": {
+   "forest": "cleveland",
+   "title": "Orosco Ridge Closures",
+   "url": "https://www.fs.usda.gov/r05/cleveland/alerts/orosco-ridge-closures"
+  },
+  "/r05/inyo/alerts/reds-meadow-road-reconstruction-project": {
+   "forest": "inyo",
+   "title": "Reds Meadow Road Reconstruction Project",
+   "url": "https://www.fs.usda.gov/r05/inyo/alerts/reds-meadow-road-reconstruction-project"
+  },
+  "/r05/inyo/alerts/southern-california-edison-road-work-silver-and-wyman-canyon": {
+   "forest": "inyo",
+   "title": "Southern California Edison - Road work in Silver and Wyman Canyon",
+   "url": "https://www.fs.usda.gov/r05/inyo/alerts/southern-california-edison-road-work-silver-and-wyman-canyon"
+  },
+  "/r05/inyo/alerts/monache-meadows-area-seasonal-road-closure-0": {
+   "forest": "inyo",
+   "title": "Monache Meadows Area Seasonal Road Closure",
+   "url": "https://www.fs.usda.gov/r05/inyo/alerts/monache-meadows-area-seasonal-road-closure-0"
+  },
+  "/r05/inyo/alerts/lava-project-area-closure": {
+   "forest": "inyo",
+   "title": "Lava Project Area Closure",
+   "url": "https://www.fs.usda.gov/r05/inyo/alerts/lava-project-area-closure"
+  },
+  "/r05/inyo/alerts/inyo-craters-closure-part-d-and-e": {
+   "forest": "inyo",
+   "title": "Inyo Craters Closure Part D and E",
+   "url": "https://www.fs.usda.gov/r05/inyo/alerts/inyo-craters-closure-part-d-and-e"
+  },
+  "/r05/inyo/alerts/hanna-mill-site-closure": {
+   "forest": "inyo",
+   "title": "Hanna Mill Site Closure",
+   "url": "https://www.fs.usda.gov/r05/inyo/alerts/hanna-mill-site-closure"
+  },
+  "/r05/inyo/alerts/esccrp-shady-rest-forest-health-project-area-closure": {
+   "forest": "inyo",
+   "title": "ESCCRP Shady Rest Forest Health Project Area Closure",
+   "url": "https://www.fs.usda.gov/r05/inyo/alerts/esccrp-shady-rest-forest-health-project-area-closure"
+  },
+  "/r05/inyo/alerts/esccrp-panorama-project-area-closure": {
+   "forest": "inyo",
+   "title": "ESCCRP PANORAMA PROJECT AREA CLOSURE",
+   "url": "https://www.fs.usda.gov/r05/inyo/alerts/esccrp-panorama-project-area-closure"
+  },
+  "/r05/inyo/alerts/juniper-bike-trail-area-closure": {
+   "forest": "inyo",
+   "title": "Juniper Bike Trail Area Closure",
+   "url": "https://www.fs.usda.gov/r05/inyo/alerts/juniper-bike-trail-area-closure"
+  },
+  "/r05/inyo/alerts/mammoth-mill-site-area-and-trail-closure": {
+   "forest": "inyo",
+   "title": "Mammoth Mill Site Area and Trail Closure",
+   "url": "https://www.fs.usda.gov/r05/inyo/alerts/mammoth-mill-site-area-and-trail-closure"
+  },
+  "/r05/inyo/alerts/mammoth-scenic-loop-closure": {
+   "forest": "inyo",
+   "title": "Mammoth Scenic Loop Closure",
+   "url": "https://www.fs.usda.gov/r05/inyo/alerts/mammoth-scenic-loop-closure"
+  },
+  "/r05/inyo/alerts/ancient-bristlecone-pine-area-closure-0": {
+   "forest": "inyo",
+   "title": "Ancient Bristlecone Pine Area Closure",
+   "url": "https://www.fs.usda.gov/r05/inyo/alerts/ancient-bristlecone-pine-area-closure-0"
+  },
+  "/r05/inyo/alerts/help-halt-golden-mussel-invasion": {
+   "forest": "inyo",
+   "title": "Help Halt Golden Mussel Invasion",
+   "url": "https://www.fs.usda.gov/r05/inyo/alerts/help-halt-golden-mussel-invasion"
+  },
+  "/r05/inyo/alerts/horseshoe-pit-closure": {
+   "forest": "inyo",
+   "title": "Horseshoe Pit Closure",
+   "url": "https://www.fs.usda.gov/r05/inyo/alerts/horseshoe-pit-closure"
+  },
+  "/r05/inyo/alerts/stay-limits-parking-and-developed-recreation-site-use": {
+   "forest": "inyo",
+   "title": "Stay Limits, Parking, and Developed Recreation Site Use",
+   "url": "https://www.fs.usda.gov/r05/inyo/alerts/stay-limits-parking-and-developed-recreation-site-use"
+  },
+  "/r05/inyo/alerts/mount-whitney-zone-access-restrictions": {
+   "forest": "inyo",
+   "title": "Mount Whitney Zone Access Restrictions",
+   "url": "https://www.fs.usda.gov/r05/inyo/alerts/mount-whitney-zone-access-restrictions"
+  },
+  "/r05/inyo/alerts/wilderness-use-restrictions": {
+   "forest": "inyo",
+   "title": "Wilderness Use Restrictions",
+   "url": "https://www.fs.usda.gov/r05/inyo/alerts/wilderness-use-restrictions"
+  },
+  "/r05/inyo/alerts/golden-trout-and-hoover-wilderness-campfire-restrictions": {
+   "forest": "inyo",
+   "title": "Golden Trout and Hoover Wilderness Campfire Restrictions",
+   "url": "https://www.fs.usda.gov/r05/inyo/alerts/golden-trout-and-hoover-wilderness-campfire-restrictions"
+  },
+  "/r05/inyo/alerts/ansel-adams-and-john-muir-wilderness-campfire-restrictions": {
+   "forest": "inyo",
+   "title": "Ansel Adams and John Muir Wilderness Campfire Restrictions",
+   "url": "https://www.fs.usda.gov/r05/inyo/alerts/ansel-adams-and-john-muir-wilderness-campfire-restrictions"
+  },
+  "/r05/inyo/alerts/eastern-sierra-climate-and-communities-resilience-project-area-closure": {
+   "forest": "inyo",
+   "title": "Eastern Sierra Climate and Communities Resilience Project Area Closure",
+   "url": "https://www.fs.usda.gov/r05/inyo/alerts/eastern-sierra-climate-and-communities-resilience-project-area-closure"
+  },
+  "/r05/inyo/alerts/hot-creek-closure-order": {
+   "forest": "inyo",
+   "title": "Hot Creek Closure Order",
+   "url": "https://www.fs.usda.gov/r05/inyo/alerts/hot-creek-closure-order"
+  },
+  "/r05/inyo/alerts/bb-mine-closure-order": {
+   "forest": "inyo",
+   "title": "B&amp;B Mine Closure Order",
+   "url": "https://www.fs.usda.gov/r05/inyo/alerts/bb-mine-closure-order"
+  },
+  "/r05/inyo/alerts/food-and-refuse-storage-restrictions": {
+   "forest": "inyo",
+   "title": "Food and Refuse Storage Restrictions",
+   "url": "https://www.fs.usda.gov/r05/inyo/alerts/food-and-refuse-storage-restrictions"
+  },
+  "/r05/sequoia/alerts/hume-lake-ranger-district-2026-winter-road-closure-no-exceptions": {
+   "forest": "sequoia",
+   "title": "Hume Lake Ranger District 2026 Winter Road Closure - No Exceptions",
+   "url": "https://www.fs.usda.gov/r05/sequoia/alerts/hume-lake-ranger-district-2026-winter-road-closure-no-exceptions"
+  },
+  "/r05/sequoia/alerts/hume-lake-ranger-district-2026-roads-closure-except-tracked-vehicles": {
+   "forest": "sequoia",
+   "title": "Hume Lake Ranger District 2026 Roads Closure Except Tracked Vehicles",
+   "url": "https://www.fs.usda.gov/r05/sequoia/alerts/hume-lake-ranger-district-2026-roads-closure-except-tracked-vehicles"
+  },
+  "/r05/sequoia/alerts/hume-lake-ranger-district-2026-road-closure-except-atv-ohv-and-tracked-vehicles": {
+   "forest": "sequoia",
+   "title": "Hume Lake Ranger District 2026 Road Closure Except ATV/OHV and Tracked Vehicles",
+   "url": "https://www.fs.usda.gov/r05/sequoia/alerts/hume-lake-ranger-district-2026-road-closure-except-atv-ohv-and-tracked-vehicles"
+  },
+  "/r05/sequoia/alerts/ev-car-charging-kern-river-ranger-station": {
+   "forest": "sequoia",
+   "title": "EV Car Charging Kern River Ranger Station",
+   "url": "https://www.fs.usda.gov/r05/sequoia/alerts/ev-car-charging-kern-river-ranger-station"
+  },
+  "/r05/sequoia/alerts/public-nudity-prohibition-sequoia-national-forest": {
+   "forest": "sequoia",
+   "title": "PUBLIC NUDITY PROHIBITION - Sequoia National Forest",
+   "url": "https://www.fs.usda.gov/r05/sequoia/alerts/public-nudity-prohibition-sequoia-national-forest"
+  },
+  "/r05/sequoia/alerts/chico-flat-dispersed-camping-area-prohibition-26-27": {
+   "forest": "sequoia",
+   "title": "Chico Flat Dispersed Camping Area Prohibition 26-27",
+   "url": "https://www.fs.usda.gov/r05/sequoia/alerts/chico-flat-dispersed-camping-area-prohibition-26-27"
+  },
+  "/r05/sequoia/alerts/tule-river-glass-container-prohibition-area": {
+   "forest": "sequoia",
+   "title": "Tule River Glass Container Prohibition Area",
+   "url": "https://www.fs.usda.gov/r05/sequoia/alerts/tule-river-glass-container-prohibition-area"
+  },
+  "/r05/sequoia/alerts/trail-100-giants-boardwalk-and-area-closure": {
+   "forest": "sequoia",
+   "title": "Trail of 100 Giants Boardwalk and Area Closure",
+   "url": "https://www.fs.usda.gov/r05/sequoia/alerts/trail-100-giants-boardwalk-and-area-closure"
+  },
+  "/r05/sequoia/alerts/wildlife-alert-bears": {
+   "forest": "sequoia",
+   "title": "Wildlife Alert - BEARS",
+   "url": "https://www.fs.usda.gov/r05/sequoia/alerts/wildlife-alert-bears"
+  },
+  "/r05/sequoia/alerts/sequoia-national-forest-camping-and-parking-restrictions": {
+   "forest": "sequoia",
+   "title": "Sequoia National Forest Camping and Parking Restrictions",
+   "url": "https://www.fs.usda.gov/r05/sequoia/alerts/sequoia-national-forest-camping-and-parking-restrictions"
+  },
+  "/r05/sequoia/alerts/day-use-only-prohibition-0": {
+   "forest": "sequoia",
+   "title": "Day Use Only Prohibition",
+   "url": "https://www.fs.usda.gov/r05/sequoia/alerts/day-use-only-prohibition-0"
+  },
+  "/r05/sequoia/alerts/help-halt-golden-mussel-invasion-waterways": {
+   "forest": "sequoia",
+   "title": "Help Halt Golden Mussel Invasion in Waterways",
+   "url": "https://www.fs.usda.gov/r05/sequoia/alerts/help-halt-golden-mussel-invasion-waterways"
+  },
+  "/r05/sequoia/alerts/kings-river-scenic-byway-dispersed-camping-prohibition": {
+   "forest": "sequoia",
+   "title": "Kings River Scenic Byway Dispersed Camping Prohibition",
+   "url": "https://www.fs.usda.gov/r05/sequoia/alerts/kings-river-scenic-byway-dispersed-camping-prohibition"
+  },
+  "/r05/sequoia/alerts/kern-river-ranger-district-glass-container-prohibition": {
+   "forest": "sequoia",
+   "title": "Kern River Ranger District Glass Container Prohibition",
+   "url": "https://www.fs.usda.gov/r05/sequoia/alerts/kern-river-ranger-district-glass-container-prohibition"
+  },
+  "/r05/sequoia/alerts/miracle-hot-springs-day-use-area-closure": {
+   "forest": "sequoia",
+   "title": "Miracle Hot Springs Day Use Area Closure",
+   "url": "https://www.fs.usda.gov/r05/sequoia/alerts/miracle-hot-springs-day-use-area-closure"
+  },
+  "/r05/sequoia/alerts/lower-kern-river-camping-restriction": {
+   "forest": "sequoia",
+   "title": "Lower Kern River Camping Restriction",
+   "url": "https://www.fs.usda.gov/r05/sequoia/alerts/lower-kern-river-camping-restriction"
+  },
+  "/r05/shasta-trinity/alerts/mussel-prohibition": {
+   "forest": "shasta-trinity",
+   "title": "Mussel Prohibition",
+   "url": "https://www.fs.usda.gov/r05/shasta-trinity/alerts/mussel-prohibition"
+  },
+  "/r05/shasta-trinity/alerts/mud-and-ash-creek-closure": {
+   "forest": "shasta-trinity",
+   "title": "Mud and Ash Creek Closure",
+   "url": "https://www.fs.usda.gov/r05/shasta-trinity/alerts/mud-and-ash-creek-closure"
+  },
+  "/r05/shasta-trinity/alerts/madrone-campground-closure-order": {
+   "forest": "shasta-trinity",
+   "title": "Madrone Campground Closure Order",
+   "url": "https://www.fs.usda.gov/r05/shasta-trinity/alerts/madrone-campground-closure-order"
+  },
+  "/r05/shasta-trinity/alerts/mount-shasta-mccloud-seasonal-area-and-road-closure": {
+   "forest": "shasta-trinity",
+   "title": "Mount Shasta-McCloud Seasonal Area and Road Closure",
+   "url": "https://www.fs.usda.gov/r05/shasta-trinity/alerts/mount-shasta-mccloud-seasonal-area-and-road-closure"
+  },
+  "/r05/shasta-trinity/alerts/2026-fire-restrictions-lifted": {
+   "forest": "shasta-trinity",
+   "title": "2026 Fire Restrictions Lifted",
+   "url": "https://www.fs.usda.gov/r05/shasta-trinity/alerts/2026-fire-restrictions-lifted"
+  },
+  "/r05/shasta-trinity/alerts/panther-basin-and-panther-meadows-area-and-use-restrictions": {
+   "forest": "shasta-trinity",
+   "title": "Panther Basin and Panther Meadows Area and Use Restrictions",
+   "url": "https://www.fs.usda.gov/r05/shasta-trinity/alerts/panther-basin-and-panther-meadows-area-and-use-restrictions"
+  },
+  "/r05/shasta-trinity/alerts/upper-ski-bowl-parking-restriction-order": {
+   "forest": "shasta-trinity",
+   "title": "Upper Ski Bowl Parking Restriction Order",
+   "url": "https://www.fs.usda.gov/r05/shasta-trinity/alerts/upper-ski-bowl-parking-restriction-order"
+  },
+  "/r05/shasta-trinity/alerts/gateway-area-trails-closure-2026": {
+   "forest": "shasta-trinity",
+   "title": "Gateway Area Trails Closure 2026",
+   "url": "https://www.fs.usda.gov/r05/shasta-trinity/alerts/gateway-area-trails-closure-2026"
+  },
+  "/r05/shasta-trinity/alerts/mount-shasta-plantation-area-camping-and-fire-restrictions-0": {
+   "forest": "shasta-trinity",
+   "title": "Mount Shasta Plantation Area Camping and Fire Restrictions",
+   "url": "https://www.fs.usda.gov/r05/shasta-trinity/alerts/mount-shasta-plantation-area-camping-and-fire-restrictions-0"
+  },
+  "/r05/shasta-trinity/alerts/north-fork-coffee-creek-trail-closure-order": {
+   "forest": "shasta-trinity",
+   "title": "North Fork Coffee Creek Trail Closure Order",
+   "url": "https://www.fs.usda.gov/r05/shasta-trinity/alerts/north-fork-coffee-creek-trail-closure-order"
+  },
+  "/r05/shasta-trinity/alerts/trout-creek-bridge-closure-order": {
+   "forest": "shasta-trinity",
+   "title": "Trout Creek Bridge Closure Order",
+   "url": "https://www.fs.usda.gov/r05/shasta-trinity/alerts/trout-creek-bridge-closure-order"
+  },
+  "/r05/shasta-trinity/alerts/south-fork-suspension-bridge-closure": {
+   "forest": "shasta-trinity",
+   "title": "South Fork Suspension Bridge Closure",
+   "url": "https://www.fs.usda.gov/r05/shasta-trinity/alerts/south-fork-suspension-bridge-closure"
+  },
+  "/r05/shasta-trinity/alerts/forest-wide-camping-stay-limits-order": {
+   "forest": "shasta-trinity",
+   "title": "Forest-Wide Camping Stay Limits Order",
+   "url": "https://www.fs.usda.gov/r05/shasta-trinity/alerts/forest-wide-camping-stay-limits-order"
+  },
+  "/r05/shasta-trinity/alerts/mccloud-river-loop-dispersed-camping-restriction": {
+   "forest": "shasta-trinity",
+   "title": "McCloud River Loop Dispersed Camping Restriction",
+   "url": "https://www.fs.usda.gov/r05/shasta-trinity/alerts/mccloud-river-loop-dispersed-camping-restriction"
+  },
+  "/r05/shasta-trinity/alerts/trinity-alps-wilderness-area-restrictions": {
+   "forest": "shasta-trinity",
+   "title": "Trinity Alps Wilderness Area Restrictions",
+   "url": "https://www.fs.usda.gov/r05/shasta-trinity/alerts/trinity-alps-wilderness-area-restrictions"
+  },
+  "/r05/shasta-trinity/alerts/ah-di-na-area-closure": {
+   "forest": "shasta-trinity",
+   "title": "Ah-Di-Na Area Closure",
+   "url": "https://www.fs.usda.gov/r05/shasta-trinity/alerts/ah-di-na-area-closure"
+  },
+  "/r05/shasta-trinity/alerts/road-closure-wild-mad-road": {
+   "forest": "shasta-trinity",
+   "title": "Road Closure on Wild Mad Road",
+   "url": "https://www.fs.usda.gov/r05/shasta-trinity/alerts/road-closure-wild-mad-road"
+  },
+  "/r05/shasta-trinity/alerts/twin-arrows-area-closure": {
+   "forest": "shasta-trinity",
+   "title": "Twin Arrows Area Closure",
+   "url": "https://www.fs.usda.gov/r05/shasta-trinity/alerts/twin-arrows-area-closure"
+  }
+ },
+ "staleStatus": [],
  "expiredDates": [
   "date:Horse Trek: Butte Creek to Camp Baldwin (summer 2027)|Lottery open"
  ]
