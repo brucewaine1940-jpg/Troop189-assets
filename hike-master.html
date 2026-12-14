@@ -57,6 +57,7 @@ label.tog{display:flex;align-items:center;gap:6px;font-size:14px}
 .print-only{display:none}
 /* route points: plain dots, the start, and labelled stops (break, lunch, water, camp, viewpoint) */
 .wpi{background:none;border:0}
+.ghost{width:16px;height:16px;border-radius:50%;background:#fff;border:3px solid #c4561b;box-shadow:0 1px 3px rgba(0,0,0,.4);cursor:grab}
 .wpm{width:100%;height:100%;border-radius:50%;border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.5);color:#fff;font:700 11px/1 var(--body);display:flex;align-items:center;justify-content:center;cursor:pointer;transition:transform .12s}
 /* pointing finger over anything you can click or drag; points grow a little under the pointer so they're easy to hit */
 .wpi:hover .wpm{transform:scale(1.3)}
@@ -164,7 +165,7 @@ h3.sh{font:700 14px/1.2 var(--display);text-transform:uppercase;letter-spacing:.
       <label class="tog"><input type="checkbox" id="oab"> Out and back</label>
       <button id="undo">Undo</button><button id="clear">Clear</button><button id="loop">Close the loop</button>
     </div>
-    <p class="hint">Or tap along the trail yourself; points snap to the trail. <b>Drag</b> a point to move it, <b>tap</b> it to name it, mark a stop or delete it.</p>
+    <p class="hint">Or tap along the trail yourself; points snap to the trail. <b>Route not right?</b> Grab the orange line anywhere and drag it onto the trail you want (on a phone, tap the line to add a point, then drag the point). <b>Drag</b> a point to move it, <b>tap</b> it to name it, mark a stop or delete it.</p>
     <details class="sub"><summary>More route options</summary>
       <label class="fld">Route along<select id="mode">
         <option value="trails">Trails first, roads only if needed</option>
@@ -400,46 +401,74 @@ function fullPath(){
 // Wherever the route follows an official Forest Service trail, swap that whole stretch for the official (purple) line itself.
 // No per-point distance cut-off: a stretch counts as "on" an official trail when it stays within 150 m of it for at least 100 m
 // and is about as long as the official line between the same two spots (so a different trail that just runs nearby isn't swapped).
+// Trail-name words that say what a trail IS rather than which one it is: they don't count when matching names
+const GENERIC_W=new Set("trail trails road the and nrt national recreation scenic high desert creek canyon mine peak spring springs fire loop route path way grade old upper lower north south east west big little mount".split(" "));
+const nameWords=s=>String(s||"").toLowerCase().replace(/[^a-z ]/g," ").split(/\s+/).filter(w=>w.length>2&&!GENERIC_W.has(w));
+// two trail names refer to the same trail when they share a distinctive word ("Manzanita Trail" ~ "HIGH DESERT NRT (MANZANITA)")
+function sameTrailName(a,b){const A=nameWords(a),B=new Set(nameWords(b));return A.length>0&&A.some(w=>B.has(w))}
+// the OpenStreetMap name of the trail between two consecutive route points ("" when unknown)
+function rawName(a,b){const x=posId.get(pkey(a)),y=posId.get(pkey(b)),e=x!=null&&y!=null?edgeKind.get(ekey(x,y)):null;return e&&e.nm||""}
+// Wherever the route follows an official Forest Service trail, swap that stretch for the official (purple) line itself.
+// Rules, so the route is never pulled onto a different trail:
+//  - a stretch counts as the same trail when the names agree (then OpenStreetMap's line may be off by up to ~50 m),
+//    or, when names are missing or differ, only if the two lines lie almost on top of each other (within ~12 m typical, 25 m at worst);
+//  - its length must roughly match the official line between the same two spots;
+//  - no straight-line jumps: if joining the official line to the rest of the route would need a connector longer
+//    than JOIN_M, that stretch keeps the true OpenStreetMap trail line instead.
+const JOIN_M=25;
 function conflate(r){
   let la0=90,la1=-90,lo0=180,lo1=-180;r.forEach(([a,b])=>{la0=Math.min(la0,a);la1=Math.max(la1,a);lo0=Math.min(lo0,b);lo1=Math.max(lo1,b)});
   const pad=.002,pcs=[];
-  usfs.forEach((t,ti)=>t.lines.forEach(l=>{if(l.length<2)return;let hit=false;for(const q of l)if(q[0]>la0-pad&&q[0]<la1+pad&&q[1]>lo0-pad&&q[1]<lo1+pad){hit=true;break}if(hit)pcs.push({l,c:cumul(l),ti})}));
+  usfs.forEach((t,ti)=>t.lines.forEach(l=>{if(l.length<2)return;let hit=false;for(const q of l)if(q[0]>la0-pad&&q[0]<la1+pad&&q[1]>lo0-pad&&q[1]<lo1+pad){hit=true;break}if(hit)pcs.push({l,c:cumul(l),ti,name:t.name})}));
   if(!pcs.length)return r;
-  const dense=[r[0]];for(let i=1;i<r.length;i++){const a=r[i-1],b=r[i],n=Math.max(1,Math.ceil(hav(a,b)/10));for(let k=1;k<=n;k++)dense.push([a[0]+(b[0]-a[0])*k/n,a[1]+(b[1]-a[1])*k/n])}
+  // route points every ~10 m, each with the OpenStreetMap trail name it lies on
+  const dense=[r[0]],dn=[rawName(r[0],r[1]||r[0])];
+  for(let i=1;i<r.length;i++){const a=r[i-1],b=r[i],n=Math.max(1,Math.ceil(hav(a,b)/10)),nm=rawName(a,b);for(let k=1;k<=n;k++){dense.push([a[0]+(b[0]-a[0])*k/n,a[1]+(b[1]-a[1])*k/n]);dn.push(nm)}}
   const dc=cumul(dense);
   // nearest official line (and how far along it) for each route point, sticking with the same line/trail when it's about as close
   const m=[];let prev=null;
-  for(const q of dense){
+  for(let q0=0;q0<dense.length;q0++){const q=dense[q0];
     const k=Math.cos(q[0]*Math.PI/180),X=p=>[(p[1]-q[1])*111320*k,(p[0]-q[0])*110540];let best=null,same=null;
     pcs.forEach((pc,pi)=>{const l=pc.l;for(let i=1;i<l.length;i++){const a=X(l[i-1]),b=X(l[i]),dx=b[0]-a[0],dy=b[1]-a[1],L2=dx*dx+dy*dy||1,f=Math.max(0,Math.min(1,-(a[0]*dx+a[1]*dy)/L2)),d=Math.hypot(a[0]+dx*f,a[1]+dy*f);
       if(d>MATCH_M)continue;const c={pi,d,s:pc.c[i-1]+(pc.c[i]-pc.c[i-1])*f};if(!best||d<best.d)best=c;
       if(prev&&(pi===prev.pi||pc.ti===pcs[prev.pi].ti)&&(!same||d<same.d))same=c}});
-    const pick=same&&best&&same.d<=best.d+30?same:best;m.push(pick);prev=pick||prev&&null;
+    const pick=same&&best&&same.d<=best.d+30?same:best;m.push(pick);prev=pick||null;
   }
   // group into runs on one official line
   const runs=[];for(let i=0;i<m.length;i++){if(!m[i])continue;const pi=m[i].pi;let j=i;while(j+1<m.length&&m[j+1]&&m[j+1].pi===pi)j++;runs.push({pi,i,j});i=j}
-  const keep=runs.filter(u=>{const rl=dc[u.j]-dc[u.i],ol=Math.abs(m[u.j].s-m[u.i].s);
-    return rl>=MIN_RUN_M&&ol>=MIN_RUN_M*.5&&ol/rl>.55&&ol/rl<1.8});
+  const pct=(a,f)=>{const s=[...a].sort((x,y)=>x-y);return s[Math.min(s.length-1,Math.floor(f*(s.length-1)))]};
+  let keep=runs.filter(u=>{const rl=dc[u.j]-dc[u.i],ol=Math.abs(m[u.j].s-m[u.i].s);
+    if(!(rl>=MIN_RUN_M&&ol>=MIN_RUN_M*.5&&ol/rl>.7&&ol/rl<1.4))return false;
+    const ds=[];for(let x=u.i;x<=u.j;x++)ds.push(m[x].d);
+    const counts={};for(let x=u.i;x<=u.j;x++)if(dn[x])counts[dn[x]]=(counts[dn[x]]||0)+1;
+    const osmName=Object.entries(counts).sort((a,b)=>b[1]-a[1])[0];u.nameOk=!!osmName&&sameTrailName(osmName[0],pcs[u.pi].name);
+    return u.nameOk?pct(ds,.5)<=50&&pct(ds,.9)<=90:pct(ds,.5)<=12&&pct(ds,.9)<=25});
   if(!keep.length)return r;
   const slice=(pc,s0,s1)=>{const l=pc.l,c=pc.c,out=[pointAt(l,c,s0)];
     if(s1>=s0){for(let i=0;i<l.length;i++)if(c[i]>s0&&c[i]<s1)out.push(l[i])}else{for(let i=l.length-1;i>=0;i--)if(c[i]<s0&&c[i]>s1)out.push(l[i])}
     out.push(pointAt(l,c,s1));return out};
-  // where the route goes from one official line onto the next, meet at the spot where the two lines actually touch
-  // (instead of jumping straight across the corner); a short unmatched bit between them is dropped
-  const seg=keep.map(u=>({u,s0:m[u.i].s,s1:m[u.j].s}));
-  for(let k=1;k<seg.length;k++){const A=seg[k-1],B=seg[k];if(dc[B.u.i]-dc[A.u.j]>60)continue;
-    const pa=pcs[A.u.pi],pb=pcs[B.u.pi],LA=pa.c[pa.c.length-1],LB=pb.c[pb.c.length-1],W=120;let best=null;
-    for(let sa=Math.max(0,A.s1-W);sa<=Math.min(LA,A.s1+W);sa+=3){const qa=pointAt(pa.l,pa.c,sa);
-      for(let sb=Math.max(0,B.s0-W);sb<=Math.min(LB,B.s0+W);sb+=3){const d=hav(qa,pointAt(pb.l,pb.c,sb));
-        const sc=d+.05*(Math.abs(sa-A.s1)+Math.abs(sb-B.s0));if(!best||sc<best.sc)best={sc,d,sa,sb}}}
-    // keep each slice going the same way it was going
-    if(best&&best.d<25&&Math.sign(best.sa-A.s0)===Math.sign(A.s1-A.s0||1)&&Math.sign(B.s1-best.sb)===Math.sign(B.s1-B.s0||1)){A.s1=best.sa;B.s0=best.sb;B.join=true}}
-  const out=[];let i=0;
-  for(const g of seg){const u=g.u;if(!g.join)for(;i<u.i;i++)out.push(dense[i]);out.push(...slice(pcs[u.pi],g.s0,g.s1));i=u.j+1}
-  for(;i<dense.length;i++)out.push(dense[i]);
-  // keep the exact start and end points
-  out[0]=r[0];out[out.length-1]=r[r.length-1];
-  return out.filter((q,i)=>!i||hav(q,out[i-1])>.5);
+  // build the drawn line; a stretch whose ends can't join the rest of the route without a long straight connector is dropped, then try again
+  for(let tries=0;tries<12&&keep.length;tries++){
+    const seg=keep.map(u=>({u,s0:m[u.i].s,s1:m[u.j].s}));
+    // where the route goes from one official line onto the next, meet where the two lines actually touch
+    for(let k=1;k<seg.length;k++){const A=seg[k-1],B=seg[k];if(dc[B.u.i]-dc[A.u.j]>60)continue;
+      const pa=pcs[A.u.pi],pb=pcs[B.u.pi],LA=pa.c[pa.c.length-1],LB=pb.c[pb.c.length-1],W=120;let best=null;
+      for(let sa=Math.max(0,A.s1-W);sa<=Math.min(LA,A.s1+W);sa+=3){const qa=pointAt(pa.l,pa.c,sa);
+        for(let sb=Math.max(0,B.s0-W);sb<=Math.min(LB,B.s0+W);sb+=3){const d=hav(qa,pointAt(pb.l,pb.c,sb));
+          const sc=d+.05*(Math.abs(sa-A.s1)+Math.abs(sb-B.s0));if(!best||sc<best.sc)best={sc,d,sa,sb}}}
+      if(best&&best.d<JOIN_M&&Math.sign(best.sa-A.s0)===Math.sign(A.s1-A.s0||1)&&Math.sign(B.s1-best.sb)===Math.sign(B.s1-B.s0||1)){A.s1=best.sa;B.s0=best.sb;B.join=true}}
+    const out=[],bad=new Set();let i=0;
+    seg.forEach((g,gi)=>{const u=g.u;if(!g.join)for(;i<u.i;i++)out.push(dense[i]);
+      const sl=slice(pcs[u.pi],g.s0,g.s1);
+      if(!g.join&&out.length&&hav(out[out.length-1],sl[0])>JOIN_M)bad.add(gi);
+      out.push(...sl);i=u.j+1;
+      const nxt=seg[gi+1];if(!(nxt&&nxt.join)&&i<dense.length&&hav(sl[sl.length-1],dense[i])>JOIN_M)bad.add(gi)});
+    if(bad.size){keep=keep.filter((_,gi)=>!bad.has(gi));continue}
+    for(;i<dense.length;i++)out.push(dense[i]);
+    out[0]=r[0];out[out.length-1]=r[r.length-1];
+    return out.filter((q,i)=>!i||hav(q,out[i-1])>.5);
+  }
+  return r;
 }
 // where a route point is drawn: on the displayed line (so markers sit on the purple line too)
 function onLine(ll){const p=fullPath();if(p.length<2||!$("#onOfficial").checked||!usfs.length)return ll;return pointAt(p,cumul(p),distOnPath(p,cumul(p),ll))}
@@ -661,14 +690,38 @@ function addPoint(ll){
   if(wps.length)legs.push(legBetween(wps[wps.length-1],w));
   wps.push(w);redraw();if(wps.length===1)fillDest();
 }
-// click the route to add a bend point in that spot (then drag it onto a road or another trail)
+// ---------- change the route like Google Maps: grab the orange line anywhere and drag it ----------
+// which leg (stretch between two route points) a spot on the drawn route belongs to
+function legAt(ll){let bk=0,bd=Infinity;legs.forEach((l,k)=>l.forEach(q=>{const d=hav(q,ll);if(d<bd){bd=d;bk=k}}));return bk}
+// add a bend point on leg bk at ll (snapped to the nearest trail when snapping is on) and re-route both halves
+function insertBend(bk,ll,snapM){
+  const node=graph&&$("#snap").checked?nearestNode(ll,snapM):null,w={ll:node?graph.nodes.get(node):ll,node,t:"",n:""};
+  wps.splice(bk+1,0,w);legs.splice(bk,1,legBetween(wps[bk],w),legBetween(w,wps[bk+2]));return bk+1}
+// tap the route (phones) to add a bend point there; then drag that point
 routeLine.on("click",e=>{
-  if(wps.length<2)return;const ll=[e.latlng.lat,e.latlng.lng];let bk=0,bd=Infinity;
-  legs.forEach((l,k)=>l.forEach(q=>{const d=hav(q,ll);if(d<bd){bd=d;bk=k}}));
-  const node=graph?nearestNode(ll,80):null,w={ll:node?graph.nodes.get(node):ll,node,t:"",n:""};
-  wps.splice(bk+1,0,w);legs.splice(bk,1,legBetween(wps[bk],w),legBetween(w,wps[bk+2]));
-  routeMsg("Added a bend point. Drag it where you want the route to go.");redraw();
+  if(wps.length<2)return;const ll=[e.latlng.lat,e.latlng.lng];
+  insertBend(legAt(ll),ll,40);
+  routeMsg("Added a bend point. Drag it to the trail or road you want; the route re-plans around it. Tap it to delete it.");redraw();
 });
+// desktop: a small handle follows the mouse along the route; drag it to pull the route onto another trail or road
+const ghost=L.marker([0,0],{draggable:true,zIndexOffset:900,keyboard:false,icon:L.divIcon({className:"wpi",iconSize:[16,16],html:'<div class="ghost"></div>'}),title:"Drag to change the route"});
+let ghostOn=false,ghostLL=null,ghostRaf=0,band=null,dragging=false;
+function nearestOnRoute(latlng){
+  const p=routeLine.getLatLngs();if(p.length<2)return null;const P=map.latLngToContainerPoint(latlng);let best=null,bd=Infinity;
+  for(let i=1;i<p.length;i++){const a=map.latLngToContainerPoint(p[i-1]),b=map.latLngToContainerPoint(p[i]),dx=b.x-a.x,dy=b.y-a.y,L2=dx*dx+dy*dy||1,f=Math.max(0,Math.min(1,((P.x-a.x)*dx+(P.y-a.y)*dy)/L2)),x=a.x+dx*f,y=a.y+dy*f,d=Math.hypot(P.x-x,P.y-y);
+    if(d<bd){bd=d;best=map.containerPointToLatLng([x,y])}}
+  return{ll:best,px:bd}}
+map.on("mousemove",e=>{if(dragging||wps.length<2||L.Browser.mobile)return;cancelAnimationFrame(ghostRaf);ghostRaf=requestAnimationFrame(()=>{
+  const n=nearestOnRoute(e.latlng),near=n&&n.px<12&&!document.querySelector(".leaflet-marker-dragging");
+  if(near){ghostLL=[n.ll.lat,n.ll.lng];ghost.setLatLng(n.ll);if(!ghostOn){ghost.addTo(map);ghostOn=true}}
+  else if(ghostOn){map.removeLayer(ghost);ghostOn=false}})});
+ghost.on("click",()=>{if(!ghostLL)return;insertBend(legAt(ghostLL),ghostLL,40);map.removeLayer(ghost);ghostOn=false;routeMsg("Added a bend point. Drag it where you want the route to go.");redraw()});
+ghost.on("dragstart",()=>{dragging=true;ghost._bk=legAt(ghostLL);const a=wps[ghost._bk].ll,b=wps[ghost._bk+1].ll;
+  band=L.polyline([onLine(a),ghostLL,onLine(b)],{color:"#c4561b",weight:3,dashArray:"6 6",opacity:.9,interactive:false}).addTo(map)});
+ghost.on("drag",e=>{const q=e.target.getLatLng();if(band)band.setLatLngs([band.getLatLngs()[0],q,band.getLatLngs()[2]])});
+ghost.on("dragend",e=>{dragging=false;const q=e.target.getLatLng();if(band){map.removeLayer(band);band=null}map.removeLayer(ghost);ghostOn=false;
+  const i=insertBend(ghost._bk,[q.lat,q.lng],SNAP_M),w=wps[i];
+  routeMsg(w.node?"Route re-planned through the spot you picked. Drag any point to adjust, or tap it to delete it.":"There's no mapped trail near that spot, so the route goes straight there. Turn on \"Snap to trails\" or drop it closer to a trail.",!w.node);redraw()});
 $("#mode").onchange=()=>{
   setTimeout(fillDest,0);
   // "no paved roads": points sitting on a road move to the nearest trail or fire road
@@ -1105,7 +1158,7 @@ function cueList(p,sched){
   if(p.length<2)return[];const c=cumul(p),tot=c[c.length-1];
   const name=(i)=>{const a=posId.get(pkey(p[i-1])),b=posId.get(pkey(p[i])),e=a!=null&&b!=null?edgeKind.get(ekey(a,b)):null;
     let nm=e&&e.nm||"",k=e?e.k:"x",off=null;
-    if(usfs.length&&k!=="r"){off=officialAt([(p[i-1][0]+p[i][0])/2,(p[i-1][1]+p[i][1])/2]);if(off&&!nm)nm=off.name}
+    if(usfs.length&&k!=="r"){off=officialAt([(p[i-1][0]+p[i][0])/2,(p[i-1][1]+p[i][1])/2],nm?30:12);if(off&&!nm)nm=off.name}
     return{nm:nm||(k==="r"?"the road":k==="f"?"the fire road":k==="t"?"an unnamed trail":"open ground (no mapped trail)"),named:!!nm,k,off}};
   const segs=[];for(let i=1;i<p.length;i++){const n=name(i),d=c[i]-c[i-1],last=segs[segs.length-1];
     if(last&&last.nm===n.nm){last.len+=d;if(n.off&&!last.off)last.off=n.off}else segs.push({...n,start:c[i-1],len:d})}
@@ -1114,8 +1167,8 @@ function cueList(p,sched){
   const brgAt=(d1,d2)=>brg(pointAt(p,c,d1),pointAt(p,c,d2));
   // official number only when the Forest Service name matches; otherwise say which official trail it runs on
   const w1=s=>String(s||"").toLowerCase().replace(/[^a-z ]/g,"").split(" ").filter(x=>x.length>2&&!/trail|the|nrt/.test(x))[0]||"";
-  const out=s2.map((s,i)=>{const o=s.off,same=o&&w1(o.name)&&w1(s.nm)===w1(o.name);
-    const lab=s.nm+(o&&o.no?(same?` (USFS ${o.no}${o.cls?", class "+o.cls:""})`:` (on the Forest Service's ${o.name||"trail"}, ${o.no})`):"");
+  const out=s2.map((s,i)=>{const o=s.off,same=o&&(sameTrailName(s.nm,o.name)||s.nm===o.name);
+    const lab=s.nm+(o&&o.no&&same?` (USFS ${o.no}${o.cls?", class "+o.cls:""})`:"");
     if(!i)return{d:0,txt:`Start on ${lab}`};
     let df=((brgAt(s.start,s.start+40)-brgAt(s.start-40,s.start)+540)%360)-180,turn=Math.abs(df)<25?"Continue onto":Math.abs(df)<60?(df>0?"Bear right onto":"Bear left onto"):Math.abs(df)>150?"Turn around onto":(df>0?"Turn right onto":"Turn left onto");
     return{d:s.start,txt:`${turn} ${lab}`}});
