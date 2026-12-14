@@ -601,6 +601,25 @@ function makePois(elements){
 $("#trails").onclick=e=>{const d=e.target.closest("[data-n]");if(!d||!graph)return;if(hiLite)map.removeLayer(hiLite);hiLite=L.polyline(graph.names.get(d.dataset.n),{color:"#2d5e86",weight:7,opacity:.6}).addTo(map);map.fitBounds(hiLite.getBounds(),{padding:[30,30]})};
 
 // nearest point on the network; a road point counts as farther away, so clicks next to a trail land on the trail
+// Snap a point the person placed onto the nearest spot on any trail, fire road or road LINE (not just the nearest
+// corner point): old roads have corners hundreds of feet apart, so the nearest corner is often on a different trail.
+// When the spot is mid-line, a new junction is added to the network there so the route can pass through it.
+let vNode=-1;
+function snapPoint(ll,maxM=SNAP_M){
+  if(!graph)return null;const {nodes,adj}=graph,noroad=$("#mode").value==="noroad";
+  const k0=Math.cos(ll[0]*Math.PI/180),X=q=>[(q[1]-ll[1])*111320*k0,(q[0]-ll[0])*110540];let best=null,bd=maxM;
+  for(const[a,list]of adj){const pa=nodes.get(a);if(!pa)continue;for(const[b,,k]of list){if(!(a<b))continue;if(noroad&&k==="r")continue;const pb=nodes.get(b);if(!pb)continue;
+    const A=X(pa),B=X(pb),dx=B[0]-A[0],dy=B[1]-A[1],L2=dx*dx+dy*dy||1,f=Math.max(0,Math.min(1,-(A[0]*dx+A[1]*dy)/L2)),d=Math.hypot(A[0]+dx*f,A[1]+dy*f)*(k==="r"?1.6:1);
+    if(d<bd){bd=d;best={a,b,f,k}}}}
+  if(!best)return null;
+  const pa=nodes.get(best.a),pb=nodes.get(best.b),seg=hav(pa,pb),da=best.f*seg,db=seg-da;
+  if(da<8)return best.a;if(db<8)return best.b;
+  const id=vNode--,q=[pa[0]+(pb[0]-pa[0])*best.f,pa[1]+(pb[1]-pa[1])*best.f],e=edgeKind.get(ekey(best.a,best.b))||{k:best.k,nm:""};
+  nodes.set(id,q);posId.set(pkey(q),id);nodeKind.set(id,e.k);
+  adj.set(id,[[best.a,da,e.k],[best.b,db,e.k]]);adj.get(best.a).push([id,da,e.k]);adj.get(best.b).push([id,db,e.k]);
+  edgeKind.set(ekey(id,best.a),e);edgeKind.set(ekey(id,best.b),e);
+  return id;
+}
 function nearestNode(ll,maxM=SNAP_M){if(!graph)return null;let best=null,bd=maxM;for(const[id,p]of graph.nodes){if(!graph.adj.has(id))continue;const nk=nodeKind.get(id);if(nk==="r"&&$("#mode").value==="noroad")continue;const d=hav(ll,p)*(nk==="r"?1.6:1);if(d<bd){bd=d;best=id}}return best}
 function shortest(a,b){ // Dijkstra with a binary heap
   if(a===b)return[graph.nodes.get(a)];
@@ -611,7 +630,7 @@ function shortest(a,b){ // Dijkstra with a binary heap
   while(h.length){const[d,u]=pop();if(u===b)break;if(d>dist.get(u))continue;for(const[v,w,k]of graph.adj.get(u)||[]){const nd=d+w*M[k||"t"];if(!isFinite(nd))continue;if(nd<(dist.has(v)?dist.get(v):Infinity)){dist.set(v,nd);prev.set(v,u);push([nd,v])}}}
   if(!dist.has(b))return null;const out=[];for(let u=b;u!==undefined;u=prev.get(u))out.push(graph.nodes.get(u));return out.reverse();
 }
-function legBetween(a,b){let leg=null;if(graph&&a.node&&b.node)leg=shortest(a.node,b.node);return leg&&leg.length?leg:[a.ll,b.ll]}
+function legBetween(a,b){let leg=null;if(graph&&a.node!=null&&b.node!=null)leg=shortest(a.node,b.node);return leg&&leg.length?leg:[a.ll,b.ll]}
 
 // ---------- destinations: pick one and the route fills in ----------
 function fillDest(){
@@ -684,7 +703,7 @@ function routeTo(p){
 
 // ---------- route editing ----------
 function addPoint(ll){
-  const snap=$("#snap").checked&&graph;const node=snap?nearestNode(ll):null;const p=node?graph.nodes.get(node):ll;
+  const snap=$("#snap").checked&&graph;const node=snap?snapPoint(ll):null;const p=node!=null?graph.nodes.get(node):ll;
   if(snap&&!node)routeMsg("That spot is more than about 500 m from a mapped trail, so it wasn't snapped.",1);
   const w={ll:p,node,t:"",n:""};
   if(wps.length)legs.push(legBetween(wps[wps.length-1],w));
@@ -695,7 +714,7 @@ function addPoint(ll){
 function legAt(ll){let bk=0,bd=Infinity;legs.forEach((l,k)=>l.forEach(q=>{const d=hav(q,ll);if(d<bd){bd=d;bk=k}}));return bk}
 // add a bend point on leg bk at ll (snapped to the nearest trail when snapping is on) and re-route both halves
 function insertBend(bk,ll,snapM){
-  const node=graph&&$("#snap").checked?nearestNode(ll,snapM):null,w={ll:node?graph.nodes.get(node):ll,node,t:"",n:""};
+  const node=graph&&$("#snap").checked?snapPoint(ll,snapM):null,w={ll:node!=null?graph.nodes.get(node):ll,node,t:"",n:""};
   wps.splice(bk+1,0,w);legs.splice(bk,1,legBetween(wps[bk],w),legBetween(w,wps[bk+2]));return bk+1}
 // tap the route (phones) to add a bend point there; then drag that point
 routeLine.on("click",e=>{
@@ -705,23 +724,39 @@ routeLine.on("click",e=>{
 });
 // desktop: a small handle follows the mouse along the route; drag it to pull the route onto another trail or road
 const ghost=L.marker([0,0],{draggable:true,zIndexOffset:900,keyboard:false,icon:L.divIcon({className:"wpi",iconSize:[16,16],html:'<div class="ghost"></div>'}),title:"Drag to change the route"});
-let ghostOn=false,ghostLL=null,ghostRaf=0,band=null,dragging=false;
+let ghostOn=false,ghostLL=null,ghostRaf=0,band=null,dragging=false,ghostHold=false,lastDragLL=null;
 function nearestOnRoute(latlng){
   const p=routeLine.getLatLngs();if(p.length<2)return null;const P=map.latLngToContainerPoint(latlng);let best=null,bd=Infinity;
   for(let i=1;i<p.length;i++){const a=map.latLngToContainerPoint(p[i-1]),b=map.latLngToContainerPoint(p[i]),dx=b.x-a.x,dy=b.y-a.y,L2=dx*dx+dy*dy||1,f=Math.max(0,Math.min(1,((P.x-a.x)*dx+(P.y-a.y)*dy)/L2)),x=a.x+dx*f,y=a.y+dy*f,d=Math.hypot(P.x-x,P.y-y);
     if(d<bd){bd=d;best=map.containerPointToLatLng([x,y])}}
   return{ll:best,px:bd}}
-map.on("mousemove",e=>{if(dragging||wps.length<2||L.Browser.mobile)return;cancelAnimationFrame(ghostRaf);ghostRaf=requestAnimationFrame(()=>{
+map.on("mousemove",e=>{if(dragging){lastDragLL=e.latlng;return}if(ghostHold||wps.length<2||L.Browser.mobile)return;cancelAnimationFrame(ghostRaf);ghostRaf=requestAnimationFrame(()=>{
+  // never move or hide the handle once the mouse button is down on it (a quick flick used to drop it mid-drag)
+  if(dragging||ghostHold)return;
   const n=nearestOnRoute(e.latlng),near=n&&n.px<12&&!document.querySelector(".leaflet-marker-dragging");
   if(near){ghostLL=[n.ll.lat,n.ll.lng];ghost.setLatLng(n.ll);if(!ghostOn){ghost.addTo(map);ghostOn=true}}
   else if(ghostOn){map.removeLayer(ghost);ghostOn=false}})});
 ghost.on("click",()=>{if(!ghostLL)return;insertBend(legAt(ghostLL),ghostLL,40);map.removeLayer(ghost);ghostOn=false;routeMsg("Added a bend point. Drag it where you want the route to go.");redraw()});
-ghost.on("dragstart",()=>{dragging=true;ghost._bk=legAt(ghostLL);const a=wps[ghost._bk].ll,b=wps[ghost._bk+1].ll;
+ghost.on("mousedown",()=>{ghostHold=true});
+// safety net: if the drag ever ends without the handle hearing it, finish (or tidy up) on the next mouse release
+document.addEventListener("mouseup",()=>{setTimeout(()=>{ghostHold=false;if(dragging)finishGhostDrag(lastDragLL||ghost.getLatLng())},0)});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&dragging){dragging=false;if(band){map.removeLayer(band);band=null}if(ghostOn){map.removeLayer(ghost);ghostOn=false}}});
+ghost.on("dragstart",()=>{dragging=true;lastDragLL=ghost.getLatLng();ghost._bk=legAt(ghostLL);const a=wps[ghost._bk].ll,b=wps[ghost._bk+1].ll;
   band=L.polyline([onLine(a),ghostLL,onLine(b)],{color:"#c4561b",weight:3,dashArray:"6 6",opacity:.9,interactive:false}).addTo(map)});
-ghost.on("drag",e=>{const q=e.target.getLatLng();if(band)band.setLatLngs([band.getLatLngs()[0],q,band.getLatLngs()[2]])});
-ghost.on("dragend",e=>{dragging=false;const q=e.target.getLatLng();if(band){map.removeLayer(band);band=null}map.removeLayer(ghost);ghostOn=false;
-  const i=insertBend(ghost._bk,[q.lat,q.lng],SNAP_M),w=wps[i];
-  routeMsg(w.node?"Route re-planned through the spot you picked. Drag any point to adjust, or tap it to delete it.":"There's no mapped trail near that spot, so the route goes straight there. Turn on \"Snap to trails\" or drop it closer to a trail.",!w.node);redraw()});
+ghost.on("drag",e=>{const q=e.target.getLatLng();lastDragLL=q;if(band)band.setLatLngs([band.getLatLngs()[0],q,band.getLatLngs()[2]])});
+ghost.on("dragend",e=>finishGhostDrag(e.target.getLatLng()));
+function finishGhostDrag(q){
+  if(!dragging)return;dragging=false;ghostHold=false;if(band){map.removeLayer(band);band=null}if(ghostOn){map.removeLayer(ghost);ghostOn=false}
+  if(!q||ghost._bk==null||ghost._bk>=legs.length){redraw();return}
+  const drop=[q.lat,q.lng],i=insertBend(ghost._bk,drop,SNAP_M),w=wps[i];ghost._bk=null;
+  routeMsg(snapNote(drop,w)||"Route re-planned through the spot you picked. Drag any point to adjust, or tap it to delete it.",!w.node||hav(drop,w.ll)>40);redraw();
+}
+// explain when a dropped point had to move to reach a trail in our data
+function snapNote(drop,w){
+  if(!w.node)return "There's no trail in our data near that spot, so the route goes straight there. Drop it on or near a trail (green), fire road (brown dashes) or road (gray) that Hike Master draws.";
+  const d=hav(drop,w.ll);if(d<=40)return "";
+  return `That spot isn't on a trail in our data, so the point moved ${Math.round(d*FT).toLocaleString()} ft to the nearest one. The route can follow the lines Hike Master draws (green = trails, brown dashes = fire roads, gray = roads); some lines printed on the USGS topo itself aren't in our trail data.`;
+}
 $("#mode").onchange=()=>{
   setTimeout(fillDest,0);
   // "no paved roads": points sitting on a road move to the nearest trail or fire road
@@ -739,8 +774,9 @@ $("#clear").onclick=()=>{lastDest=null;wps=wps.slice(0,1);legs=[];pins=[];noAuto
 $("#loop").onclick=()=>{if(wps.length>1)addPoint(wps[0].ll)};
 $("#oab").onchange=redraw;$("#onOfficial").onchange=()=>{confCache.k="";redraw()};
 function movePoint(i,latlng){
-  const ll=[latlng.lat,latlng.lng],node=$("#snap").checked&&graph?nearestNode(ll):null;
-  wps[i]={...wps[i],ll:node?graph.nodes.get(node):ll,node};
+  const ll=[latlng.lat,latlng.lng],node=$("#snap").checked&&graph?snapPoint(ll):null;
+  wps[i]={...wps[i],ll:node!=null?graph.nodes.get(node):ll,node};
+  const note=$("#snap").checked?snapNote(ll,wps[i]):"";if(note)routeMsg(note,true);
   if(i>0)legs[i-1]=legBetween(wps[i-1],wps[i]);
   if(i<wps.length-1)legs[i]=legBetween(wps[i],wps[i+1]);
   redraw();
@@ -841,7 +877,8 @@ function drawMarkers(sched){
     const m=L.marker(s.ll,{draggable:true,autoPan:true,icon:pinIcon(s.t,22,TYPES[s.t][0][0],s.auto),title:`${s.n||TYPES[s.t][0]} · ${clock(s.eta)}`});
     m.on("click",()=>editStop(s));
     // dragging slides the stop along the route; an automatic break becomes a fixed one
-    m.on("dragend",e=>{const q=e.target.getLatLng(),ll=pointAt(p,c,distOnPath(p,c,[q.lat,q.lng]));if(s.auto){noAuto.push(s.ll);pins.push({ll,t:s.t,n:s.n})}else{s.ref.ll=ll}refresh()});
+    m.on("dragend",e=>{const q=e.target.getLatLng(),ll=pointAt(p,c,distOnPath(p,c,[q.lat,q.lng]));
+      if(hav([q.lat,q.lng],ll)>40)routeMsg("Stops (breaks, lunch, water, camp) always sit on the route, so it moved back onto the line. To change where the route goes, drag the orange line itself or a route point.");if(s.auto){noAuto.push(s.ll);pins.push({ll,t:s.t,n:s.n})}else{s.ref.ll=ll}refresh()});
     m.addTo(wpLayer);
   });
 }
@@ -896,6 +933,7 @@ function drawKinds(p){
     (tot.r>15?`<div class="msg warn">Part of this route is on a road${rn.size?" ("+esc([...rn].slice(0,3).join(", "))+")":""}. Walk single file facing traffic, keep the group together, and wear something bright.</div>`:"");
 }
 function redraw(){
+  if(!dragging&&typeof band!=="undefined"&&band){map.removeLayer(band);band=null} // never leave a drag preview behind
   const p=fullPath();routeLine.setLatLngs(p);drawKinds(rawPath());
   $("#sMi").textContent=mi(pathLen(p));
   updateLinks();refresh();
