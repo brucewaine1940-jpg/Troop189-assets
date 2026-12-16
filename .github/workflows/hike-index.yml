@@ -46,6 +46,8 @@ jobs:
             nwr/tourism=camp_site,viewpoint,wilderness_hut \
             nwr/leisure=park,nature_reserve nwr/boundary=protected_area \
             nwr/amenity=parking \
+            w/waterway=river,stream nwr/natural=water,beach,wetland,cave_entrance,hot_spring \
+            nwr/historic nwr/boundary=national_park \
             -o hiking.osm.pbf --overwrite
           osmium export hiking.osm.pbf -f geojsonseq -o hiking.geojsonseq --overwrite
           ls -lh hiking.osm.pbf hiking.geojsonseq
