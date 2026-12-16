@@ -38,7 +38,12 @@ const key = ll => ll[0].toFixed(6) + "," + ll[1].toFixed(6);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 // ---------- read the map data into ways (lines) and points ----------
-const ways = [], points = [];
+const ways = [], points = [], PARKS = [];
+const PARKTAG = t => t.name && (/^(park|nature_reserve)$/.test(t.leisure || "") || t.boundary === "protected_area") && !/^(private|no)$/.test(t.access || "");
+function addPark(t, rings) { // rings: outer rings as [lat,lon]
+  let a = 90, b = 180, c = -90, d = -180; for (const r of rings) for (const p of r) { a = Math.min(a, p[0]); b = Math.min(b, p[1]); c = Math.max(c, p[0]); d = Math.max(d, p[1]); }
+  PARKS.push({ name: t.name.trim(), rings, bb: [a, b, c, d], diag: hav([a, b], [c, d]) });
+}
 const trailTags = t => /^(path|footway|track|bridleway|steps)$/.test(t.highway) && !/^(sidewalk|crossing|traffic_island|access_aisle)$/.test(t.footway || "") && t.access !== "private" && t.foot !== "no";
 function centroid(rings) { let a = 0, b = 0, n = 0; for (const r of rings) for (const p of r) { a += p[0]; b += p[1]; n++; } return n ? [a / n, b / n] : null; }
 const lines = async function* (file) { for await (const line of readline.createInterface({ input: fs.createReadStream(file), crlfDelay: Infinity })) { const s = line.replace(/^\x1e/, "").trim(); if (!s) continue; try { yield JSON.parse(s); } catch (e) {} } };
@@ -47,11 +52,16 @@ if (args.geojsonseq) {
   for await (const f of lines(args.geojsonseq)) {
     const t = f.properties || {}, g = f.geometry; if (!g || t.highway && t.highway !== "trailhead") continue;
     if (g.type === "Point") points.push({ ll: [g.coordinates[1], g.coordinates[0]], t });
-    else if (g.type === "Polygon" || g.type === "MultiPolygon") { const rings = g.type === "Polygon" ? g.coordinates : g.coordinates.flat(); const c = centroid(rings.map(r => r.map(p => [p[1], p[0]]))); if (c) points.push({ ll: c, t }); }
+    else if (g.type === "Polygon" || g.type === "MultiPolygon") {
+      const outers = g.type === "Polygon" ? [g.coordinates[0]] : g.coordinates.map(pl => pl[0]); const rings = outers.map(r => r.map(p => [p[1], p[0]]));
+      if (PARKTAG(t)) addPark(t, rings); else { const c = centroid(rings); if (c) points.push({ ll: c, t }); }
+    }
   }
   const near = new Set(), C = 0.1; // ~10 km cells around every trailhead and Trailbook start
   const mark = ll => { const y = Math.floor(ll[0] / C), x = Math.floor(ll[1] / C); for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) near.add((y + a) + "," + (x + b)); };
   points.filter(p => p.t.highway === "trailhead").forEach(p => mark(p.ll)); TBSTARTS().forEach(mark);
+  // parks up to 15 km across: every cell they cover (bigger ones are reached from their trailheads)
+  for (const k of PARKS) if (k.diag < 15000) for (let y = Math.floor(k.bb[0] / C); y <= Math.floor(k.bb[2] / C); y++) for (let x = Math.floor(k.bb[1] / C); x <= Math.floor(k.bb[3] / C); x++) near.add(y + "," + x);
   const keepLine = ll => ll.some(q => near.has(Math.floor(q[0] / C) + "," + Math.floor(q[1] / C)));
   for await (const f of lines(args.geojsonseq)) {
     const t = f.properties || {}, g = f.geometry; if (!g || !t.highway || !trailTags(t)) continue;
@@ -70,7 +80,17 @@ if (args.geojsonseq) {
     }
   }
 }
-console.log(`${ways.length} trail lines, ${points.length} points`);
+console.log(`${ways.length} trail lines, ${points.length} points, ${PARKS.length} parks`);
+// which park a point is in (smallest one wins)
+const PCELL = 0.02, PGRID = new Map();
+PARKS.forEach((k, i) => { for (let y = Math.floor(k.bb[0] / PCELL); y <= Math.floor(k.bb[2] / PCELL); y++) for (let x = Math.floor(k.bb[1] / PCELL); x <= Math.floor(k.bb[3] / PCELL); x++) { if (k.diag > 60000) continue; const g = y + "," + x; (PGRID.get(g) || PGRID.set(g, []).get(g)).push(i); } });
+const inRing = (ll, r) => { let o = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) { const a = r[i], b = r[j]; if ((a[0] > ll[0]) !== (b[0] > ll[0]) && ll[1] < (b[1] - a[1]) * (ll[0] - a[0]) / (b[0] - a[0]) + a[1]) o = !o; } return o; };
+function parkAt(ll) {
+  let best = null; for (const i of PGRID.get(Math.floor(ll[0] / PCELL) + "," + Math.floor(ll[1] / PCELL)) || []) { const k = PARKS[i];
+    if (ll[0] < k.bb[0] || ll[0] > k.bb[2] || ll[1] < k.bb[1] || ll[1] > k.bb[3]) continue;
+    if (k.rings.some(r => inRing(ll, r)) && (!best || k.diag < best.diag)) best = k; }
+  return best;
+}
 
 // ---------- the trail network (junctions wherever lines share a point) ----------
 const kindOf = t => t.highway === "track" ? "f" : "t";
@@ -106,13 +126,35 @@ for (const p of points) {
   const k = DEST(t);
   if (k && t.name && !/^(private|no)$/.test(t.access || "")) { const n = nearest(p.ll, SNAP_DEST_M); if (n) dests.push({ ll: p.ll, node: n.i, name: t.name, k, ele: parseFloat(t.ele) || null }); }
 }
+// parking lots inside a park
+for (const p of points) {
+  const t = p.t; if (t.amenity !== "parking" || /^(private|no|customers|permit)$/.test(t.access || "")) continue;
+  const k = parkAt(p.ll); if (!k) continue; const n = nearest(p.ll, SNAP_START_M); if (!n) continue;
+  starts.push({ ll: NODES[n.i], node: n.i, name: t.name || `${k.name} parking`, tb: null, park: k });
+}
+// parks with trails but no trailhead or parking: start where a trail leaves the park toward a street (a dead end at the edge)
+{
+  const par = NODES.map((_, i) => i), find = i => { while (par[i] !== i) i = par[i] = par[par[i]]; return i; };
+  ADJ.forEach((a, u) => { for (let k = 0; k < a.length; k += 3) { const x = find(u), y = find(a[k]); if (x !== y) par[x] = y; } });
+  const size = new Map(); NODES.forEach((_, i) => { const r = find(i); size.set(r, (size.get(r) || 0) + 1); });
+  const has = new Set(starts.map(s => s.park || parkAt(s.ll)).filter(Boolean)), cand = new Map();
+  NODES.forEach((ll, i) => { if (ADJ[i].length !== 3) return; const k = parkAt(ll) || parkAt(NODES[ADJ[i][0]]); if (!k || has.has(k) || k.diag > 15000) return;
+    (cand.get(k) || cand.set(k, []).get(k)).push(i); });
+  for (const [k, list] of cand) {
+    list.sort((a, b) => size.get(find(b)) - size.get(find(a)));
+    const a = list[0]; if (size.get(find(a)) < 20) continue; starts.push({ ll: NODES[a], node: a, name: `${k.name} entrance`, tb: null, park: k });
+    const far = list.filter(i => find(i) === find(a)).sort((x, y) => hav(NODES[y], NODES[a]) - hav(NODES[x], NODES[a]))[0];
+    if (far != null && hav(NODES[far], NODES[a]) > 600) starts.push({ ll: NODES[far], node: far, name: `${k.name} entrance`, tb: null, park: k });
+  }
+}
 // Trailbook start points (named, and marked as Trailbook picks)
 TBSTARTS(); const TB = TBL;
-for (const t of TB) { const n = nearest(t.ll, 400); if (n) starts.push({ ll: t.ll, node: n.i, name: t.at, tb: t.id }); }
+for (const t of TB) { const n = nearest(t.ll, 400); if (n) starts.push({ ll: t.ll, node: n.i, name: /^the\b/i.test(t.at) && t.at.split(" ").length <= 3 ? `${t.name} trailhead` : t.at, tb: t.id }); }
 // merge starts that are the same place (keep the Trailbook / named one)
 starts.sort((a, b) => (b.tb ? 2 : 0) + (b.name ? 1 : 0) - ((a.tb ? 2 : 0) + (a.name ? 1 : 0)));
 const S = []; for (const s of starts) if (!S.some(o => hav(o.ll, s.ll) < MERGE_START_M)) S.push(s);
 const D = []; for (const d of dests) if (!D.some(o => o.name === d.name && hav(o.ll, d.ll) < 500)) D.push(d);
+S.forEach(s => { s.park = s.park || parkAt(s.ll) || parkAt(NODES[s.node]); });
 console.log(`${S.length} trailheads, ${D.length} destinations`);
 const destAt = new Map(); D.forEach((d, j) => (destAt.get(d.node) || destAt.set(d.node, []).get(d.node)).push(j));
 
@@ -127,20 +169,62 @@ function reach(src) { // Dijkstra by cost, keeps real meters too
     if (destAt.has(u)) for (const j of destAt.get(u)) found.push([j, real.get(u)]);
     const a = ADJ[u]; for (let k = 0; k < a.length; k += 3) { const v = a[k], nc = c + a[k + 2]; if (nc < (cost.has(v) ? cost.get(v) : Infinity)) { cost.set(v, nc); real.set(v, real.get(u) + a[k + 1]); prev.set(v, u); push([nc, v]); } }
   }
-  return { found, prev };
+  return { found, prev, real };
 }
+const ek = (a, b) => a < b ? a + "_" + b : b + "_" + a;
+// a plain shortest path by cost from a to b, with some edges made expensive; gives up past maxM
+function route(a, b, pen, maxM) {
+  const cost = new Map([[a, 0]]), real = new Map([[a, 0]]), prev = new Map(), h = [[0, a]];
+  const push = x => { h.push(x); let i = h.length - 1; while (i) { const p = (i - 1) >> 1; if (h[p][0] <= h[i][0]) break; [h[p], h[i]] = [h[i], h[p]]; i = p; } };
+  const pop = () => { const t = h[0], l = h.pop(); if (h.length) { h[0] = l; let i = 0; for (;;) { let m = i; const x = 2 * i + 1, y = x + 1; if (x < h.length && h[x][0] < h[m][0]) m = x; if (y < h.length && h[y][0] < h[m][0]) m = y; if (m === i) break; [h[m], h[i]] = [h[i], h[m]]; i = m; } } return t; };
+  while (h.length) {
+    const [c, u] = pop(); if (c > cost.get(u)) continue; if (u === b) break; if (real.get(u) > maxM) continue;
+    const ad = ADJ[u]; for (let k = 0; k < ad.length; k += 3) { const v = ad[k], nc = c + ad[k + 2] * (pen.has(ek(u, v)) ? 12 : 1); if (nc < (cost.has(v) ? cost.get(v) : Infinity)) { cost.set(v, nc); real.set(v, real.get(u) + ad[k + 1]); prev.set(v, u); push([nc, v]); } }
+  }
+  if (!prev.has(b)) return null; const o = []; for (let u = b; u !== undefined; u = prev.get(u)) { o.push(u); if (u === a) break; } return o.reverse();
+}
+const lenOf = ids => { let m = 0; for (let i = 1; i < ids.length; i++) m += hav(NODES[ids[i - 1]], NODES[ids[i]]); return m; };
 const pathTo = (prev, src, dst) => { const o = []; for (let u = dst; u !== undefined; u = prev.get(u)) { o.push(u); if (u === src) break; } return o.reverse(); };
-const cands = [];
+const cands = [], trailC = [], loops = [];
+const LOOP_MIN = 800, LOOP_MAX = 6 * 1609.344, TRAIL_MAX = 4 * 1609.344;
 S.forEach((s, si) => {
-  const { found, prev } = reach(s.node);
+  const { found, prev, real } = reach(s.node);
   found.filter(([j, m]) => m >= MIN_ONE_WAY_M && hav(s.ll, D[j].ll) > 250).sort((a, b) => a[1] - b[1]).slice(0, PER_START)
     .forEach(([j, m]) => cands.push({ si, j, m, ids: pathTo(prev, s.node, D[j].node) }));
+  // named trails: walk each named trail reached from here to its far end (within 4 mi)
+  const farOn = new Map();
+  for (const [v, m] of real) { if (m > TRAIL_MAX || m < MIN_ONE_WAY_M) continue; const u = prev.get(v); if (u == null) continue; const nm = NAME.get(ek(u, v)); if (!nm || /^\d|\b(road|rd|street|st|ave|avenue|blvd|drive|dr|sidewalk)\b/i.test(nm)) continue;
+    const b = farOn.get(nm); if (!b || m > b[1]) farOn.set(nm, [v, m]); }
+  [...farOn].sort((a, b) => a[1][1] - b[1][1]).slice(0, 8).forEach(([nm, [v, m]]) => {
+    const ids = pathTo(prev, s.node, v); let on = 0; for (let i = 1; i < ids.length; i++) if (NAME.get(ek(ids[i - 1], ids[i])) === nm) on += hav(NODES[ids[i - 1]], NODES[ids[i]]);
+    if (on >= 400 && on >= 0.5 * m) trailC.push({ si, nm, m, on, ids }); });
+  // loops: out to a junction one way, back another way that shares little of the first
+  const js = []; for (const [v, m] of real) if (m >= 300 && m <= LOOP_MAX / 2 && ADJ[v].length >= 9) js.push([v, m]);
+  js.sort((a, b) => a[1] - b[1]); const step = Math.max(1, Math.floor(js.length / 16)), mine = [];
+  for (let q = 0; q < js.length; q += step) {
+    const F = js[q][0], out = pathTo(prev, s.node, F), pen = new Set(); for (let i = 1; i < out.length; i++) pen.add(ek(out[i - 1], out[i]));
+    const back = route(F, s.node, pen, LOOP_MAX); if (!back) continue;
+    let shared = 0; for (let i = 1; i < back.length; i++) if (pen.has(ek(back[i - 1], back[i]))) shared += hav(NODES[back[i - 1]], NODES[back[i]]);
+    const ids = out.concat(back.slice(1)), m = lenOf(ids); if (m < LOOP_MIN || m > LOOP_MAX || shared > 0.2 * m) continue;
+    const es = new Set(); for (let i = 1; i < ids.length; i++) es.add(ek(ids[i - 1], ids[i]));
+    if (mine.some(o => { let c = 0; for (const e of es) if (o.es.has(e)) c++; return c > 0.6 * Math.min(es.size, o.es.size); })) continue;
+    mine.push({ si, ids, m, es });
+  }
+  mine.sort((a, b) => a.m - b.m); const keep = mine.length > 3 ? [mine[0], mine[mine.length >> 1], mine[mine.length - 1]] : mine; keep.forEach(l => loops.push(l));
 });
 // each destination keeps its few shortest starts
 const byDest = new Map(); cands.forEach(c => (byDest.get(c.j) || byDest.set(c.j, []).get(c.j)).push(c));
 let hikes = [];
 for (const [, list] of byDest) list.sort((a, b) => a.m - b.m).slice(0, PER_DEST).forEach(c => hikes.push(c));
-console.log(`${hikes.length} hikes found`);
+// a loop that another start already has (mostly the same trails) is kept once
+const LP = []; loops.sort((a, b) => (S[b.si].tb ? 1 : 0) - (S[a.si].tb ? 1 : 0) || a.m - b.m);
+for (const l of loops) { if (LP.some(o => hav(S[o.si].ll, S[l.si].ll) < 6000 && (() => { let c = 0; for (const e of l.es) if (o.es.has(e)) c++; return c > 0.6 * Math.min(l.es.size, o.es.size); })())) continue; LP.push(l); }
+// named trails: each keeps its 2 closest starts, unless a destination hike already ends there
+const TR = [], byName = new Map(); trailC.forEach(c => (byName.get(c.nm) || byName.set(c.nm, []).get(c.nm)).push(c));
+const destEnds = hikes.map(c => D[c.j].ll);
+for (const [, list] of byName) list.sort((a, b) => a.m - a.on - (b.m - b.on) || b.on - a.on).slice(0, 2).forEach(c => { const end = NODES[c.ids[c.ids.length - 1]]; if (!destEnds.some(d => hav(d, end) < 150)) TR.push(c); });
+hikes = hikes.map(c => ({ ...c, type: "dest" })).concat(TR.map(c => ({ ...c, type: "trail" })), LP.map(c => ({ ...c, type: "loop" })));
+console.log(`${hikes.length} hikes found (${TR.length} named trails, ${LP.length} loops)`);
 
 // ---------- climb: sample the terrain along each route ----------
 const tiles = new Map();
@@ -175,11 +259,14 @@ function climb(z) { // median-of-5 smoothing, then count only rises/falls bigger
   return [up, down, Math.max(...m)];
 }
 async function elevationFor(ll) {
-  const pts = [ll[0]]; let acc = 0;
-  for (let i = 1; i < ll.length; i++) { acc += hav(ll[i - 1], ll[i]); if (acc >= 30) { pts.push(ll[i]); acc = 0; } }
-  pts.push(ll[ll.length - 1]);
+  const pts = [ll[0]], at = [0]; let acc = 0, tot = 0;
+  for (let i = 1; i < ll.length; i++) { const d = hav(ll[i - 1], ll[i]); acc += d; tot += d; if (acc >= 30) { pts.push(ll[i]); at.push(tot); acc = 0; } }
+  pts.push(ll[ll.length - 1]); at.push(tot);
   const z = []; for (const p of pts) { const e = await elev(p); if (e == null) return null; z.push(e); }
-  return climb(z);
+  // profile every 100 m (feet), so the finder can show the climb for any turnaround point
+  const m = z.map((_, i) => { const w = z.slice(Math.max(0, i - 2), i + 3).sort((a, b) => a - b); return w[w.length >> 1]; });
+  const prof = []; for (let d = 0, j = 0; d <= tot; d += 100) { while (j < at.length - 1 && at[j + 1] <= d) j++; prof.push(Math.round(m[j] * 3.28084)); }
+  return [...climb(z), prof];
 }
 
 // ---------- tidy, measure and write ----------
@@ -194,34 +281,50 @@ function simplify(p, tol) {
 function enc(pts) { let o = "", pl = 0, pn = 0; const e = v => { v = v < 0 ? ~(v << 1) : v << 1; let s = ""; while (v >= 32) { s += String.fromCharCode((32 | (v & 31)) + 63); v >>= 5; } return s + String.fromCharCode(v + 63); };
   for (const [a, b] of pts) { const la = Math.round(a * 1e5), lo = Math.round(b * 1e5); o += e(la - pl) + e(lo - pn); pl = la; pn = lo; } return o; }
 const r5 = v => Math.round(v * 1e5) / 1e5;
+function encNums(a) { let o = "", prev = 0; for (const n of a) { let v = n - prev; prev = n; v = v < 0 ? ~(v << 1) : v << 1; while (v >= 32) { o += String.fromCharCode((32 | (v & 31)) + 63); v >>= 5; } o += String.fromCharCode(v + 63); } return o; }
 let done = 0, noElev = 0;
 hikes.sort((a, b) => Math.round(S[a.si].ll[0] * 20) - Math.round(S[b.si].ll[0] * 20) || S[a.si].ll[1] - S[b.si].ll[1]);
 const out = [];
 for (const c of hikes) {
-  const s = S[c.si], d = D[c.j], ll = c.ids.map(i => NODES[i]);
+  const s = S[c.si], ll = c.ids.map(i => NODES[i]);
+  const d = c.type === "dest" ? D[c.j] : { ll: ll[ll.length - 1], name: c.nm || "", k: c.type };
   // the trail the hike mostly follows
   const len = new Map(); for (let i = 1; i < c.ids.length; i++) { const a = c.ids[i - 1], b = c.ids[i], nm = NAME.get(a < b ? a + "_" + b : b + "_" + a); if (nm) len.set(nm, (len.get(nm) || 0) + hav(NODES[a], NODES[b])); }
   const via = [...len.entries()].sort((a, b) => b[1] - a[1])[0];
-  let up = null, down = null, high = null;
-  if (!NO_ELEV) { const e = await elevationFor(ll); if (e) [up, down, high] = e; else noElev++; }
-  const mi = c.m / 1609.344, rtMi = 2 * mi, rtGainFt = up != null ? (up + down) * 3.28084 : null;
+  let up = null, down = null, high = null, prof = null;
+  if (!NO_ELEV) { const e = await elevationFor(ll); if (e) [up, down, high, prof] = e; else noElev++; }
+  const loop = c.type === "loop", mi = c.m / 1609.344, rtMi = loop ? mi : 2 * mi, rtGainFt = up != null ? (loop ? up : up + down) * 3.28084 : null;
   const rating = rtGainFt != null ? Math.round(Math.sqrt(rtGainFt * 2 * rtMi)) : null;
   let first = ""; for (let i = 1; i < c.ids.length && !first; i++) { const a = c.ids[i - 1], b = c.ids[i]; first = NAME.get(a < b ? a + "_" + b : b + "_" + a) || ""; }
   const startName = s.name.trim() || (first ? `${first} trailhead` : "Unnamed trailhead");
-  const destName = /^\d+$/.test(d.name) ? `${d.k === "peak" ? "Peak" : "Point"} ${d.name}` : d.name;
-  out.push({ id: (s.tb || key(s.ll)) + "|" + d.name, n: destName, k: d.k, s: startName, tb: s.tb || undefined, sl: [r5(s.ll[0]), r5(s.ll[1])], dl: [r5(d.ll[0]), r5(d.ll[1])],
+  let destName = /^\d+$/.test(d.name) ? `${d.k === "peak" ? "Peak" : "Point"} ${d.name}` : d.name;
+  const parkName = s.park ? s.park.name : "";
+  if (loop) { const top = [...len.entries()].sort((a, b) => b[1] - a[1]).map(e => e[0]).filter(n => !/^\d/.test(n)).slice(0, 2);
+    destName = parkName && s.park.diag < 15000 ? `${parkName} Loop` : top.length ? `${top.join(" and ")} Loop` : `${startName} Loop`; }
+  let w; if (loop) { w = []; let acc = 0, want = [0.25, 0.5, 0.75].map(f => f * c.m); for (let i = 1; i < ll.length && want.length; i++) { acc += hav(ll[i - 1], ll[i]); if (acc >= want[0]) { w.push([r5(ll[i][0]), r5(ll[i][1])]); want.shift(); } } }
+  out.push({ id: (s.tb || key(s.ll)) + "|" + c.type + "|" + destName + "|" + Math.round(c.m / 100), n: destName, k: d.k, s: startName, tb: s.tb || undefined, pk: parkName || undefined, lp: loop ? 1 : undefined, w,
+    sl: [r5(s.ll[0]), r5(s.ll[1])], dl: [r5(d.ll[0]), r5(d.ll[1])],
     mi: Math.round(mi * 10) / 10, up: up != null ? Math.round(up * 3.28084) : undefined, dn: down != null ? Math.round(down * 3.28084) : undefined, hi: high != null ? Math.round(high * 3.28084) : undefined,
-    r: rating ?? undefined, via: via ? via[0] : undefined, p: enc(simplify(ll, 8)) });
+    r: rating ?? undefined, via: via ? via[0] : undefined, p: enc(simplify(ll, 8)), e: prof ? encNums(prof) : undefined });
   if (++done % 250 === 0) console.log(`  ${done}/${hikes.length} measured`);
 }
+{ const cnt = new Map(); out.forEach(h => h.lp && cnt.set(h.n, (cnt.get(h.n) || 0) + 1)); out.forEach(h => { if (h.lp && cnt.get(h.n) > 1) h.n += ` (${h.mi} mi)`; }); }
 // short, stable ids
 const idOf = s => { let h = 2166136261; for (const ch of s) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); };
 out.forEach(h => h.id = idOf(h.id));
 out.sort((a, b) => a.n.localeCompare(b.n) || a.mi - b.mi);
 const tb = TB.map(t => ({ tb: t.id, n: t.name, s: t.at, sl: [r5(t.ll[0]), r5(t.ll[1])], trip: 1 }));
+// one small file per 0.25° square (by start point), so a phone only loads the squares near the search
+const CELLD = 0.25, cellOf = ll => Math.floor(ll[0] / CELLD) + "_" + Math.floor(ll[1] / CELLD), cells = new Map();
+out.forEach(h => { const c = cellOf(h.sl); (cells.get(c) || cells.set(c, []).get(c)).push(h); });
+const CDIR = path.join(path.dirname(OUT), path.basename(OUT, ".json"));
+fs.rmSync(CDIR, { recursive: true, force: true }); fs.mkdirSync(CDIR, { recursive: true });
+for (const [c, list] of cells) fs.writeFileSync(path.join(CDIR, c + ".json"), "[\n" + list.map(h => JSON.stringify(h)).join(",\n") + "\n]\n");
+const outLines = ["{", `"built":"${new Date().toISOString().slice(0, 10)}","count":${out.length},"cell":${CELLD},"dir":${JSON.stringify(path.basename(CDIR))},`,
+  `"credit":"Trails, trailheads, parks and places © OpenStreetMap contributors (ODbL). Climb from AWS Terrain Tiles. Routes are computer-planned: check them before you go.",`,
+  `"cells":${JSON.stringify(Object.fromEntries([...cells].map(([c, l]) => [c, l.length]).sort()))},`,
+  `"trips":[`, tb.map(t => JSON.stringify(t)).join(",\n"), `]}`];
 fs.mkdirSync(path.dirname(OUT), { recursive: true });
-const outLines = ["{", `"built":"${new Date().toISOString().slice(0, 10)}","count":${out.length},`,
-  `"credit":"Trails, trailheads and places © OpenStreetMap contributors (ODbL). Climb from AWS Terrain Tiles. Routes are computer-planned: check them before you go.",`,
-  `"trips":[`, tb.map(t => JSON.stringify(t)).join(",\n"), `],`, `"hikes":[`, out.map(h => JSON.stringify(h)).join(",\n"), `]}`];
 fs.writeFileSync(OUT, outLines.join("\n") + "\n");
-console.log(`wrote ${out.length} hikes + ${tb.length} Trailbook trips to ${OUT} (${Math.round(fs.statSync(OUT).size / 1024)} KB)${noElev ? `; ${noElev} without climb (terrain tiles unreachable)` : ""}`);
+const kb = [...cells.keys()].reduce((a, c) => a + fs.statSync(path.join(CDIR, c + ".json")).size, 0) / 1024;
+console.log(`wrote ${out.length} hikes in ${cells.size} squares (${Math.round(kb)} KB, biggest ${Math.round(Math.max(...[...cells.keys()].map(c => fs.statSync(path.join(CDIR, c + ".json")).size)) / 1024)} KB) + ${tb.length} Trailbook trips to ${OUT}${noElev ? `; ${noElev} without climb (terrain tiles unreachable)` : ""}`);
