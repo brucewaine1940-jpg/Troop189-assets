@@ -26,6 +26,7 @@ header{background:var(--forest);color:#fff;padding:10px 16px;display:flex;align-
 header h1{font:700 26px/1 var(--display);margin:0;letter-spacing:.02em}
 header .sub{opacity:.85;font-size:14px}
 header a{color:#fff;margin-left:auto;font-size:14px}
+header a+a{margin-left:14px}
 .app{display:grid;grid-template-columns:380px 1fr;height:calc(100% - 50px)}
 .panel{overflow:auto;padding:14px 16px;border-right:1px solid var(--line);background:var(--surface)}
 #map{height:100%;min-height:420px}
@@ -145,7 +146,7 @@ h3.sh{font:700 14px/1.2 var(--display);text-transform:uppercase;letter-spacing:.
 </style>
 </head>
 <body>
-<header><h1>HIKE MASTER</h1><span class="sub">Trail planner · Angeles National Forest pilot</span><a href="trailbook.html">← Trailbook</a></header>
+<header><h1>HIKE MASTER</h1><span class="sub">Trail planner · Angeles National Forest pilot</span><a href="hike-finder.html">Find a hike</a> <a href="trailbook.html">← Trailbook</a></header>
 <div class="app">
 <div class="panel">
   <h2 id="ttl">Pick a trailhead</h2>
@@ -1328,6 +1329,7 @@ $("#share").onclick=async()=>{try{await navigator.clipboard.writeText(location.h
   const r=h.get("r"),x=h.get("x"),na=h.get("na"),tp=h.get("t");
   if(id&&COORDS[id]){$("#trip").value=id;setStart(COORDS[id].ll,id);}
   if(r){const pts=dec(r);if(!id&&pts.length)setStart(pts[0],"");
+    const nm=h.get("n");if(nm&&!id){$("#ttl").textContent=nm.slice(0,120);if(thMarker)thMarker.setTooltipContent(h.get("sn")||"Start")}
     const wait=async()=>{for(let k=0;k<60&&!graph&&!/Couldn/.test($("#trails").textContent);k++)await new Promise(s=>setTimeout(s,250))};await wait();
     wps=[];legs=[];pts.forEach(addPoint);
     (tp||"").split("|").filter(Boolean).forEach(s=>{const[i,t,...n]=s.split(".");if(wps[+i]){wps[+i].t=TYPES[t]?t:"";wps[+i].n=n.join(".")}});

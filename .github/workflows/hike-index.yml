@@ -1,0 +1,62 @@
+# Weekly "Find a hike" list for Hike Master.
+# Downloads the free OpenStreetMap file for Southern California (Geofabrik), keeps only
+# trails, trailheads and destinations, then routes every trailhead to the peaks,
+# waterfalls, camps, viewpoints, springs and saddles within 8 miles (tools/hike-index.mjs)
+# and saves hikes/socal.json. Runs every Sunday; "Run workflow" runs it now.
+name: Hike Master hike list
+
+on:
+  schedule:
+    - cron: "23 12 * * 0"   # Sundays, about 4:20 am Pacific
+  workflow_dispatch:
+
+permissions:
+  contents: write   # to save hikes/
+
+concurrency:
+  group: hike-index
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install osmium (OpenStreetMap file tool)
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq osmium-tool
+
+      - name: Download Southern California map data (Geofabrik)
+        run: |
+          curl -sSfL -A "HikeMaster-weekly/1.0 (scoutactivitytracker.com)" -o socal.osm.pbf \
+            https://download.geofabrik.de/north-america/us/california/socal-latest.osm.pbf
+          ls -lh socal.osm.pbf
+
+      - name: Keep trails, trailheads and destinations
+        run: |
+          osmium tags-filter socal.osm.pbf \
+            w/highway=path,footway,track,bridleway,steps \
+            nwr/highway=trailhead \
+            n/natural=peak,spring,saddle n/waterway=waterfall \
+            nwr/tourism=camp_site,viewpoint,wilderness_hut \
+            -o hiking.osm.pbf --overwrite
+          osmium export hiking.osm.pbf -f geojsonseq -o hiking.geojsonseq --overwrite
+          ls -lh hiking.osm.pbf hiking.geojsonseq
+
+      - name: Find the hikes
+        run: node --max-old-space-size=12000 tools/hike-index.mjs --geojsonseq hiking.geojsonseq
+
+      - name: Save
+        run: |
+          git config user.name "hike-master-hikes"
+          git config user.email "actions@users.noreply.github.com"
+          git add hikes
+          if git diff --cached --quiet; then echo "No changes this week."; exit 0; fi
+          git commit -m "Hike Master hike list $(date -u +%F)"
+          for i in 1 2 3; do git pull --rebase --quiet && git push && exit 0; sleep 10; done
+          exit 1
