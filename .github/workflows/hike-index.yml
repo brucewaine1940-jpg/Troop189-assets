@@ -31,9 +31,23 @@ jobs:
       - name: Install osmium (OpenStreetMap file tool)
         run: sudo apt-get update -qq && sudo apt-get install -y -qq osmium-tool
 
+      - name: Today's date
+        id: day
+        run: echo "d=$(date -u +%F)" >> "$GITHUB_OUTPUT"
+
+      # Geofabrik updates the file once a day; a second run the same day reuses it instead of downloading again
+      - name: Reuse today's map file
+        id: pbf
+        uses: actions/cache@v4
+        with:
+          path: socal.osm.pbf
+          key: geofabrik-socal-${{ steps.day.outputs.d }}
+
       - name: Download Southern California map data (Geofabrik)
+        if: steps.pbf.outputs.cache-hit != 'true'
         run: |
-          curl -sSfL -A "HikeMaster-weekly/1.0 (scoutactivitytracker.com)" -o socal.osm.pbf \
+          curl -sSfL --retry 6 --retry-delay 60 --retry-all-errors --connect-timeout 30 \
+            -A "HikeMaster-weekly/1.0 (scoutactivitytracker.com)" -o socal.osm.pbf \
             https://download.geofabrik.de/north-america/us/california/socal-latest.osm.pbf
           ls -lh socal.osm.pbf
 
