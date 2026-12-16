@@ -42,8 +42,15 @@ const ways = [], points = [], PARKS = [];
 const PARKTAG = t => t.name && (/^(park|nature_reserve)$/.test(t.leisure || "") || t.boundary === "protected_area") && !/^(private|no)$/.test(t.access || "");
 function addPark(t, rings) { // rings: outer rings as [lat,lon]
   let a = 90, b = 180, c = -90, d = -180; for (const r of rings) for (const p of r) { a = Math.min(a, p[0]); b = Math.min(b, p[1]); c = Math.max(c, p[0]); d = Math.max(d, p[1]); }
-  PARKS.push({ name: t.name.trim(), rings, bb: [a, b, c, d], diag: hav([a, b], [c, d]) });
+  const kind = t.boundary === "national_park" || /National Park$/i.test(t.name) ? "np" : /Wilderness/i.test(t.name) || t.protect_class === "1b" ? "wild" : /National Forest$/i.test(t.name) ? "nf" : /State (Park|Beach|Historic Park)/i.test(t.name) ? "sp" : t.leisure === "nature_reserve" ? "reserve" : t.leisure === "park" ? "park" : "protected";
+  PARKS.push({ name: t.name.trim(), kind, rings, bb: [a, b, c, d], diag: hav([a, b], [c, d]) });
 }
+// things a route can pass: kept as points every ~50 m along lines and outlines, in a fine grid
+const FCELL = 0.002, FEAT = new Map();
+function addFeat(ll, code, name) { const g = Math.floor(ll[0] / FCELL) + "," + Math.floor(ll[1] / FCELL); (FEAT.get(g) || FEAT.set(g, []).get(g)).push([ll[0], ll[1], code, name || ""]); }
+function addFeatLine(ll, code, name) { for (let i = 0; i < ll.length; i++) { addFeat(ll[i], code, name); if (i) { const d = hav(ll[i - 1], ll[i]); for (let s = 50; s < d; s += 50) { const f = s / d; addFeat([ll[i - 1][0] + (ll[i][0] - ll[i - 1][0]) * f, ll[i - 1][1] + (ll[i][1] - ll[i - 1][1]) * f], code, name); } } } }
+const HIST = /^(ruins|mine|mine_shaft|monument|archaeological_site|building|fort|wreck|aircraft|tomb|cannon|locomotive|railway_car|castle|ship|kiln|mill|charcoal_pile|bridge)$/;
+const featCode = t => t.waterway === "waterfall" ? "w" : t.natural === "cave_entrance" ? "c" : t.natural === "hot_spring" ? "h" : HIST.test(t.historic || "") ? "i" : t.tourism === "viewpoint" || t.natural === "peak" ? "v" : t.tourism === "camp_site" ? "e" : t.natural === "beach" ? "b" : t.natural === "wetland" ? "x" : t.natural === "water" && t.name && !/^(pool|swimming_pool|wastewater|basin|reflecting_pool)$/.test(t.water || "") ? "l" : null;
 const trailTags = t => /^(path|footway|track|bridleway|steps)$/.test(t.highway) && !/^(sidewalk|crossing|traffic_island|access_aisle)$/.test(t.footway || "") && t.access !== "private" && t.foot !== "no";
 function centroid(rings) { let a = 0, b = 0, n = 0; for (const r of rings) for (const p of r) { a += p[0]; b += p[1]; n++; } return n ? [a / n, b / n] : null; }
 const lines = async function* (file) { for await (const line of readline.createInterface({ input: fs.createReadStream(file), crlfDelay: Infinity })) { const s = line.replace(/^\x1e/, "").trim(); if (!s) continue; try { yield JSON.parse(s); } catch (e) {} } };
@@ -51,10 +58,12 @@ if (args.geojsonseq) {
   // pass 1: points (trailheads, destinations); pass 2: only the trail lines near a trailhead, so the whole region fits in memory
   for await (const f of lines(args.geojsonseq)) {
     const t = f.properties || {}, g = f.geometry; if (!g || t.highway && t.highway !== "trailhead") continue;
-    if (g.type === "Point") points.push({ ll: [g.coordinates[1], g.coordinates[0]], t });
+    if ((g.type === "LineString" || g.type === "MultiLineString") && (t.waterway === "river" || t.waterway === "stream" && t.name)) { (g.type === "LineString" ? [g.coordinates] : g.coordinates).forEach(l => addFeatLine(l.map(c => [c[1], c[0]]), "r", t.name)); continue; }
+    if (g.type === "Point") { points.push({ ll: [g.coordinates[1], g.coordinates[0]], t }); const fc = featCode(t); if (fc) addFeat([g.coordinates[1], g.coordinates[0]], fc, t.name); }
     else if (g.type === "Polygon" || g.type === "MultiPolygon") {
       const outers = g.type === "Polygon" ? [g.coordinates[0]] : g.coordinates.map(pl => pl[0]); const rings = outers.map(r => r.map(p => [p[1], p[0]]));
-      if (PARKTAG(t)) addPark(t, rings); else { const c = centroid(rings); if (c) points.push({ ll: c, t }); }
+      if (PARKTAG(t) || t.boundary === "national_park" && t.name) addPark(t, rings);
+      else { const fc = featCode(t); if (fc && /^[lbx]$/.test(fc)) rings.forEach(r => addFeatLine(r, fc, t.name)); else { const c = centroid(rings); if (c) { points.push({ ll: c, t }); if (fc) addFeat(c, fc, t.name); } } }
     }
   }
   const near = new Set(), C = 0.1; // ~10 km cells around every trailhead and Trailbook start
@@ -76,7 +85,7 @@ if (args.geojsonseq) {
     for (const e of d.t.elements) {
       const k = e.type + e.id; if (seen.has(k)) continue; seen.add(k);
       if (e.type === "way" && e.nodes && e.tags && e.tags.highway) { if (trailTags(e.tags)) ways.push({ ll: e.nodes.map(n => nodes.get(n)).filter(Boolean), t: e.tags }); }
-      else if (e.tags && (e.lat != null || e.center)) points.push({ ll: e.lat != null ? [e.lat, e.lon] : [e.center.lat, e.center.lon], t: e.tags });
+      else if (e.tags && (e.lat != null || e.center)) { const ll = e.lat != null ? [e.lat, e.lon] : [e.center.lat, e.center.lon]; points.push({ ll, t: e.tags }); const fc = featCode(e.tags); if (fc) addFeat(ll, fc, e.tags.name); }
     }
   }
 }
@@ -85,6 +94,12 @@ console.log(`${ways.length} trail lines, ${points.length} points, ${PARKS.length
 const PCELL = 0.02, PGRID = new Map();
 PARKS.forEach((k, i) => { for (let y = Math.floor(k.bb[0] / PCELL); y <= Math.floor(k.bb[2] / PCELL); y++) for (let x = Math.floor(k.bb[1] / PCELL); x <= Math.floor(k.bb[3] / PCELL); x++) { if (k.diag > 60000) continue; const g = y + "," + x; (PGRID.get(g) || PGRID.set(g, []).get(g)).push(i); } });
 const inRing = (ll, r) => { let o = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) { const a = r[i], b = r[j]; if ((a[0] > ll[0]) !== (b[0] > ll[0]) && ll[1] < (b[1] - a[1]) * (ll[0] - a[0]) / (b[0] - a[0]) + a[1]) o = !o; } return o; };
+function areaAt(ll) { // smallest named park / forest / wilderness of any size
+  let best = null; for (const k of PARKS) { if (ll[0] < k.bb[0] || ll[0] > k.bb[2] || ll[1] < k.bb[1] || ll[1] > k.bb[3] || best && k.diag >= best.diag) continue; if (k.rings.some(r => inRing(ll, r))) best = k; }
+  return best;
+}
+const BIG = PARKS.filter(k => /^(wild|np|nf|sp)$/.test(k.kind));
+const inKind = (ll, kind) => BIG.some(k => k.kind === kind && ll[0] >= k.bb[0] && ll[0] <= k.bb[2] && ll[1] >= k.bb[1] && ll[1] <= k.bb[3] && k.rings.some(r => inRing(ll, r)));
 function parkAt(ll) {
   let best = null; for (const i of PGRID.get(Math.floor(ll[0] / PCELL) + "," + Math.floor(ll[1] / PCELL)) || []) { const k = PARKS[i];
     if (ll[0] < k.bb[0] || ll[0] > k.bb[2] || ll[1] < k.bb[1] || ll[1] > k.bb[3]) continue;
@@ -97,14 +112,27 @@ const kindOf = t => t.highway === "track" ? "f" : "t";
 const NODES = [], IDX = new Map(), ADJ = [];
 const nodeId = ll => { const k = key(ll); let i = IDX.get(k); if (i == null) { i = NODES.length; NODES.push(ll); IDX.set(k, i); ADJ.push([]); } return i; };
 const NAME = new Map(); // edge -> trail name
+const EF = new Map(); // edge -> flags (256 fire road): 1 bikes ok, 2 no bikes, 4 horses ok, 8 no horses, 16 dogs ok, 32 no dogs, 64 smooth, 128 rough
+const yes = v => /^(yes|designated|permissive|official|leashed)$/.test(v || "");
+function flagsOf(t) {
+  let f = 0;
+  if (yes(t.bicycle) || t["mtb:scale"] != null) f |= 1; if (t.bicycle === "no" || t.bicycle === "dismount") f |= 2;
+  if (yes(t.horse) || t.highway === "bridleway") f |= 4; if (t.horse === "no") f |= 8;
+  if (yes(t.dog)) f |= 16; if (t.dog === "no") f |= 32;
+  if (/^(paved|asphalt|concrete|paving_stones|compacted|fine_gravel|wood|metal|concrete:plates)$/.test(t.surface || "") || t.wheelchair === "yes") f |= 64;
+  if (t.highway === "track") f |= 256;
+  if (t.highway === "steps" || /^(dirt|ground|earth|rock|rocks|sand|grass|mud|pebblestone|gravel|unpaved|stone|scree)$/.test(t.surface || "") || /^(mountain|demanding|alpine)/.test(t.sac_scale || "") || t.wheelchair === "no") f |= 128;
+  return f;
+}
 for (const w of ways) {
   if (w.ll.length < 2) continue;
-  const k = kindOf(w.t), nm = w.t.name || w.t.ref || "";
+  const k = kindOf(w.t), nm = w.t.name || w.t.ref || "", fl = flagsOf(w.t);
   for (let i = 1; i < w.ll.length; i++) {
     const a = nodeId(w.ll[i - 1]), b = nodeId(w.ll[i]); if (a === b) continue;
     const d = hav(w.ll[i - 1], w.ll[i]), c = d * (k === "f" ? 1.15 : 1);
     ADJ[a].push(b, d, c); ADJ[b].push(a, d, c);
     if (nm) NAME.set(a < b ? a + "_" + b : b + "_" + a, nm);
+    if (fl) EF.set(a < b ? a + "_" + b : b + "_" + a, fl);
   }
 }
 console.log(`${NODES.length.toLocaleString()} trail points in the network`);
@@ -291,6 +319,34 @@ function simplify(p, tol) {
 function enc(pts) { let o = "", pl = 0, pn = 0; const e = v => { v = v < 0 ? ~(v << 1) : v << 1; let s = ""; while (v >= 32) { s += String.fromCharCode((32 | (v & 31)) + 63); v >>= 5; } return s + String.fromCharCode(v + 63); };
   for (const [a, b] of pts) { const la = Math.round(a * 1e5), lo = Math.round(b * 1e5); o += e(la - pl) + e(lo - pn); pl = la; pn = lo; } return o; }
 const r5 = v => Math.round(v * 1e5) / 1e5;
+function describe(c, ll, d, s) {
+  // length-weighted trail tags
+  let tot = 0, bikeY = 0, horseY = 0, dogY = 0, smooth = 0, bikeN = false, horseN = false, dogN = false, rough = 0, track = 0;
+  for (let i = 1; i < c.ids.length; i++) { const a = c.ids[i - 1], b = c.ids[i], m = hav(NODES[a], NODES[b]), f = EF.get(ek(a, b)) || 0; tot += m;
+    if (f & 1) bikeY += m; if (f & 2) bikeN = true; if (f & 4) horseY += m; if (f & 8) horseN = true; if (f & 16) dogY += m; if (f & 32) dogN = true; if (f & 64) smooth += m; if (f & 128) rough += m; if (f & 256) track += m; }
+  // what the route passes: within 60 m of water or a beach, 100 m of a point
+  const feats = new Set(), names = {}; let acc = 0, wild = false, np = false, sp = false, nf = false;
+  for (let i = 0; i < ll.length; i++) {
+    if (i) acc += hav(ll[i - 1], ll[i]); if (i && acc < 40 && i < ll.length - 1) continue; acc = 0;
+    const gy = Math.floor(ll[i][0] / FCELL), gx = Math.floor(ll[i][1] / FCELL);
+    for (let y = gy - 1; y <= gy + 1; y++) for (let x = gx - 1; x <= gx + 1; x++) for (const q of FEAT.get(y + "," + x) || []) {
+      if (feats.has(q[2])) continue; const dm = hav(ll[i], q); if (dm < (/^[lrbx]$/.test(q[2]) ? 60 : 100)) { feats.add(q[2]); if (q[3]) names[q[2]] = q[3]; } }
+  }
+  for (let i = 0; i < ll.length; i += Math.max(1, Math.floor(ll.length / 12))) { const p = ll[i]; if (!wild && inKind(p, "wild")) wild = true; if (!np && inKind(p, "np")) np = true; if (!sp && inKind(p, "sp")) sp = true; if (!nf && inKind(p, "nf")) nf = true; }
+  if (d.k === "falls") feats.add("w"); if (d.k === "view" || d.k === "peak") feats.add("v"); if (d.k === "camp") feats.add("e");
+  const area = areaAt(s.ll) || areaAt(ll[ll.length >> 1]);
+  if (nf) feats.add("o"); if (area && area.kind === "reserve") feats.add("x");
+  if (s.park && s.park.kind === "park" && s.park.diag < 5000) feats.add("y");
+  const a = [];
+  if (!bikeN && !wild && !np && (bikeY > 0.5 * tot || track > 0.5 * tot)) a.push("m");
+  if (!horseN && !np && horseY > 0.5 * tot) a.push("h");
+  if (dogN || np || (sp && dogY < 0.5 * tot)) a.push("n"); else if (dogY > 0.3 * tot || (nf && !wild) || (s.park && s.park.kind === "park")) a.push("d");
+  if (feats.has("e") && (c.type === "dest" ? c.m * 2 >= 3 * 1609 : true)) a.push("k");
+  if (feats.has("l") || names.r) a.push("f");
+  if (feats.has("x") || feats.has("l")) a.push("b");
+  const order = "wvlrbchixoey";
+  return { f: [...feats].sort((x, y) => order.indexOf(x) - order.indexOf(y)).join("") || undefined, a: a.join("") || undefined, ar: area && area.name !== (s.park && s.park.name) ? area.name : undefined, _smooth: tot > 0 && smooth > 0.9 * tot && rough < 0.05 * tot };
+}
 function encNums(a) { let o = "", prev = 0; for (const n of a) { let v = n - prev; prev = n; v = v < 0 ? ~(v << 1) : v << 1; while (v >= 32) { o += String.fromCharCode((32 | (v & 31)) + 63); v >>= 5; } o += String.fromCharCode(v + 63); } return o; }
 let done = 0, noElev = 0;
 hikes.sort((a, b) => Math.round(S[a.si].ll[0] * 20) - Math.round(S[b.si].ll[0] * 20) || S[a.si].ll[1] - S[b.si].ll[1]);
@@ -301,6 +357,7 @@ for (const c of hikes) {
   // the trail the hike mostly follows
   const len = new Map(); for (let i = 1; i < c.ids.length; i++) { const a = c.ids[i - 1], b = c.ids[i], nm = NAME.get(a < b ? a + "_" + b : b + "_" + a); if (nm) len.set(nm, (len.get(nm) || 0) + hav(NODES[a], NODES[b])); }
   const via = [...len.entries()].sort((a, b) => b[1] - a[1])[0];
+  const tags = describe(c, ll, d, s);
   let up = null, down = null, high = null, prof = null;
   if (!NO_ELEV) { const e = await elevationFor(ll); if (e) [up, down, high, prof] = e; else noElev++; }
   const loop = c.type === "loop", mi = c.m / 1609.344, rtMi = loop ? mi : 2 * mi, rtGainFt = up != null ? (loop ? up : up + down) * 3.28084 : null;
@@ -315,7 +372,11 @@ for (const c of hikes) {
   out.push({ id: (s.tb || key(s.ll)) + "|" + c.type + "|" + destName + "|" + Math.round(c.m / 100), n: destName, k: d.k, s: startName, tb: s.tb || undefined, pk: parkName || undefined, lp: loop ? 1 : undefined, w,
     sl: [r5(s.ll[0]), r5(s.ll[1])], dl: [r5(d.ll[0]), r5(d.ll[1])],
     mi: Math.round(mi * 10) / 10, up: up != null ? Math.round(up * 3.28084) : undefined, dn: down != null ? Math.round(down * 3.28084) : undefined, hi: high != null ? Math.round(high * 3.28084) : undefined,
-    r: rating ?? undefined, via: via ? via[0] : undefined, p: enc(simplify(ll, 8)), e: prof ? encNums(prof) : undefined });
+    r: rating ?? undefined, via: via ? via[0] : undefined, p: enc(simplify(ll, 8)), e: prof ? encNums(prof) : undefined, ...tags });
+  { const h = out[out.length - 1], g = h.up == null ? null : loop ? h.up : h.up + h.dn;
+    // stroller / wheelchair: nearly all smooth, no steps, gentle
+    if (tags._smooth && (g == null || g / Math.max(rtMi, 0.3) < 150)) h.a = (h.a || "") + "s"; delete h._smooth;
+    if (!h.a) delete h.a; }
   if (++done % 250 === 0) console.log(`  ${done}/${hikes.length} measured`);
 }
 { const keep = []; for (const h of out) { if (h.lp && keep.some(o => o.lp && o.n === h.n && Math.abs(o.mi - h.mi) < 0.2 && Math.abs(o.sl[0] - h.sl[0]) + Math.abs(o.sl[1] - h.sl[1]) < 0.03)) continue; keep.push(h); } out.length = 0; out.push(...keep); }
