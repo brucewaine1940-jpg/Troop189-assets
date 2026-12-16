@@ -1,9 +1,9 @@
 {
- "checked": "2026-12-15T07:38:46.062Z",
+ "checked": "2026-12-16T04:45:30.331Z",
  "counts": {
-  "ok": 330,
-  "blocked": 27,
-  "error": 13,
+  "ok": 321,
+  "blocked": 43,
+  "error": 6,
   "broken": 2
  },
  "links": {
@@ -211,7 +211,7 @@
   "https://www.history.navy.mil/content/history/museums/seabee/visit-us.html": {
    "kind": "error",
    "code": "UNABLE_TO_VERIFY_LEAF_SIGNATURE",
-   "streak": 36,
+   "streak": 37,
    "reported": true
   },
   "https://www.independent.com/2026/09/23/overnight-camping-to-resume-on-portions-of-santa-rosa-island-on-october-14/": {
@@ -283,9 +283,8 @@
    "reported": false
   },
   "https://www.hikespeak.com/trails/vasquez-rocks-hike-pacific-crest-trail-loop/": {
-   "kind": "ok",
-   "code": 200,
-   "moved": "",
+   "kind": "blocked",
+   "code": 403,
    "streak": 0,
    "reported": false
   },
@@ -318,10 +317,11 @@
    "reported": false
   },
   "https://lamitopsail.org/about/": {
-   "kind": "error",
-   "code": 502,
-   "streak": 23,
-   "reported": true
+   "kind": "ok",
+   "code": 202,
+   "moved": "",
+   "streak": 0,
+   "reported": false
   },
   "https://fieldtrips.oceaninstitute.org/before-the-mast-overnight/": {
    "kind": "ok",
@@ -346,7 +346,7 @@
   "https://islandpackers.com/whale-watching-tours": {
    "kind": "broken",
    "code": 404,
-   "streak": 36,
+   "streak": 37,
    "reported": true
   },
   "https://visitmdr.com/?p=5029": {
@@ -399,10 +399,11 @@
    "reported": false
   },
   "https://pstramway.com/camping/": {
-   "kind": "error",
-   "code": 520,
-   "streak": 23,
-   "reported": true
+   "kind": "ok",
+   "code": 202,
+   "moved": "",
+   "streak": 0,
+   "reported": false
   },
   "https://hikingguy.com/hikes/bridge-to-nowhere/": {
    "kind": "ok",
@@ -496,9 +497,8 @@
    "reported": false
   },
   "https://www.bakersfield.com/bakersfield-life/millions-of-fossilized-shark-teeth-mark-ancient-sea-that-once-covered-bakersfield/article_6090b2d0-be9c-11ed-9a78-a7c675518166.amp.html": {
-   "kind": "ok",
-   "code": 200,
-   "moved": "",
+   "kind": "blocked",
+   "code": 429,
    "streak": 0,
    "reported": false
   },
@@ -545,9 +545,8 @@
    "reported": false
   },
   "https://www.hikespeak.com/trails/chumash-painted-cave-santa-barbara/": {
-   "kind": "ok",
-   "code": 200,
-   "moved": "",
+   "kind": "blocked",
+   "code": 403,
    "streak": 0,
    "reported": false
   },
@@ -593,10 +592,11 @@
    "reported": false
   },
   "https://mtwilson.edu/": {
-   "kind": "error",
-   "code": "UND_ERR_SOCKET",
-   "streak": 23,
-   "reported": true
+   "kind": "ok",
+   "code": 202,
+   "moved": "",
+   "streak": 0,
+   "reported": false
   },
   "https://www.laas.org/activities-1": {
    "kind": "ok",
@@ -641,10 +641,11 @@
    "reported": false
   },
   "https://adamsforge.org/": {
-   "kind": "error",
-   "code": "UND_ERR_SOCKET",
-   "streak": 23,
-   "reported": true
+   "kind": "ok",
+   "code": 202,
+   "moved": "",
+   "streak": 0,
+   "reported": false
   },
   "https://www.ocblacksmith.com/Intro-to-Blacksmithing.html": {
    "kind": "ok",
@@ -896,10 +897,11 @@
    "reported": false
   },
   "https://www.bigmorongo.org/": {
-   "kind": "error",
-   "code": "UND_ERR_SOCKET",
-   "streak": 23,
-   "reported": true
+   "kind": "ok",
+   "code": 202,
+   "moved": "",
+   "streak": 0,
+   "reported": false
   },
   "https://www.getty.edu/visit/center/": {
    "kind": "ok",
@@ -967,7 +969,7 @@
   "https://glendorahistoricalsociety.org/Castle.html": {
    "kind": "broken",
    "code": 404,
-   "streak": 4,
+   "streak": 5,
    "reported": true
   },
   "https://www.jmdc.org/dinosaur-dig": {
@@ -1054,9 +1056,8 @@
    "reported": false
   },
   "https://www.hikespeak.com/?p=20023": {
-   "kind": "ok",
-   "code": 200,
-   "moved": "",
+   "kind": "blocked",
+   "code": 403,
    "streak": 0,
    "reported": false
   },
@@ -1082,23 +1083,20 @@
    "reported": false
   },
   "https://www.hikespeak.com/trails/cave-of-munits-castle-peak-hike/": {
-   "kind": "ok",
-   "code": 200,
-   "moved": "",
+   "kind": "blocked",
+   "code": 403,
    "streak": 0,
    "reported": false
   },
   "https://www.hikespeak.com/trails/paradise-falls-in-wildwood-park/": {
-   "kind": "ok",
-   "code": 200,
-   "moved": "",
+   "kind": "blocked",
+   "code": 403,
    "streak": 0,
    "reported": false
   },
   "https://www.hikespeak.com/trails/millard-falls": {
-   "kind": "ok",
-   "code": 200,
-   "moved": "",
+   "kind": "blocked",
+   "code": 403,
    "streak": 0,
    "reported": false
   },
@@ -1110,9 +1108,8 @@
    "reported": false
   },
   "https://www.hikespeak.com/trails/grotto-hike-malibu/": {
-   "kind": "ok",
-   "code": 200,
-   "moved": "",
+   "kind": "blocked",
+   "code": 403,
    "streak": 0,
    "reported": false
   },
@@ -1171,10 +1168,11 @@
    "reported": false
   },
   "https://lyonairmuseum.org/group-tours/": {
-   "kind": "error",
-   "code": "UND_ERR_SOCKET",
-   "streak": 23,
-   "reported": true
+   "kind": "ok",
+   "code": 202,
+   "moved": "",
+   "streak": 0,
+   "reported": false
   },
   "https://palmspringsairmuseum.org/school-and-youth-tours/": {
    "kind": "ok",
@@ -1191,23 +1189,20 @@
    "reported": false
   },
   "https://www.hikespeak.com/trails/rocky-peak-hike-rocky-peak-park-simi-valley/": {
-   "kind": "ok",
-   "code": 200,
-   "moved": "",
+   "kind": "blocked",
+   "code": 403,
    "streak": 0,
    "reported": false
   },
   "https://www.hikespeak.com/trails/griffith-observatory-to-hollywood-sign-hike/": {
-   "kind": "ok",
-   "code": 200,
-   "moved": "",
+   "kind": "blocked",
+   "code": 403,
    "streak": 0,
    "reported": false
   },
   "https://www.hikespeak.com/trails/tri-peaks/": {
-   "kind": "ok",
-   "code": 200,
-   "moved": "",
+   "kind": "blocked",
+   "code": 403,
    "streak": 0,
    "reported": false
   },
@@ -1219,16 +1214,14 @@
    "reported": false
   },
   "https://www.hikespeak.com/trails/lost-palms-oasis-in-joshua-tree/": {
-   "kind": "ok",
-   "code": 200,
-   "moved": "",
+   "kind": "blocked",
+   "code": 403,
    "streak": 0,
    "reported": false
   },
   "https://greatruns.com/ventura-river-ojai-valley-trail/": {
-   "kind": "ok",
-   "code": 200,
-   "moved": "",
+   "kind": "blocked",
+   "code": 403,
    "streak": 0,
    "reported": false
   },
@@ -1261,9 +1254,8 @@
    "reported": false
   },
   "https://www.hikespeak.com/trails/sespe-creek-willett-hot-springs-padres/": {
-   "kind": "ok",
-   "code": 200,
-   "moved": "",
+   "kind": "blocked",
+   "code": 403,
    "streak": 0,
    "reported": false
   },
@@ -1281,10 +1273,9 @@
    "reported": false
   },
   "https://www.smmtc.org/traildays": {
-   "kind": "ok",
-   "code": 200,
-   "moved": "",
-   "streak": 0,
+   "kind": "error",
+   "code": "UND_ERR_CONNECT_TIMEOUT",
+   "streak": 1,
    "reported": false
   },
   "https://en.wikipedia.org/wiki/Hollywood_Walk_of_Fame": {
@@ -1386,9 +1377,8 @@
    "reported": false
   },
   "https://www.hikespeak.com/trails/hoegees-camp/": {
-   "kind": "ok",
-   "code": 200,
-   "moved": "",
+   "kind": "blocked",
+   "code": 403,
    "streak": 0,
    "reported": false
   },
@@ -1442,10 +1432,11 @@
    "reported": false
   },
   "https://pstramway.com/wp-content/uploads/2026/03/Media-Kit-Campground-Regulations.pdf": {
-   "kind": "error",
-   "code": 520,
-   "streak": 23,
-   "reported": true
+   "kind": "ok",
+   "code": 202,
+   "moved": "",
+   "streak": 0,
+   "reported": false
   },
   "https://hikingguy.com/hiking-trails/best-la-hikes/san-gorgonio-hike": {
    "kind": "ok",
@@ -1469,9 +1460,8 @@
    "reported": false
   },
   "https://sfvaudubon.org/venue/sepulveda-basin-wildlife-area/": {
-   "kind": "ok",
-   "code": 200,
-   "moved": "",
+   "kind": "blocked",
+   "code": 403,
    "streak": 0,
    "reported": false
   },
@@ -1530,9 +1520,8 @@
    "reported": false
   },
   "https://www.hikespeak.com/trails/eagle-rock-topanga-state-park-trippet-ranch/": {
-   "kind": "ok",
-   "code": 200,
-   "moved": "",
+   "kind": "blocked",
+   "code": 403,
    "streak": 0,
    "reported": false
   },
@@ -1683,15 +1672,16 @@
    "reported": false
   },
   "https://bucketlisters.com/experience/warner-bros-studio-tour-hollywood": {
-   "kind": "blocked",
-   "code": 403,
+   "kind": "ok",
+   "code": 200,
+   "moved": "",
    "streak": 0,
    "reported": false
   },
   "https://uypprod.films.apps.nbcuni.com/programs/student-backlot-tour/": {
    "kind": "error",
    "code": "UND_ERR_CONNECT_TIMEOUT",
-   "streak": 4,
+   "streak": 5,
    "reported": true
   },
   "https://www.lacsd.org/community-outreach/tours-speaker-s-bureau/tours-program": {
@@ -1703,7 +1693,7 @@
   "https://www.gdscc.nasa.gov/index.php/tours": {
    "kind": "error",
    "code": "ERR_TLS_CERT_ALTNAME_INVALID",
-   "streak": 36,
+   "streak": 37,
    "reported": true
   },
   "https://dornsife.usc.edu/hyperbaric/chamber-tours/": {
@@ -1830,7 +1820,7 @@
   "https://flightpathmuseum.com/": {
    "kind": "error",
    "code": "ERR_SSL_TLSV1_ALERT_INTERNAL_ERROR",
-   "streak": 36,
+   "streak": 37,
    "reported": true
   },
   "https://www.museumofflying.com/": {
@@ -1875,9 +1865,8 @@
    "reported": false
   },
   "https://www.pasadenanow.com/weekendr/kidspace-childrens-museum-opens-doors-free-on-february-6/": {
-   "kind": "ok",
-   "code": 200,
-   "moved": "",
+   "kind": "blocked",
+   "code": 403,
    "streak": 0,
    "reported": false
   },
@@ -2107,7 +2096,7 @@
   "https://scoutcampsnw.org/camps/camp-meriwether/": {
    "kind": "error",
    "code": 526,
-   "streak": 36,
+   "streak": 37,
    "reported": true
   },
   "https://en.wikipedia.org/wiki/Goshen_Scout_Reservation": {
@@ -2419,10 +2408,11 @@
    "reported": false
   },
   "https://www.mtwilson.edu/": {
-   "kind": "error",
-   "code": "UND_ERR_SOCKET",
-   "streak": 5,
-   "reported": true
+   "kind": "ok",
+   "code": 202,
+   "moved": "",
+   "streak": 0,
+   "reported": false
   },
   "https://www.jpl.nasa.gov/events/tours/": {
    "kind": "ok",
@@ -2494,8 +2484,9 @@
    "reported": false
   },
   "https://www.reservecalifornia.com/": {
-   "kind": "blocked",
-   "code": 403,
+   "kind": "ok",
+   "code": 200,
+   "moved": "",
    "streak": 0,
    "reported": false
   },
@@ -2572,18 +2563,11 @@
  },
  "alerts": [
   {
-   "id": "874F5DE0-E262-4CE7-97B4-C480AE3206D4",
-   "park": "jotr",
+   "id": "B4094FE0-C531-469B-AD73-AE1148127D8C",
+   "park": "samo",
    "category": "Park Closure",
-   "title": "Bighorn Complex Closed Due to Flooding",
-   "url": "https://www.nps.gov/jotr/planyourvisit/conditions.htm"
-  },
-  {
-   "id": "57E02AB2-BF75-4765-A78C-B01F4B06B6EB",
-   "park": "jotr",
-   "category": "Park Closure",
-   "title": "Geology Tour Road Closed Due to Flooding",
-   "url": "https://www.nps.gov/jotr/planyourvisit/conditions.htm"
+   "title": "Multiple Trail Closures Due to Storm Impacts and Ongoing Assessments",
+   "url": "https://www.nps.gov/samo/planyourvisit/conditions.htm"
   },
   {
    "id": "57A4F4CF-02A1-49E6-83E1-FE5FB911CFC7",
@@ -2962,11 +2946,6 @@
    "forest": "inyo",
    "title": "Monache Meadows Area Seasonal Road Closure",
    "url": "https://www.fs.usda.gov/r05/inyo/alerts/monache-meadows-area-seasonal-road-closure-0"
-  },
-  "/r05/inyo/alerts/lava-project-area-closure": {
-   "forest": "inyo",
-   "title": "Lava Project Area Closure",
-   "url": "https://www.fs.usda.gov/r05/inyo/alerts/lava-project-area-closure"
   },
   "/r05/inyo/alerts/inyo-craters-closure-part-d-and-e": {
    "forest": "inyo",
