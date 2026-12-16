@@ -66,6 +66,9 @@ footer{font-size:12px;color:var(--muted);margin-top:14px}
 .time{font-size:13px;color:var(--muted)}
 .events{margin-top:8px;border-top:1px dashed var(--line);padding-top:6px;font-size:14px}
 .events a{color:var(--forest);font-weight:600}
+.blz{display:inline-flex;gap:2px;vertical-align:-2px;margin-right:4px;padding:2px 3px;background:#8b6a4e;border-radius:3px}
+.blz i{display:block;width:5px;height:11px;border-radius:1px;background:rgba(255,255,255,.25)}
+.blz i.on{background:#f5a623;box-shadow:inset 0 0 0 1px rgba(0,0,0,.15)}
 </style>
 </head>
 <body>
@@ -93,9 +96,9 @@ footer{font-size:12px;color:var(--muted);margin-top:14px}
       <button class="fbtn" data-p="pAct">Activity ▾</button><button class="fbtn" data-p="pFeat">Features ▾</button><button class="fbtn" id="clearAll" hidden>Clear filters ✕</button>
     </div>
     <div class="pane" id="pDiff"><h4>Difficulty</h4><div class="grid2" id="diffs">
-      <label><input type="checkbox" value="0"> 🟢 Easy</label><label><input type="checkbox" value="1"> 🟡 Moderate</label>
-      <label><input type="checkbox" value="2"> 🟠 Hard</label><label><input type="checkbox" value="3"> 🟤 Strenuous</label></div>
-      <p class="hint">Rated by distance and climb together, the same scale the planner uses.</p><button class="done">Done</button></div>
+      <label><input type="checkbox" value="0"> <span class="blz"><i class="on"></i><i></i><i></i><i></i></span> Easy</label><label><input type="checkbox" value="1"> <span class="blz"><i class="on"></i><i class="on"></i><i></i><i></i></span> Moderate</label>
+      <label><input type="checkbox" value="2"> <span class="blz"><i class="on"></i><i class="on"></i><i class="on"></i><i></i></span> Hard</label><label><input type="checkbox" value="3"> <span class="blz"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></span> Strenuous</label></div>
+      <p class="hint">Trail blazes: the more blazes on the post, the harder the hike. Rated by distance and climb together, the same scale the planner uses.</p><button class="done">Done</button></div>
     <div class="pane" id="pLen"><h4>Length (whole hike, miles)</h4><div class="row">From <input type="number" id="lenMin" min="0" max="50" step="0.5" placeholder="0" inputmode="decimal"> to <input type="number" id="lenMax" min="0" max="50" step="0.5" placeholder="any" inputmode="decimal"> mi</div>
       <p class="hint">Want a set distance instead? Use "How far do you want to hike?" and longer trails are cut to fit.</p><button class="done">Done</button></div>
     <div class="pane" id="pClimb"><h4>Most climb: <span id="climbLab">any</span></h4><input type="range" id="climb" min="100" max="5000" step="100" value="5000" style="width:100%"><button class="done">Done</button></div>
@@ -133,7 +136,8 @@ function dec(s){const out=[];let i=0,la=0,lo=0;const n=()=>{let r=0,sh=0,b;do{b=
 function enc(pts){let o="",pl=0,pn=0;const e=v=>{v=v<0?~(v<<1):v<<1;let s="";while(v>=32){s+=String.fromCharCode((32|(v&31))+63);v>>=5}return s+String.fromCharCode(v+63)};for(const[a,b]of pts){const la=Math.round(a*1e5),lo=Math.round(b*1e5);o+=e(la-pl)+e(lo-pn);pl=la;pn=lo}return o}
 // planner's scale: rating = sqrt(climb ft × 2 × miles)
 // AllTrails-style words on the planner's scale (rating = sqrt(climb ft × 2 × miles)): 0 Easy <50, 1 Moderate <100, 2 Hard <150, 3 Strenuous
-const LEVELS=[[50,"Easy","#e3ece5","🟢"],[100,"Moderate","#f3ecdc","🟡"],[150,"Hard","#f7e6db","🟠"],[1e9,"Strenuous","#efdcd3","🟤"]];
+const LEVELS=[[50,"Easy","#e3ece5"],[100,"Moderate","#f3ecdc"],[150,"Hard","#f7e6db"],[1e9,"Strenuous","#efdcd3"]];
+const blaze=n=>`<span class="blz" aria-hidden="true">${[0,1,2,3].map(i=>`<i${i<=n?' class="on"':""}></i>`).join("")}</span>`;
 const level=r=>r==null?null:LEVELS.findIndex(l=>r<l[0]);
 const FEAT={w:"💧 Waterfall",v:"👀 Views",l:"🏞 Lake",r:"🌊 Creek",o:"🌲 Forest",x:"🦌 Wildlife",b:"🏖 Beach",c:"🕳 Cave",h:"♨️ Hot spring",i:"🏚 Historic",e:"⛺ Trail camp",y:"🏙 City park"};
 const ACT={d:"🐕 Dogs OK",n:"🚫🐕 No dogs",s:"🚼 Stroller OK",m:"🚵 Bikes",h:"🐎 Horses",k:"🎒 Backpacking",f:"🎣 Fishing",b:"🐦 Birding"};
@@ -295,7 +299,7 @@ function card(h,i){
     <div class="from">${esc(k[1])} · from ${esc(h.s)} · ${far}</div>
     ${h.cut?`<div class="cut">Turn around after ${fmt(h.rt/2)} mi (the whole hike is ${fmt(h.full.rt)} mi)</div>${h.also.length?`<div class="hint">Same start of the trail as the way to ${esc(h.also.slice(0,3).join(", "))}${h.also.length>3?" and more":""}</div>`:""}`:""}
     <div class="facts"><b>${fmt(h.rt)} mi</b> ${h.lp?"loop":"out and back"}${h.gain!=null?` · <b>${Math.round(h.gain).toLocaleString()} ft</b> climb`:""}
-      ${L0?`<span class="pill" style="background:${L0[2]}">${L0[3]} ${L0[1]}</span>`:'<span class="hint">climb shown in the planner</span>'}
+      ${L0?`<span class="pill" style="background:${L0[2]}">${blaze(h.lvl)}${L0[1]}</span>`:'<span class="hint">climb shown in the planner</span>'}
       ${cubOk?'<span class="pill" style="background:#fbe5dc;color:#8a3a10">👣 Cub-friendly</span>':""}${h.tb?'<span class="pill tb">★ Trailbook</span>':""}</div>
     <div class="time">⏱ About ${est(h)}</div>
     ${h.f||h.a?`<div class="icons">${[...(h.f||"")].filter(c=>FEAT[c]&&!(c==="w"&&h.k==="falls")).map(c=>`<span>${FEAT[c]}</span>`).join("")}${[...(h.a||"")].filter(c=>ACT[c]).map(c=>`<span>${ACT[c]}</span>`).join("")}</div>`:""}
