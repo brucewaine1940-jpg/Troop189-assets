@@ -1,8 +1,8 @@
 {
- "checked": "2026-12-16T04:45:30.331Z",
+ "checked": "2026-12-16T19:55:44.728Z",
  "counts": {
-  "ok": 321,
-  "blocked": 43,
+  "ok": 322,
+  "blocked": 42,
   "error": 6,
   "broken": 2
  },
@@ -132,10 +132,9 @@
    "reported": false
   },
   "https://www.bodie.com/plan/common-questions/": {
-   "kind": "ok",
-   "code": 200,
-   "moved": "",
-   "streak": 0,
+   "kind": "error",
+   "code": "UND_ERR_CONNECT_TIMEOUT",
+   "streak": 1,
    "reported": false
   },
   "https://www.nps.gov/depo/planyourvisit/hours.htm": {
@@ -211,7 +210,7 @@
   "https://www.history.navy.mil/content/history/museums/seabee/visit-us.html": {
    "kind": "error",
    "code": "UNABLE_TO_VERIFY_LEAF_SIGNATURE",
-   "streak": 37,
+   "streak": 38,
    "reported": true
   },
   "https://www.independent.com/2026/09/23/overnight-camping-to-resume-on-portions-of-santa-rosa-island-on-october-14/": {
@@ -346,7 +345,7 @@
   "https://islandpackers.com/whale-watching-tours": {
    "kind": "broken",
    "code": 404,
-   "streak": 37,
+   "streak": 38,
    "reported": true
   },
   "https://visitmdr.com/?p=5029": {
@@ -969,7 +968,7 @@
   "https://glendorahistoricalsociety.org/Castle.html": {
    "kind": "broken",
    "code": 404,
-   "streak": 5,
+   "streak": 6,
    "reported": true
   },
   "https://www.jmdc.org/dinosaur-dig": {
@@ -1273,9 +1272,10 @@
    "reported": false
   },
   "https://www.smmtc.org/traildays": {
-   "kind": "error",
-   "code": "UND_ERR_CONNECT_TIMEOUT",
-   "streak": 1,
+   "kind": "ok",
+   "code": 200,
+   "moved": "",
+   "streak": 0,
    "reported": false
   },
   "https://en.wikipedia.org/wiki/Hollywood_Walk_of_Fame": {
@@ -1460,8 +1460,9 @@
    "reported": false
   },
   "https://sfvaudubon.org/venue/sepulveda-basin-wildlife-area/": {
-   "kind": "blocked",
-   "code": 403,
+   "kind": "ok",
+   "code": 200,
+   "moved": "",
    "streak": 0,
    "reported": false
   },
@@ -1681,7 +1682,7 @@
   "https://uypprod.films.apps.nbcuni.com/programs/student-backlot-tour/": {
    "kind": "error",
    "code": "UND_ERR_CONNECT_TIMEOUT",
-   "streak": 5,
+   "streak": 6,
    "reported": true
   },
   "https://www.lacsd.org/community-outreach/tours-speaker-s-bureau/tours-program": {
@@ -1693,7 +1694,7 @@
   "https://www.gdscc.nasa.gov/index.php/tours": {
    "kind": "error",
    "code": "ERR_TLS_CERT_ALTNAME_INVALID",
-   "streak": 37,
+   "streak": 38,
    "reported": true
   },
   "https://dornsife.usc.edu/hyperbaric/chamber-tours/": {
@@ -1820,7 +1821,7 @@
   "https://flightpathmuseum.com/": {
    "kind": "error",
    "code": "ERR_SSL_TLSV1_ALERT_INTERNAL_ERROR",
-   "streak": 37,
+   "streak": 38,
    "reported": true
   },
   "https://www.museumofflying.com/": {
@@ -2096,7 +2097,7 @@
   "https://scoutcampsnw.org/camps/camp-meriwether/": {
    "kind": "error",
    "code": 526,
-   "streak": 37,
+   "streak": 38,
    "reported": true
   },
   "https://en.wikipedia.org/wiki/Goshen_Scout_Reservation": {
@@ -3031,11 +3032,6 @@
    "forest": "inyo",
    "title": "Hot Creek Closure Order",
    "url": "https://www.fs.usda.gov/r05/inyo/alerts/hot-creek-closure-order"
-  },
-  "/r05/inyo/alerts/bb-mine-closure-order": {
-   "forest": "inyo",
-   "title": "B&amp;B Mine Closure Order",
-   "url": "https://www.fs.usda.gov/r05/inyo/alerts/bb-mine-closure-order"
   },
   "/r05/inyo/alerts/food-and-refuse-storage-restrictions": {
    "forest": "inyo",
