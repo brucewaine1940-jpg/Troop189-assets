@@ -80865,7 +80865,7 @@
 {"type":"way","id":122223964,"nodes":[1366438196,7052244400],"tags":{"highway":"primary","name":"New Los Angeles Avenue","ref":"CA 23"}},
 {"type":"way","id":124240081,"center":{"lat":34.2200103,"lon":-118.9027766},"tags":{"access":"yes","amenity":"parking","capacity":"50","name":"Wildwood","parking":"surface"}},
 {"type":"way","id":124605314,"nodes":[95545657,6563426283,9095388628,3841898051,13510607726],"tags":{"highway":"unclassified","name":"Marin Street","surface":"asphalt"}},
-{"type":"way","id":124605320,"nodes":[1386563912,1386563876,9121166620,14400869578,14400869575,14400869572],"tags":{"highway":"unclassified","name":"West Drive","surface":"asphalt"}},
+{"type":"way","id":124605320,"nodes":[1386563912,1386563876,9121166620,14400869578,14400869575],"tags":{"highway":"unclassified","name":"West Drive","surface":"asphalt"}},
 {"type":"way","id":124624671,"nodes":[95582163,12677836613,95582164,95582165,95582166,95582167,95582168,95582169,95582170,95582171,95582172,95582173,95582174,12677797406,95582175,95582176,95582177,95582178,6133282195,95582179,95582180,12677797407,95582181,95582182,95475691],"tags":{"highway":"tertiary","name":"East Avenida de Los Arboles"}},
 {"type":"way","id":132686615,"nodes":[2477979676,1459468432,95489641,95489642,8201629238,95489643,95489644,95489646,95489647,8201629250,95489648,95489649,95489650,95489651,95489652,13607809048,11918935031,13607809050,13607809051],"tags":{"highway":"tertiary","name":"Mountain Trail Street"}},
 {"type":"way","id":175946649,"center":{"lat":34.2169267,"lon":-118.9069853},"tags":{"amenity":"parking"}},
@@ -81183,7 +81183,7 @@
 {"type":"way","id":698848511,"nodes":[9552999925,6562529960,7401118795,6562529961,6562529962,6562529963,6562529964,7137560850,6562529965,7137560852,6562529966,6562529967,6562529968,7137560854,6562529969,6562529970,6562529971,6562529972,6562529973,6562529974,6562529975,7137560853,7137560851,6562529976,7137560849,6562529977,7137560847,7137560844,7137560845,7137560841,7137560839,7137560838,7137560836,7137560834,7137560832,7137560831,7137560828,7137560826,6562529978,7137560823,6562529979],"tags":{"highway":"service"}},
 {"type":"way","id":698848512,"nodes":[6562529961,6562529980,6562529981,7137560840,6562529982,6562529983,7137560837,7137560835,7137560833,7137560830,7137560829,7137560827,6562529984,7137560822,6562531885],"tags":{"highway":"service"}},
 {"type":"way","id":698848513,"nodes":[95485018,6562529974],"tags":{"highway":"service"}},
-{"type":"way","id":698939631,"nodes":[14400869573,14400869575,95584921,95584920,95584919,95584917,95584915,95584913,95584911,9035802439],"tags":{"highway":"secondary","name":"West Hillcrest Drive","surface":"asphalt"}},
+{"type":"way","id":698939631,"nodes":[14400869573,14400869575],"tags":{"highway":"secondary","name":"West Hillcrest Drive","surface":"asphalt"}},
 {"type":"way","id":698939632,"nodes":[14400869573,14400869579,1386563898,1386563912],"tags":{"highway":"unclassified","name":"West Drive","surface":"asphalt"}},
 {"type":"way","id":701467535,"nodes":[95646054,3564377921,95646056,95646057,95646058,95428717,95646061,13140147523],"tags":{"highway":"secondary","name":"West Lynn Road","surface":"asphalt"}},
 {"type":"way","id":701467537,"nodes":[13510549366,13510549367],"tags":{"highway":"secondary","name":"South Ventu Park Road","surface":"asphalt"}},
@@ -81721,7 +81721,7 @@
 {"type":"way","id":1036693686,"nodes":[95268451,10733751468],"tags":{"highway":"secondary","name":"Lynn Road","surface":"asphalt"}},
 {"type":"way","id":1036693687,"nodes":[9121166622,9121166623],"tags":{"highway":"secondary","name":"Lynn Road","surface":"asphalt"}},
 {"type":"way","id":1036693688,"nodes":[95585167,95585166,9035802445,9035802444,5960434724,9121166621],"tags":{"highway":"secondary","name":"West Hillcrest Drive","surface":"asphalt"}},
-{"type":"way","id":1036693689,"nodes":[14400869572,14400869574,14400869576,95585178,9035802443,95585177,95585176,95585175,95585174,95585173,95585172,95585171],"tags":{"highway":"secondary","name":"West Hillcrest Drive","surface":"asphalt"}},
+{"type":"way","id":1036693689,"nodes":[14400869572,14400869574,14400869576],"tags":{"highway":"secondary","name":"West Hillcrest Drive","surface":"asphalt"}},
 {"type":"way","id":1036693692,"nodes":[95646318,95268445,10733751466],"tags":{"highway":"secondary","name":"Lynn Road","surface":"asphalt"}},
 {"type":"way","id":1036983745,"nodes":[9552999924,9552999918],"tags":{"highway":"residential"}},
 {"type":"way","id":1036983746,"nodes":[9552999918,9552999920,9552999919],"tags":{"access":"private","highway":"residential"}},
@@ -82786,7 +82786,10 @@
 {"type":"way","id":1582519665,"nodes":[13510612330,3682782701,4874559047,12719923055,14400869829],"tags":{"bicycle":"no","highway":"secondary","name":"North Moorpark Road","surface":"asphalt"}},
 {"type":"way","id":1591301687,"nodes":[13510604443,13510604442],"tags":{"highway":"secondary","name":"Borchard Road","surface":"asphalt"}},
 {"type":"way","id":1591301688,"nodes":[13510604444,13510604443],"tags":{"highway":"tertiary","name":"Newbury Road Connector"}},
-{"type":"way","id":1591301689,"nodes":[13510604444,95480631,5284583010,95480632,5284583009,95480634,95480635],"tags":{"highway":"secondary","name":"Borchard Road","surface":"asphalt"}}
+{"type":"way","id":1591301689,"nodes":[13510604444,95480631,5284583010,95480632,5284583009,95480634,95480635],"tags":{"highway":"secondary","name":"Borchard Road","surface":"asphalt"}},
+{"type":"way","id":1594957014,"nodes":[14400869575,14400869572],"tags":{"highway":"unclassified","name":"West Drive","surface":"asphalt"}},
+{"type":"way","id":1594957015,"nodes":[14400869575,95584921,95584920,95584919,95584917,95584915,95584913,95584911,9035802439],"tags":{"highway":"secondary","name":"West Hillcrest Drive","surface":"asphalt"}},
+{"type":"way","id":1594957016,"nodes":[14400869576,95585178,9035802443,95585177,95585176,95585175,95585174,95585173,95585172,95585171],"tags":{"highway":"secondary","name":"West Hillcrest Drive","surface":"asphalt"}}
 ]
 },
 "u":{"type":"FeatureCollection",
