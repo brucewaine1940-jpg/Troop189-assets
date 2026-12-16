@@ -223,7 +223,17 @@ for (const l of loops) { if (LP.some(o => hav(S[o.si].ll, S[l.si].ll) < 6000 && 
 const TR = [], byName = new Map(); trailC.forEach(c => (byName.get(c.nm) || byName.set(c.nm, []).get(c.nm)).push(c));
 const destEnds = hikes.map(c => D[c.j].ll);
 for (const [, list] of byName) list.sort((a, b) => a.m - a.on - (b.m - b.on) || b.on - a.on).slice(0, 2).forEach(c => { const end = NODES[c.ids[c.ids.length - 1]]; if (!destEnds.some(d => hav(d, end) < 150)) TR.push(c); });
-hikes = hikes.map(c => ({ ...c, type: "dest" })).concat(TR.map(c => ({ ...c, type: "trail" })), LP.map(c => ({ ...c, type: "loop" })));
+// parks whose trails are unnamed and don't loop: walk out to the park's farthest trail point
+const covered = new Set([...hikes, ...TR, ...LP].map(c => S[c.si].park).filter(Boolean)), PW = [];
+S.forEach((s, si) => {
+  const k = s.park; if (!k || covered.has(k) || k.diag > 15000) return;
+  const { prev, real } = reach(s.node); let best = null;
+  for (const [v, m] of real) if (m <= 3 * 1609.344 && (!best || m > best[1]) && parkAt(NODES[v]) === k) best = [v, m];
+  if (!best || best[1] < 300) return; covered.add(k);
+  PW.push({ si, nm: `${k.name} Trail`, m: best[1], ids: pathTo(prev, s.node, best[0]) });
+});
+hikes = hikes.map(c => ({ ...c, type: "dest" })).concat(TR.map(c => ({ ...c, type: "trail" })), PW.map(c => ({ ...c, type: "trail" })), LP.map(c => ({ ...c, type: "loop" })));
+console.log(`${PW.length} park walks`);
 console.log(`${hikes.length} hikes found (${TR.length} named trails, ${LP.length} loops)`);
 
 // ---------- climb: sample the terrain along each route ----------
@@ -308,6 +318,7 @@ for (const c of hikes) {
     r: rating ?? undefined, via: via ? via[0] : undefined, p: enc(simplify(ll, 8)), e: prof ? encNums(prof) : undefined });
   if (++done % 250 === 0) console.log(`  ${done}/${hikes.length} measured`);
 }
+{ const keep = []; for (const h of out) { if (h.lp && keep.some(o => o.lp && o.n === h.n && Math.abs(o.mi - h.mi) < 0.2 && Math.abs(o.sl[0] - h.sl[0]) + Math.abs(o.sl[1] - h.sl[1]) < 0.03)) continue; keep.push(h); } out.length = 0; out.push(...keep); }
 { const cnt = new Map(); out.forEach(h => h.lp && cnt.set(h.n, (cnt.get(h.n) || 0) + 1)); out.forEach(h => { if (h.lp && cnt.get(h.n) > 1) h.n += ` (${h.mi} mi)`; }); }
 // short, stable ids
 const idOf = s => { let h = 2166136261; for (const ch of s) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); };
