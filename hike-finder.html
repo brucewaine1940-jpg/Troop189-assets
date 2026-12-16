@@ -40,6 +40,11 @@ label.small{font-size:13px;color:var(--muted);display:flex;flex-direction:column
 .k{background:var(--forest-soft);color:var(--forest)}
 .card .go{margin-top:8px;display:flex;gap:8px}
 .card .go a{font-weight:700;color:var(--forest)}
+.cut{font-size:14px;margin-top:4px;color:#8a3a10;font-weight:600}
+input[type=number]{font:16px var(--body);padding:9px 10px;border:1px solid var(--line);border-radius:8px;width:110px;min-height:42px}
+.chip.cub{border-color:var(--blaze)}.chip.cub.on{background:var(--blaze);border-color:var(--blaze)}
+.from-bar{background:var(--forest-soft);border-radius:10px;padding:8px 10px;margin:8px 0;font-size:14px;display:flex;gap:8px;align-items:center;justify-content:space-between}
+.from-bar button{min-height:32px;padding:4px 10px}
 .hint{font-size:13px;color:var(--muted)}
 .more{display:block;margin:12px auto}
 footer{font-size:12px;color:var(--muted);margin-top:14px}
@@ -52,22 +57,25 @@ footer{font-size:12px;color:var(--muted);margin-top:14px}
 <div class="panel">
   <div class="search">
     <div class="row">
-      <input type="text" id="where" placeholder="ZIP, city or place (e.g. 90004, Pasadena)" aria-label="Where" autocomplete="postal-code">
+      <input type="text" id="where" placeholder="ZIP, city, park or trailhead (e.g. 91402, Wilacre Park)" aria-label="Starting point" autocomplete="postal-code">
       <button class="primary" id="go">Search</button>
       <button id="me" title="Use my location">Near me</button>
     </div>
     <div class="row">
-      <label class="small">Within<select id="radius"><option value="5">5 mi</option><option value="10">10 mi</option><option value="15">15 mi</option><option value="25" selected>25 mi</option><option value="50">50 mi</option><option value="100">100 mi</option></select></label>
-      <label class="small">Round trip<select id="len"><option value="">Any length</option><option value="0-3">Under 3 mi</option><option value="3-6">3–6 mi</option><option value="6-10">6–10 mi</option><option value="10-99">10 mi or more</option></select></label>
+      <label class="small">Within<select id="radius"><option value="3">3 mi</option><option value="5">5 mi</option><option value="10" selected>10 mi</option><option value="15">15 mi</option><option value="25">25 mi</option><option value="50">50 mi</option></select></label>
+      <label class="small">How far do you want to hike?<span><input type="number" id="want" min="0.25" max="30" step="0.25" placeholder="any" inputmode="decimal"> mi total</span></label>
       <label class="small">Difficulty<select id="diff"><option value="">Any</option><option value="0">Easiest</option><option value="1">Up to moderate</option><option value="2">Up to moderately strenuous</option><option value="3">Strenuous and harder</option></select></label>
-      <label class="small">Sort<select id="sort"><option value="near">Closest</option><option value="short">Shortest</option><option value="easy">Easiest</option></select></label>
+      <label class="small">Sort<select id="sort"><option value="near">Closest</option><option value="fit">Closest to my length</option><option value="easy">Easiest</option></select></label>
     </div>
     <div class="chips" id="kinds">
-      <span class="chip" data-k="falls">💧 Waterfall</span><span class="chip" data-k="peak">⛰ Peak</span><span class="chip" data-k="camp">⛺ Trail camp</span>
+      <span class="chip cub" data-k="cub" title="Up to 2.5 miles total, gentle climb">👣 Short &amp; easy (Cubs)</span>
+      <span class="chip" data-k="loop">🔁 Loop</span><span class="chip" data-k="trail">🥾 Trail</span><span class="chip" data-k="falls">💧 Waterfall</span><span class="chip" data-k="peak">⛰ Peak</span><span class="chip" data-k="camp">⛺ Trail camp</span>
       <span class="chip" data-k="view">👀 Viewpoint</span><span class="chip" data-k="water">🚰 Spring</span><span class="chip" data-k="saddle">〰 Saddle</span>
       <span class="chip" data-k="tb">★ Trailbook picks</span>
     </div>
+    <p class="hint" style="margin:8px 0 0">Set a length and longer trails are cut to fit: you get the turnaround point and the climb for just that part. Tap a dot on the map to see only the hikes from that trailhead.</p>
   </div>
+  <div id="fromBar"></div>
   <div class="count" id="count">Loading the hike list…</div>
   <div id="list"></div>
   <button class="more" id="more" hidden>Show more</button>
@@ -80,27 +88,40 @@ footer{font-size:12px;color:var(--muted);margin-top:14px}
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const hav=(a,b)=>{const R=6371008.8,t=Math.PI/180,dl=(b[0]-a[0])*t,dn=(b[1]-a[1])*t,x=Math.sin(dl/2)**2+Math.cos(a[0]*t)*Math.cos(b[0]*t)*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(x))};
-const MI=1609.344;
+const MI=1609.344,FT=3.28084;
+function decNums(s){const out=[];let i=0,v=0;while(i<s.length){let r=0,sh=0,b;do{b=s.charCodeAt(i++)-63;r|=(b&31)<<sh;sh+=5}while(b>=32);v+=r&1?~(r>>1):r>>1;out.push(v)}return out}
 function dec(s){const out=[];let i=0,la=0,lo=0;const n=()=>{let r=0,sh=0,b;do{b=s.charCodeAt(i++)-63;r|=(b&31)<<sh;sh+=5}while(b>=32);return r&1?~(r>>1):r>>1};while(i<s.length){la+=n();lo+=n();out.push([la/1e5,lo/1e5])}return out}
 function enc(pts){let o="",pl=0,pn=0;const e=v=>{v=v<0?~(v<<1):v<<1;let s="";while(v>=32){s+=String.fromCharCode((32|(v&31))+63);v>>=5}return s+String.fromCharCode(v+63)};for(const[a,b]of pts){const la=Math.round(a*1e5),lo=Math.round(b*1e5);o+=e(la-pl)+e(lo-pn);pl=la;pn=lo}return o}
-// same scale as the planner: rating = sqrt(climb ft × 2 × miles), round trip
+// planner's scale: rating = sqrt(climb ft × 2 × miles)
 const LEVELS=[[50,"Easiest","#e3ece5"],[100,"Moderate","#e1eaf2"],[150,"Moderately strenuous","#f3ecdc"],[200,"Strenuous","#f7e6db"],[1e9,"Very strenuous","#fbe5dc"]];
 const level=r=>r==null?null:LEVELS.findIndex(l=>r<l[0]);
-const KIND={falls:["💧","Waterfall","v"],peak:["⛰","Peak","v"],camp:["⛺","Trail camp","c"],view:["👀","Viewpoint","v"],water:["🚰","Spring","w"],saddle:["〰","Saddle","v"]};
+const KIND={loop:["🔁","Loop","v"],trail:["🥾","Trail","v"],falls:["💧","Waterfall","v"],peak:["⛰","Peak","v"],camp:["⛺","Trail camp","c"],view:["👀","Viewpoint","v"],water:["🚰","Spring","w"],saddle:["〰","Saddle","v"]};
+const CUB_MAX_MI=2.5,CUB_MAX_FT=400;
 
 // ---------- map ----------
-const map=L.map("map",{zoomControl:true}).setView([34.2,-118.2],9);
+const map=L.map("map",{zoomControl:true}).setView([34.2,-118.4],10);
 L.tileLayer("https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/{z}/{y}/{x}",{maxZoom:17,maxNativeZoom:16,attribution:"USGS The National Map"}).addTo(map);
 const dots=L.layerGroup().addTo(map),routeL=L.layerGroup().addTo(map);let here=null;
 
-// ---------- data ----------
-let DATA=null,ALL=[],center=null,placeName="",shown=40;const want=new Set();
-fetch("hikes/socal.json").then(r=>r.json()).then(d=>{DATA=d;
-  ALL=d.hikes.map(h=>({...h,type:"hike",rt:h.mi*2,lvl:level(h.r)})).concat(d.trips.map(t=>({...t,type:"trip"})));
-  $("#credit").textContent=`${d.count.toLocaleString()} hikes found automatically from OpenStreetMap trails (updated ${d.built}), plus ${d.trips.length} Trailbook trips. ${d.credit}`;
+// ---------- data: an index, then one file per map square, loaded as needed ----------
+let IDX=null,TRIPS=[],center=null,placeName="",shown=40,fromStart=null;const want=new Set(),loaded=new Map();
+const HIKES=()=>[...loaded.values()].flat();
+async function loadNear(c,radM){
+  if(!IDX||!c)return;const d=IDX.cell,dy=radM/111000+0.05,dx=dy/Math.cos(c[0]*Math.PI/180),jobs=[];
+  for(let y=Math.floor((c[0]-dy)/d);y<=Math.floor((c[0]+dy)/d);y++)for(let x=Math.floor((c[1]-dx)/d);x<=Math.floor((c[1]+dx)/d);x++){
+    const k=y+"_"+x;if(!IDX.cells[k]||loaded.has(k))continue;
+    jobs.push(fetch(`hikes/${IDX.dir}/${k}.json`).then(r=>r.json()).then(list=>loaded.set(k,list.map(prep))).catch(()=>{}))}
+  if(jobs.length){$("#count").textContent="Loading hikes near there…";await Promise.all(jobs)}
+}
+function prep(h){
+  const rt=h.lp?h.mi:h.mi*2,gain=h.up==null?null:h.lp?h.up:h.up+h.dn;
+  return {...h,type:"hike",rt,gain,lvl:level(h.r),prof:h.e?decNums(h.e):null}
+}
+fetch("hikes/socal.json").then(r=>r.json()).then(async d=>{IDX=d;TRIPS=d.trips.map(t=>({...t,type:"trip"}));
+  $("#credit").textContent=`${d.count.toLocaleString()} hikes found automatically from OpenStreetMap trails and parks (updated ${d.built}), plus ${d.trips.length} Trailbook trips. ${d.credit}`;
   let last=null;try{last=JSON.parse(localStorage.getItem("hm_find")||"null")}catch(e){}
-  if(last&&last.c){center=last.c;placeName=last.n||"";$("#where").value=last.q||"";$("#radius").value=last.r||"25"}
-  render();
+  if(last&&last.c){center=last.c;placeName=last.n||"";$("#where").value=last.q||"";if(last.r)$("#radius").value=last.r;if(last.w)$("#want").value=last.w}
+  await loadNear(center,+$("#radius").value*MI);render(true);
 }).catch(()=>{$("#count").textContent="The hike list couldn't load. Try again in a moment."});
 
 // ---------- where ----------
@@ -111,66 +132,104 @@ async function geocode(q){
   try{const r=await fetch(u,{headers:{Accept:"application/json"}});const j=await r.json();if(j&&j[0])return{c:[+j[0].lat,+j[0].lon],n:j[0].display_name.split(",").slice(0,2).join(",")}}catch(e){}
   return null;
 }
+async function go(c,n){center=c;placeName=n;shown=40;fromStart=null;save();await loadNear(center,+$("#radius").value*MI);render(true)}
 async function search(){
   $("#count").textContent="Finding that place…";
   const g=await geocode($("#where").value);
-  if(!g){$("#count").textContent="Couldn't find that place. Try a ZIP code or a city name.";return}
-  center=g.c;placeName=g.n;shown=40;save();render(true);
+  if(!g){$("#count").textContent="Couldn't find that place. Try a ZIP code, a city or a park name.";return}
+  go(g.c,g.n);
 }
-function save(){try{localStorage.setItem("hm_find",JSON.stringify({c:center,n:placeName,q:$("#where").value,r:$("#radius").value}))}catch(e){}}
+function save(){try{localStorage.setItem("hm_find",JSON.stringify({c:center,n:placeName,q:$("#where").value,r:$("#radius").value,w:$("#want").value}))}catch(e){}}
 $("#go").onclick=search;$("#where").addEventListener("keydown",e=>{if(e.key==="Enter")search()});
 $("#me").onclick=()=>{if(!navigator.geolocation){alert("This browser can't share your location.");return}
   $("#count").textContent="Finding your location…";
-  navigator.geolocation.getCurrentPosition(p=>{center=[p.coords.latitude,p.coords.longitude];placeName="your location";$("#where").value="";shown=40;save();render(true)},
+  navigator.geolocation.getCurrentPosition(p=>{$("#where").value="";go([p.coords.latitude,p.coords.longitude],"your location")},
     ()=>{$("#count").textContent="Location wasn't shared. Type a ZIP code or city instead."},{timeout:10000})};
-["radius","len","diff","sort"].forEach(id=>$("#"+id).onchange=()=>{shown=40;save();render(true)});
+$("#radius").onchange=async()=>{shown=40;save();await loadNear(center,+$("#radius").value*MI);render(true)};
+["diff","sort"].forEach(id=>$("#"+id).onchange=()=>{shown=40;render()});
+let wt;$("#want").oninput=()=>{clearTimeout(wt);wt=setTimeout(()=>{shown=40;save();if($("#want").value&&$("#sort").value==="near")$("#sort").value="fit";render()},350)};
 $("#kinds").onclick=e=>{const c=e.target.closest(".chip");if(!c)return;c.classList.toggle("on");c.classList.contains("on")?want.add(c.dataset.k):want.delete(c.dataset.k);shown=40;render()};
 $("#more").onclick=()=>{shown+=40;render()};
+
+// ---------- cut a hike to the length asked for ----------
+function climbOf(prof,toM){ // up and down (ft) over the first toM meters, 10 ft steps ignored
+  if(!prof)return null;const n=Math.min(prof.length-1,Math.max(1,Math.round(toM/100)));let up=0,dn=0,ref=prof[0];
+  for(let i=1;i<=n;i++){const v=prof[i];if(v-ref>10){up+=v-ref;ref=v}else if(ref-v>10){dn+=ref-v;ref=v}}return[up,dn]
+}
+function cutAt(ll,m){let acc=0;const o=[ll[0]];for(let i=1;i<ll.length;i++){const d=hav(ll[i-1],ll[i]);if(acc+d>=m){const f=(m-acc)/d;o.push([ll[i-1][0]+(ll[i][0]-ll[i-1][0])*f,ll[i-1][1]+(ll[i][1]-ll[i-1][1])*f]);return o}acc+=d;o.push(ll[i])}return o}
+function variants(range){ // range: {lo,hi,target} in miles total, or null
+  const out=[],seen=new Map();
+  for(const h of HIKES()){
+    if(!range||h.lp||h.rt<=range.hi){if(!range||(h.rt>=range.lo&&h.rt<=range.hi))out.push(h);continue}
+    // too long: walk out half the length, then turn around
+    const ll=dec(h.p),oneM=range.target/2*MI,part=cutAt(ll,oneM),end=part[part.length-1];
+    // the same first stretch from the same start (toward several places) is listed once
+    const same=(seen.get(h.sl.join())||[]).find(o=>hav(o.dl,end)<150);
+    if(same){if(h.rt<same.full.rt){same.also.push(same.n);Object.assign(same,{n:h.n,k:h.k,full:h,via:h.via})}else if(!same.also.includes(h.n)&&same.n!==h.n)same.also.push(h.n);continue}
+    const c=climbOf(h.prof,oneM),gain=c?c[0]+c[1]:null,rt=range.target;
+    const v={...h,cut:true,full:h,part,dl:end,rt,mi:rt/2,gain,also:[],lvl:gain==null?null:level(Math.sqrt(gain*2*rt))};
+    (seen.get(h.sl.join())||seen.set(h.sl.join(),[]).get(h.sl.join())).push(v);out.push(v);
+  }
+  return out;
+}
 
 // ---------- results ----------
 let cur=[];
 function render(fit){
-  if(!DATA)return;
-  const rad=+$("#radius").value*MI,[lo,hi]=($("#len").value||"0-999").split("-").map(Number),dmax=$("#diff").value,srt=$("#sort").value;
-  const onlyTb=want.has("tb"),kinds=[...want].filter(k=>k!=="tb");
-  cur=ALL.filter(h=>{
-    h.d=center?hav(center,h.sl):null;
-    if(center&&h.d>rad)return false;
+  if(!IDX)return;
+  const rad=+$("#radius").value*MI,dmax=$("#diff").value,srt=$("#sort").value,w=parseFloat($("#want").value);
+  const cub=want.has("cub"),onlyTb=want.has("tb"),kinds=[...want].filter(k=>!["tb","cub"].includes(k));
+  const range=w>0?{lo:w*0.75,hi:w*1.25,target:w}:cub?{lo:0.5,hi:CUB_MAX_MI,target:1.5}:null;
+  if(!center){$("#count").innerHTML="Type a ZIP code, city or park, or tap <b>Near me</b>.";$("#list").innerHTML="";$("#more").hidden=true;dots.clearLayers();return}
+  const pool=variants(range).concat(TRIPS);
+  cur=pool.filter(h=>{
+    h.d=hav(center,h.sl);if(h.d>rad)return false;
+    if(fromStart&&h.sl.join()!==fromStart)return false;
     if(onlyTb&&!h.tb)return false;
-    if(h.type==="trip")return !kinds.length&&!$("#len").value&&dmax==="";
+    if(h.type==="trip")return !kinds.length&&!range&&dmax==="";
     if(kinds.length&&!kinds.includes(h.k))return false;
-    if(h.rt<lo||h.rt>=hi)return false;
+    if(cub&&(h.rt>CUB_MAX_MI||(h.gain!=null&&h.gain>CUB_MAX_FT)))return false;
     if(dmax!==""){if(h.lvl==null)return false;if(dmax==="3"?h.lvl<3:h.lvl>+dmax)return false}
     return true});
-  const by={near:(a,b)=>(a.d??0)-(b.d??0),short:(a,b)=>(a.rt??99)-(b.rt??99),easy:(a,b)=>(a.r??1e9)-(b.r??1e9)}[srt];
-  cur.sort((a,b)=>by(a,b)||(b.tb?1:0)-(a.tb?1:0));
-  $("#count").innerHTML=center?`<b>${cur.length.toLocaleString()}</b> hike${cur.length===1?"":"s"} within ${$("#radius").value} mi of ${esc(placeName)}`:`<b>${cur.length.toLocaleString()}</b> hikes. Search a ZIP or city to see the ones near you.`;
-  $("#list").innerHTML=cur.slice(0,shown).map((h,i)=>card(h,i)).join("")||'<p class="hint">No hikes match. Try a bigger distance or fewer filters.</p>';
+  const tgt=range?range.target:0;
+  const by={near:(a,b)=>a.d-b.d,fit:(a,b)=>Math.abs((a.rt??tgt)-tgt)+(a.cut?0.3:0)-Math.abs((b.rt??tgt)-tgt)-(b.cut?0.3:0)||a.d-b.d,easy:(a,b)=>(a.lvl??9)-(b.lvl??9)||(a.gain??1e9)-(b.gain??1e9)||a.d-b.d}[srt];
+  // whole hikes before cut ones at the same distance; Trailbook picks first among equals
+  cur.sort((a,b)=>by(a,b)||(a.cut?1:0)-(b.cut?1:0)||(b.tb?1:0)-(a.tb?1:0));
+  const st=fromStart&&cur[0]?cur[0].s:"";
+  $("#fromBar").innerHTML=fromStart?`<div class="from-bar"><span>Only hikes from <b>${esc(st||"this trailhead")}</b></span><button id="allStarts">Show all</button></div>`:"";
+  if(fromStart)$("#allStarts").onclick=()=>{fromStart=null;render()};
+  $("#count").innerHTML=`<b>${cur.length.toLocaleString()}</b> hike${cur.length===1?"":"s"} within ${$("#radius").value} mi of ${esc(placeName)}${range?` · about ${range.lo===0.5?"0.5–2.5":(+range.target).toFixed(2).replace(/\.?0+$/,"")} mi`:""}`;
+  $("#list").innerHTML=cur.slice(0,shown).map((h,i)=>card(h,i)).join("")||'<p class="hint">No hikes match. Try a bigger distance, another length or fewer filters.</p>';
   $("#more").hidden=cur.length<=shown;
-  // map: start points of the results
   dots.clearLayers();
-  if(here)map.removeLayer(here);here=center?L.circleMarker(center,{radius:7,color:"#fff",weight:2,fillColor:"#2f6fa3",fillOpacity:1}).bindTooltip(placeName).addTo(map):null;
-  const seen=new Set();cur.slice(0,400).forEach((h,i)=>{const k=h.sl.join();if(seen.has(k))return;seen.add(k);
-    L.circleMarker(h.sl,{radius:6,color:"#fff",weight:2,fillColor:h.tb?"#c4561b":"#24553f",fillOpacity:.95}).bindTooltip(esc(h.s||h.n)).on("click",()=>select(i,true)).addTo(dots)});
-  if(fit){const pts=cur.slice(0,60).map(h=>h.sl).concat(center?[center]:[]);if(pts.length)map.fitBounds(pts,{padding:[30,30],maxZoom:13})}
+  if(here)map.removeLayer(here);here=L.circleMarker(center,{radius:7,color:"#fff",weight:2,fillColor:"#2f6fa3",fillOpacity:1}).bindTooltip(placeName).addTo(map);
+  const starts=new Map();for(const h of (fromStart?cur:pool.filter(h=>h.d<=rad)))if(!starts.has(h.sl.join()))starts.set(h.sl.join(),h);
+  for(const [k,h] of starts)L.circleMarker(h.sl,{radius:k===fromStart?9:6,color:"#fff",weight:2,fillColor:h.tb?"#c4561b":"#24553f",fillOpacity:.95}).bindTooltip(esc(h.s||h.n)+" · tap for its hikes")
+    .on("click",()=>{fromStart=fromStart===k?null:k;shown=40;render();document.querySelector(".panel").scrollTop=0}).addTo(dots);
+  if(fit){const pts=cur.slice(0,60).map(h=>h.sl).concat([center]);map.fitBounds(pts,{padding:[30,30],maxZoom:14})}
   document.querySelectorAll(".card").forEach(el=>{el.onclick=e=>{if(e.target.closest("a"))return;select(+el.dataset.i)}});
 }
+const fmt=v=>(Math.round(v*10)/10).toFixed(1);
 function plannerLink(h){
   if(h.type==="trip")return `hike-master.html#trip=${encodeURIComponent(h.tb)}`;
-  const p=new URLSearchParams();if(h.tb)p.set("trip",h.tb);p.set("oab","1");p.set("r",enc([h.sl,h.dl]));p.set("t",`1.${KIND[h.k][2]}.${h.n}`);p.set("n",`${h.n} from ${h.s}`);p.set("sn",h.s);
+  const p=new URLSearchParams();if(h.tb)p.set("trip",h.tb);
+  if(h.lp)p.set("r",enc([h.sl,...(h.w||[]),h.sl]));
+  else{p.set("oab","1");p.set("r",enc([h.sl,h.dl]));if(!h.cut&&h.k!=="trail")p.set("t",`1.${KIND[h.k][2]}.${h.n}`)}
+  p.set("n",h.cut?`${fmt(h.rt)} mi toward ${h.n} from ${h.s}`:`${h.n} from ${h.s}`);p.set("sn",h.s);
   return "hike-master.html#"+p.toString();
 }
 function card(h,i){
-  h.s=h.s&&h.s[0].toUpperCase()+h.s.slice(1);const far=h.d!=null?`${(h.d/MI).toFixed(h.d<16000?1:0)} mi away`:"";
-  if(h.type==="trip")return `<div class="card" data-i="${i}"><h3>${esc(h.n)}</h3><div class="from">${esc(h.s)}${far?" · "+far:""}</div>
-    <div class="facts"><span class="pill tb">★ Trailbook pick</span><span class="hint">Your troop's trip list; open it to plan the route.</span></div>
+  h.s=h.s&&h.s[0].toUpperCase()+h.s.slice(1);const far=`${(h.d/MI).toFixed(h.d<16000?1:0)} mi away`;
+  if(h.type==="trip")return `<div class="card" data-i="${i}"><h3>${esc(h.n)}</h3><div class="from">${esc(h.s)} · ${far}</div>
+    <div class="facts"><span class="pill tb">★ Trailbook pick</span><span class="hint">From your troop's trip list; open it to plan the route.</span></div>
     <div class="go"><a href="${plannerLink(h)}">Plan this trip →</a></div></div>`;
-  const L0=h.lvl!=null?LEVELS[h.lvl]:null,k=KIND[h.k];
-  return `<div class="card" data-i="${i}"><h3>${k[0]} ${esc(h.n)}</h3>
-    <div class="from">${esc(k[1])} · from ${esc(h.s)}${far?" · "+far:""}</div>
-    <div class="facts"><b>${h.rt.toFixed(1)} mi</b> round trip${h.up!=null?` · <b>${(h.up+h.dn).toLocaleString()} ft</b> climb`:""}${h.hi?` · top ${h.hi.toLocaleString()} ft`:""}
-      ${L0?`<span class="pill" style="background:${L0[2]}">${L0[1]}</span>`:'<span class="hint">difficulty coming soon</span>'}
-      ${h.tb?'<span class="pill tb">★ Trailbook</span>':""}</div>
+  const L0=h.lvl!=null?LEVELS[h.lvl]:null,k=KIND[h.k],cubOk=h.rt<=CUB_MAX_MI&&h.gain!=null&&h.gain<=CUB_MAX_FT;
+  return `<div class="card" data-i="${i}"><h3>${k[0]} ${h.cut?"Toward ":""}${esc(h.n)}</h3>
+    <div class="from">${esc(k[1])}${h.pk&&!h.n.includes(h.pk)?" in "+esc(h.pk):""} · from ${esc(h.s)} · ${far}</div>
+    ${h.cut?`<div class="cut">Turn around after ${fmt(h.rt/2)} mi (the whole hike is ${fmt(h.full.rt)} mi)</div>${h.also.length?`<div class="hint">Same start of the trail as the way to ${esc(h.also.slice(0,3).join(", "))}${h.also.length>3?" and more":""}</div>`:""}`:""}
+    <div class="facts"><b>${fmt(h.rt)} mi</b> ${h.lp?"loop":"out and back"}${h.gain!=null?` · <b>${Math.round(h.gain).toLocaleString()} ft</b> climb`:""}
+      ${L0?`<span class="pill" style="background:${L0[2]}">${L0[1]}</span>`:'<span class="hint">climb shown in the planner</span>'}
+      ${cubOk?'<span class="pill" style="background:#fbe5dc;color:#8a3a10">👣 Cub-friendly</span>':""}${h.tb?'<span class="pill tb">★ Trailbook</span>':""}</div>
     ${h.via?`<div class="hint">Mostly on ${esc(h.via)}</div>`:""}
     <div class="go"><a href="${plannerLink(h)}">Plan this hike →</a><span class="hint">Computer-planned route: check it before you go.</span></div></div>`;
 }
@@ -178,11 +237,13 @@ function select(i,scroll){
   const h=cur[i];if(!h)return;document.querySelectorAll(".card.sel").forEach(e=>e.classList.remove("sel"));
   const el=document.querySelector(`.card[data-i="${i}"]`);if(el){el.classList.add("sel");if(scroll)el.scrollIntoView({block:"nearest",behavior:"smooth"})}
   routeL.clearLayers();
-  if(h.p){const ll=dec(h.p);L.polyline(ll,{color:"#c4561b",weight:5}).addTo(routeL);
-    L.circleMarker(h.sl,{radius:7,color:"#fff",weight:2,fillColor:"#24553f",fillOpacity:1}).bindTooltip("Start: "+esc(h.s)).addTo(routeL);
-    L.circleMarker(h.dl,{radius:7,color:"#fff",weight:2,fillColor:"#c4561b",fillOpacity:1}).bindTooltip(esc(h.n)).addTo(routeL);
-    map.fitBounds(ll,{padding:[40,40]})}
-  else map.setView(h.sl,13);
+  if(!h.p){map.setView(h.sl,14);return}
+  const ll=dec(h.p);
+  if(h.cut){L.polyline(ll,{color:"#c4561b",weight:3,opacity:.35,dashArray:"4 6"}).bindTooltip("Rest of the trail to "+esc(h.n)).addTo(routeL)}
+  const line=h.cut?h.part:ll;L.polyline(line,{color:"#c4561b",weight:5}).addTo(routeL);
+  L.circleMarker(h.sl,{radius:7,color:"#fff",weight:2,fillColor:"#24553f",fillOpacity:1}).bindTooltip("Start: "+esc(h.s)).addTo(routeL);
+  if(!h.lp)L.circleMarker(h.dl,{radius:7,color:"#fff",weight:2,fillColor:"#c4561b",fillOpacity:1}).bindTooltip(h.cut?"Turn around here":esc(h.n)).addTo(routeL);
+  map.fitBounds(line,{padding:[40,40],maxZoom:16});
 }
 </script>
 </body>
