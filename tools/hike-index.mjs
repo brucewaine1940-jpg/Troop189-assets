@@ -239,7 +239,7 @@ const cands = [], trailC = [], loops = [];
 const LOOP_MIN = 800, LOOP_MAX = 6 * 1609.344, TRAIL_MAX = 4 * 1609.344;
 S.forEach((s, si) => {
   const { found, prev, real } = reach(s.node);
-  found.filter(([j, m]) => m >= MIN_ONE_WAY_M && hav(s.ll, D[j].ll) > 250).sort((a, b) => a[1] - b[1]).slice(0, PER_START)
+  found.filter(([j, m]) => m >= 250 && hav(s.ll, D[j].ll) > 150).sort((a, b) => a[1] - b[1]).slice(0, PER_START)
     .forEach(([j, m]) => cands.push({ si, j, m, ids: pathTo(prev, s.node, D[j].node) }));
   // named trails: walk each named trail reached from here to its far end (within 4 mi)
   const farOn = new Map();
