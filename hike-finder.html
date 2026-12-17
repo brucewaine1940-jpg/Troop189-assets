@@ -151,7 +151,7 @@ const ACT={d:"🐕 Dogs OK",n:"🚫🐕 No dogs",s:"🚼 Stroller OK",m:"🚵 Bi
 const PACES=[["Cubs",1.0,700],["Scouts",1.5,1000]];
 const hrs=h=>h<0.75?`${Math.max(15,Math.round(h*4)*15)} min`:`${(Math.round(h*2)/2).toString().replace(".5","½")} hr`;
 const est=h=>PACES.map(([n,mph,up])=>`${n} ${hrs(h.rt/mph+(h.gain||0)/up)}`).join(" · ");
-const KIND={loop:["🔁","Loop","v"],trail:["🥾","Trail","v"],falls:["💧","Waterfall","v"],peak:["⛰","Peak","v"],camp:["⛺","Trail camp","c"],view:["👀","Viewpoint","v"],water:["🚰","Spring","w"],saddle:["〰","Saddle","v"]};
+const KIND={loop:["🔁","Loop","v"],cave:["🕳","Cave","v"],trail:["🥾","Trail","v"],falls:["💧","Waterfall","v"],peak:["⛰","Peak","v"],camp:["⛺","Trail camp","c"],view:["👀","Viewpoint","v"],water:["🚰","Spring","w"],saddle:["〰","Saddle","v"]};
 const CUB_MAX_MI=2.5,CUB_MAX_FT=400;
 
 // ---------- map ----------

@@ -98,7 +98,7 @@ const PCELL = 0.02, PGRID = new Map();
 PARKS.forEach((k, i) => { for (let y = Math.floor(k.bb[0] / PCELL); y <= Math.floor(k.bb[2] / PCELL); y++) for (let x = Math.floor(k.bb[1] / PCELL); x <= Math.floor(k.bb[3] / PCELL); x++) { if (k.diag > 60000) continue; const g = y + "," + x; (PGRID.get(g) || PGRID.set(g, []).get(g)).push(i); } });
 const inRing = (ll, r) => { let o = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) { const a = r[i], b = r[j]; if ((a[0] > ll[0]) !== (b[0] > ll[0]) && ll[1] < (b[1] - a[1]) * (ll[0] - a[0]) / (b[0] - a[0]) + a[1]) o = !o; } return o; };
 function areaAt(ll) { // smallest named park / forest / wilderness of any size
-  let best = null, rank = k => k.kind === "protected" ? 1 : 0;
+  let best = null, rank = k => /^(wild|np|sp|park)$/.test(k.kind) || k.kind === "reserve" && k.diag < 20000 ? 0 : k.kind === "nf" ? 1 : 2;
   for (const k of PARKS) { if (ll[0] < k.bb[0] || ll[0] > k.bb[2] || ll[1] < k.bb[1] || ll[1] > k.bb[3]) continue;
     if (best && (rank(k) > rank(best) || rank(k) === rank(best) && k.diag >= best.diag)) continue; if (k.rings.some(r => inRing(ll, r))) best = k; }
   return best;
@@ -150,26 +150,33 @@ function nearest(ll, maxM) {
   return best < 0 ? null : { i: best, d: bd };
 }
 
+// connected pieces of the trail network: a start snaps to a real network, not a stray parking-lot path
+const PAR = NODES.map((_, i) => i), find = i => { while (PAR[i] !== i) i = PAR[i] = PAR[PAR[i]]; return i; };
+ADJ.forEach((a, u) => { for (let k = 0; k < a.length; k += 3) { const x = find(u), y = find(a[k]); if (x !== y) PAR[x] = y; } });
+const SIZE = new Map(); NODES.forEach((_, i) => { const r = find(i); SIZE.set(r, (SIZE.get(r) || 0) + 1); });
+function nearestStart(ll, maxM) { // nearest node of a piece with 60+ points, else the nearest node
+  const gy = Math.floor(ll[0] / CELL), gx = Math.floor(ll[1] / CELL); let best = -1, bd = maxM;
+  for (let y = gy - 1; y <= gy + 1; y++) for (let x = gx - 1; x <= gx + 1; x++) for (const i of GRID.get(y + "," + x) || []) { if (SIZE.get(find(i)) < 60) continue; const d = hav(ll, NODES[i]); if (d < bd) { bd = d; best = i; } }
+  return best >= 0 ? { i: best, d: bd } : nearest(ll, Math.min(maxM, SNAP_START_M));
+}
 // ---------- starts and destinations ----------
-const DEST = t => t.waterway === "waterfall" ? "falls" : t.natural === "peak" ? "peak" : t.tourism === "camp_site" || t.tourism === "wilderness_hut" ? "camp" : t.tourism === "viewpoint" ? "view" : t.natural === "spring" ? "water" : t.natural === "saddle" ? "saddle" : null;
+const DEST = t => t.waterway === "waterfall" ? "falls" : t.natural === "peak" ? "peak" : t.tourism === "camp_site" || t.tourism === "wilderness_hut" ? "camp" : t.tourism === "viewpoint" ? "view" : t.natural === "cave_entrance" ? "cave" : t.natural === "spring" ? "water" : t.natural === "saddle" ? "saddle" : null;
 const starts = [], dests = [];
 for (const p of points) {
   const t = p.t;
-  if (t.highway === "trailhead") { const n = nearest(p.ll, SNAP_START_M); if (n) starts.push({ ll: p.ll, node: n.i, name: t.name || "", tb: null }); }
+  if (t.highway === "trailhead") { const n = nearestStart(p.ll, 300); if (n) starts.push({ ll: p.ll, node: n.i, name: t.name || "", tb: null }); }
   const k = DEST(t);
   if (k && t.name && !/^(private|no)$/.test(t.access || "")) { const n = nearest(p.ll, SNAP_DEST_M); if (n) dests.push({ ll: p.ll, node: n.i, name: t.name, k, ele: parseFloat(t.ele) || null }); }
 }
 // parking lots inside a park
 for (const p of points) {
   const t = p.t; if (t.amenity !== "parking" || /^(private|no|customers|permit)$/.test(t.access || "")) continue;
-  const k = parkAt(p.ll); if (!k) continue; const n = nearest(p.ll, SNAP_START_M); if (!n) continue;
+  const n = nearestStart(p.ll, 300); if (!n) continue; const k = parkAt(p.ll) || parkAt(NODES[n.i]); if (!k) continue;
   starts.push({ ll: NODES[n.i], node: n.i, name: t.name || `${k.name} parking`, tb: null, park: k });
 }
 // parks with trails but no trailhead or parking: start where a trail leaves the park toward a street (a dead end at the edge)
 {
-  const par = NODES.map((_, i) => i), find = i => { while (par[i] !== i) i = par[i] = par[par[i]]; return i; };
-  ADJ.forEach((a, u) => { for (let k = 0; k < a.length; k += 3) { const x = find(u), y = find(a[k]); if (x !== y) par[x] = y; } });
-  const size = new Map(); NODES.forEach((_, i) => { const r = find(i); size.set(r, (size.get(r) || 0) + 1); });
+  const size = SIZE;
   const has = new Set(starts.map(s => s.park || parkAt(s.ll)).filter(Boolean)), cand = new Map();
   NODES.forEach((ll, i) => { if (ADJ[i].length !== 3) return; const k = parkAt(ll) || parkAt(NODES[ADJ[i][0]]); if (!k || has.has(k) || k.diag > 15000) return;
     (cand.get(k) || cand.set(k, []).get(k)).push(i); });
@@ -192,7 +199,7 @@ for (const p of points) {
 }
 // Trailbook start points (named, and marked as Trailbook picks)
 TBSTARTS(); const TB = TBL;
-for (const t of TB) { const n = nearest(t.ll, 400); if (n) starts.push({ ll: t.ll, node: n.i, name: /^the\b/i.test(t.at) && t.at.split(" ").length <= 3 ? `${t.name} trailhead` : t.at, tb: t.id }); }
+for (const t of TB) { const n = nearestStart(t.ll, 400); if (n) starts.push({ ll: t.ll, node: n.i, name: /^the\b/i.test(t.at) && t.at.split(" ").length <= 3 ? `${t.name} trailhead` : t.at, tb: t.id }); }
 // merge starts that are the same place (keep the Trailbook / named one)
 starts.sort((a, b) => (b.tb ? 2 : 0) + (b.name ? 1 : 0) - ((a.tb ? 2 : 0) + (a.name ? 1 : 0)));
 const S = []; for (const s of starts) if (!S.some(o => hav(o.ll, s.ll) < MERGE_START_M)) S.push(s);
@@ -348,7 +355,7 @@ function describe(c, ll, d, s) {
       if (feats.has(q[2])) continue; const dm = hav(ll[i], q); if (dm < (/^[lrbx]$/.test(q[2]) ? 60 : 100)) { feats.add(q[2]); if (q[3]) names[q[2]] = q[3]; } }
   }
   for (let i = 0; i < ll.length; i += Math.max(1, Math.floor(ll.length / 12))) { const p = ll[i]; if (!wild && inKind(p, "wild")) wild = true; if (!np && inKind(p, "np")) np = true; if (!sp && inKind(p, "sp")) sp = true; if (!nf && inKind(p, "nf")) nf = true; }
-  if (d.k === "falls") feats.add("w"); if (d.k === "view" || d.k === "peak") feats.add("v"); if (d.k === "camp") feats.add("e");
+  if (d.k === "falls") feats.add("w"); if (d.k === "view" || d.k === "peak") feats.add("v"); if (d.k === "camp") feats.add("e"); if (d.k === "cave") feats.add("c");
   const area = areaAt(s.ll) || areaAt(ll[ll.length >> 1]);
   if (nf) feats.add("o"); if (area && area.kind === "reserve") feats.add("x");
   if (s.park && s.park.kind === "park" && s.park.diag < 5000) feats.add("y");
