@@ -247,6 +247,7 @@ h3.sh{font:700 14px/1.2 var(--display);text-transform:uppercase;letter-spacing:.
       <span class="btnq"><button class="primary" id="print">Print Trip Packet</button><button class="q" data-h="hPrint" aria-expanded="false" aria-label="What is the Trip Packet?">?</button></span>
       <span class="btnq"><button id="go3d">3D view</button><button class="q" data-h="h3d" aria-expanded="false" aria-label="What is the 3D view?">?</button></span>
       <span class="btnq"><button id="share">Copy share link</button><button class="q" data-h="hShare" aria-expanded="false" aria-label="What does the share link do?">?</button></span>
+      <span class="btnq"><button id="report" title="Tell us about a closure, a wrong route, a hazard…">⚑ Report a problem</button></span>
       <span class="btnq"><button id="gpx">Download GPX</button><button class="q" data-h="hGpx" aria-expanded="false" aria-label="What is a GPX file?">?</button></span>
     </div>
     <div class="help" id="hGpx" hidden>
@@ -1325,6 +1326,8 @@ function saveHash(){const h=new URLSearchParams();if(tripId)h.set("trip",tripId)
   if(noAuto.length)h.set("na",enc(noAuto));
   if($("#mode").value!=="trails")h.set("m",$("#mode").value);h.set("g",$("#group").value);if($("#group").value==="custom")h.set("mph",$("#mph").value);h.set("ev",$("#every").value);h.set("bl",$("#blen").value);h.set("t0",$("#t0").value);
   history.replaceState(null,"","#"+h.toString())}
+// Report a problem: Google Form (sheet "Hike Master - Problem Reports"), hike name and this plan's link filled in
+$("#report").onclick=()=>{const u=new URL("https://docs.google.com/forms/d/e/1FAIpQLSf9hTFsrAJInKZhhXEdY86Wg8Vl4a8EmXGq_gETXcsBTRFn9g/viewform");u.searchParams.set("usp","pp_url");u.searchParams.set("entry.1572972777",($("#ttl").textContent||"Planner route").slice(0,200));u.searchParams.set("entry.592410759",location.href.slice(0,1800));window.open(u.href,"_blank","noopener")};
 $("#share").onclick=async()=>{try{await navigator.clipboard.writeText(location.href);$("#share").textContent="Link copied"}catch(e){prompt("Copy this link:",location.href)}setTimeout(()=>$("#share").textContent="Copy share link",2000)};
 
 // open a shared link or a trip from the Trailbook (#trip=id)

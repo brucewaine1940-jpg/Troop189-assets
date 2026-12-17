@@ -301,6 +301,9 @@ function render(fit){
   document.querySelectorAll(".card").forEach(el=>{el.onclick=e=>{if(e.target.closest("a"))return;select(+el.dataset.i)}});
 }
 const fmt=v=>(Math.round(v*10)/10).toFixed(1);
+// Report a problem: Google Form (sheet "Hike Master - Problem Reports") with the hike filled in
+function reportLink(h){const u=new URL("https://docs.google.com/forms/d/e/1FAIpQLSf9hTFsrAJInKZhhXEdY86Wg8Vl4a8EmXGq_gETXcsBTRFn9g/viewform");u.searchParams.set("usp","pp_url");
+  u.searchParams.set("entry.1572972777",`${h.cut?"Toward ":""}${h.n} from ${h.s} (${fmt(h.rt)} mi${h.lp?" loop":""})`);u.searchParams.set("entry.592410759",(h.id||h.tb||"")+(h.cut?" cut "+fmt(h.rt):""));return u.href}
 function plannerLink(h){
   if(h.type==="trip")return `hike-master.html#trip=${encodeURIComponent(h.tb)}`;
   const p=new URLSearchParams();if(h.tb)p.set("trip",h.tb);
@@ -327,7 +330,8 @@ function card(h,i){
     ${h.f||h.a?`<div class="icons">${[...(h.f||"")].filter(c=>FEAT[c]&&!(c==="w"&&h.k==="falls")).map(c=>`<span>${FEAT[c]}</span>`).join("")}${[...(h.a||"")].filter(c=>ACT[c]).map(c=>`<span>${ACT[c]}</span>`).join("")}</div>`:""}
     ${h.via?`<div class="hint">Mostly on ${esc(h.via)}</div>`:""}
     <div class="events" hidden></div>
-    <div class="go"><a href="${plannerLink(h)}">Plan this hike →</a><span class="hint">Computer-planned route: check it before you go.</span></div></div>`;
+    <div class="go"><a href="${plannerLink(h)}">Plan this hike →</a><span class="hint">Computer-planned route: check it before you go.</span></div>
+    <div class="hint" style="margin-top:4px"><a href="${reportLink(h)}" target="_blank" rel="noopener" style="color:var(--muted)">⚑ Report a problem with this hike</a></div></div>`;
 }
 function select(i,scroll){
   const h=cur[i];if(!h)return;document.querySelectorAll(".card.sel").forEach(e=>e.classList.remove("sel"));
