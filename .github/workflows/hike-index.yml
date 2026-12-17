@@ -55,6 +55,7 @@ jobs:
         run: |
           osmium tags-filter socal.osm.pbf \
             w/highway=path,footway,track,bridleway,steps \
+            w/motor_vehicle=no,private,forestry w/motorcar=no w/vehicle=no,private w/access=no \
             nwr/highway=trailhead \
             n/natural=peak,spring,saddle n/waterway=waterfall \
             nwr/tourism=camp_site,viewpoint,wilderness_hut \
@@ -67,6 +68,8 @@ jobs:
           ls -lh hiking.osm.pbf hiking.geojsonseq
 
       - name: Find the hikes
+        env:
+          HM_DEBUG: "Melveny|Bronson|Mount Lee|Burbank Peak|Cahuenga Peak|Wonder View"
         run: node --max-old-space-size=12000 tools/hike-index.mjs --geojsonseq hiking.geojsonseq
 
       - name: Save
