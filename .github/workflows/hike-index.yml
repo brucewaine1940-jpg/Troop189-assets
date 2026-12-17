@@ -42,13 +42,18 @@ jobs:
         with:
           path: socal.osm.pbf
           key: geofabrik-socal-${{ steps.day.outputs.d }}
+          # if today's file isn't saved yet, start from the newest earlier one (used only if today's download fails)
+          restore-keys: geofabrik-socal-
 
       - name: Download Southern California map data (Geofabrik)
         if: steps.pbf.outputs.cache-hit != 'true'
         run: |
+          [ -s socal.osm.pbf ] && cp socal.osm.pbf older.osm.pbf || true
           curl -sSfL --retry 6 --retry-delay 60 --retry-all-errors --connect-timeout 30 \
             -A "HikeMaster-weekly/1.0 (scoutactivitytracker.com)" -o socal.osm.pbf \
-            https://download.geofabrik.de/north-america/us/california/socal-latest.osm.pbf
+            https://download.geofabrik.de/north-america/us/california/socal-latest.osm.pbf \
+          || { [ -s older.osm.pbf ] && echo "::warning::Geofabrik refused today's download; using the last saved map file" && cp older.osm.pbf socal.osm.pbf; } \
+          || { echo "::error::Geofabrik refused the download (they limit downloads per day). Run again tomorrow."; exit 1; }
           ls -lh socal.osm.pbf
 
       - name: Keep trails, trailheads and destinations
