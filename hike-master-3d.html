@@ -180,7 +180,7 @@ let stops=(H.get("s")||"").split("|").filter(Boolean).map(x=>{const[t,d,...n]=x.
 
 // ---------- map ----------
 const DEM="https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png";
-const map=new maplibregl.Map({container:"map",maxPitch:85,pitch:62,center:ll(P[0]),zoom:13,attributionControl:{compact:true},
+const map=new maplibregl.Map({container:"map",maxPitch:75,pitch:0,bounds:(()=>{const b=new maplibregl.LngLatBounds();P.forEach(p=>b.extend(ll(p)));return b})(),fitBoundsOptions:{padding:60},attributionControl:{compact:true},
   style:{version:8,
     sources:{
       topo:{type:"raster",tiles:["https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/{z}/{y}/{x}"],tileSize:256,maxzoom:16,attribution:"USGS The National Map"},
@@ -205,7 +205,15 @@ map.addControl(new maplibregl.NavigationControl({visualizePitch:true}),"top-righ
 map.addControl(new maplibregl.FullscreenControl(),"top-right");
 map.addControl(new maplibregl.ScaleControl({unit:"imperial"}),"bottom-right");
 
-function overview(){const b=new maplibregl.LngLatBounds();P.forEach(p=>b.extend(ll(p)));map.fitBounds(b,{padding:60,pitch:62,bearing:(brg(P[0],P[P.length-1])+90)%360,duration:1800})}
+// overview: from above, the whole route in view; then a gentle tilt so the hills show, without losing the route
+function overview(dur=1200){const b=new maplibregl.LngLatBounds();P.forEach(p=>b.extend(ll(p)));
+  const o=map.cameraForBounds(b,{padding:70,pitch:0,bearing:0});if(!o)return;
+  map.easeTo({...o,pitch:0,bearing:0,duration:dur});map.once("moveend",()=>map.easeTo({pitch:35,zoom:map.getZoom()-0.3,duration:900}))}
+function keepAboveGround(){
+  try{if(flying)return;const t=map.transform;if(!t||!t.getCameraLngLat)return;const cam=t.getCameraLngLat(),alt=t.getCameraAltitude(),g=map.queryTerrainElevation(cam);
+    if(g!=null&&alt<g+60)map.easeTo({pitch:Math.min(map.getPitch(),35),zoom:map.getZoom()-0.8,duration:600})}catch(e){}
+}
+map.on("moveend",keepAboveGround);
 map.on("load",()=>{
   map.setTerrain({source:"dem",exaggeration:+$("#exag").value});
   const pinEl=(c,t)=>{const e=document.createElement("div");e.className="pin";e.style.background=c;e.innerHTML=`<span>${t}</span>`;return e};
@@ -221,6 +229,7 @@ async function loadOfficial(){
     const j=await r.json();if(!j||!Array.isArray(j.features)||!j.features.length)return;
     map.addSource("usfs",{type:"geojson",data:j});
     map.addLayer({id:"usfs",type:"line",source:"usfs",layout:{"line-join":"round","line-cap":"round"},paint:{"line-color":"#7b4fa0","line-opacity":.35,"line-width":["interpolate",["linear"],["zoom"],11,5,16,16]}},"route-casing");
+    applyShow();
     $("#offNote").textContent="Purple glow = official Forest Service trails. Point at one to see its name.";
     // name, number and class of the official trail under the pointer
     const tip=new maplibregl.Popup({closeButton:false,closeOnClick:false,offset:12,className:"usfs-tip"});
@@ -279,7 +288,7 @@ function drawProfile(){
   svg.innerHTML=s;
 }
 $("#profile").onclick=e=>{const r=e.currentTarget.getBoundingClientRect(),d=(e.clientX-r.left)/r.width*TOT;stopFly();lookAt(d)};
-function lookAt(d,dur=1400){const p=at(d),q=at(Math.min(TOT,d+200));cursorD=d;drawProfile();map.easeTo({center:ll(p),zoom:15.3,pitch:70,bearing:brg(p,q),duration:dur})}
+function lookAt(d,dur=1400){const p=at(d),q=at(Math.min(TOT,d+200));cursorD=d;drawProfile();map.easeTo({center:ll(p),zoom:15,pitch:40,bearing:brg(p,q),duration:dur})}
 
 // ---------- stops: add, list, auto, days ----------
 let addType=null, stopMarkers=[];
@@ -431,9 +440,9 @@ function saveHash(){const h=new URLSearchParams();if(tripId)h.set("trip",tripId)
   if(stops.length)h.set("s",stops.map(s=>`${s.t}.${Math.round(s.d)}.${s.n}`).join("|"));h.set("date",$("#date").value);h.set("hr",$("#hour").value);
   history.replaceState(null,"","#"+h.toString())}
 // show or hide our route line and the official (purple) trails, so the purple line can be checked on its own
-function applyShow(){const vis=(ids,on)=>ids.forEach(id=>{try{if(map.getLayer(id))map.setLayoutProperty(id,"visibility",on?"visible":"none")}catch(e){}});
+function applyShow(){const vis=(ids,on)=>ids.forEach(id=>{try{const want=on?"visible":"none";if(map.getLayer(id)&&(map.getLayoutProperty(id,"visibility")||"visible")!==want)map.setLayoutProperty(id,"visibility",want)}catch(e){}});
   vis(["route-casing","route"],$("#showRoute").checked);vis(["usfs"],$("#showUsfs").checked)}
-$("#showRoute").onchange=applyShow;$("#showUsfs").onchange=applyShow;map.on("styledata",applyShow);map.on("idle",applyShow);
+$("#showRoute").onchange=applyShow;$("#showUsfs").onchange=applyShow;
 $("#share").onclick=async()=>{try{await navigator.clipboard.writeText(location.href);$("#share").textContent="Link copied"}catch(e){prompt("Copy this link:",location.href)}setTimeout(()=>$("#share").textContent="Copy link to this plan",2000)};
 }
 </script>
