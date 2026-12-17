@@ -2,7 +2,7 @@ PARK O'Melveny Park | kind reserve | 2918 m across | starts in it 1 | hikes from
 PLACE Cahuenga Peak | natural=peak | nearest trail 0 m | in park Griffith Park | hikes to it 2
 PLACE Burbank Peak | natural=peak | nearest trail 0 m | in park Griffith Park | hikes to it 2
 PLACE Mount Lee | natural=peak | nearest trail 12 m | in park Griffith Park | hikes to it 2
-PLACE Bronson Caves | natural=cave_entrance | nearest trail 0 m | in park Griffith Park | hikes to it 0
+PLACE Bronson Caves | natural=cave_entrance | nearest trail 0 m | in park Griffith Park | hikes to it 1
 PLACE West Bronson Parking | amenity=parking | nearest trail 74 m | in park - | hikes to it 0
 PLACE East Bronson Parking | amenity=parking | nearest trail 3 m | in park - | hikes to it 0
 PLACE Sunset Bronson Studios Executive Office Building |  | nearest trail 220 m | in park - | hikes to it 0
