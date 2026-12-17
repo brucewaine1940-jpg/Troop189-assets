@@ -1,4 +1,4 @@
-PARK O'Melveny Park | kind reserve | 2918 m across | starts in it 1 | hikes from it 0 | trail points in it 2499
+PARK O'Melveny Park | kind reserve | 2918 m across | starts in it 1 | hikes from it 4 | trail points in it 2499
 PLACE Cahuenga Peak | natural=peak | nearest trail 0 m | in park Griffith Park | hikes to it 2
 PLACE Burbank Peak | natural=peak | nearest trail 0 m | in park Griffith Park | hikes to it 2
 PLACE Mount Lee | natural=peak | nearest trail 12 m | in park Griffith Park | hikes to it 2
@@ -12,6 +12,6 @@ PLACE O'Melveny Park Parking | amenity=parking | nearest trail 26 m | in park O'
 PLACE Sunset Bronson Studios Parking Structure | amenity=parking | nearest trail 351 m | in park - | hikes to it 0
 PLACE Sunset Bronson Studios Lot 6 | amenity=parking | nearest trail 192 m | in park - | hikes to it 0
 PLACE Sunset Bronson Studios | amenity=studio | nearest trail 304 m | in park - | hikes to it 0
-AREA at Switzer: San Gabriel Mountains National Monument (reserve, 91 km); Angeles National Forest (nf, 133 km) -> San Gabriel Mountains National Monument
+AREA at Switzer: San Gabriel Mountains National Monument (reserve, 91 km); Angeles National Forest (nf, 133 km) -> Angeles National Forest
 AREA at Islip Saddle: San Gabriel Wilderness (wild, 21 km); San Gabriel Mountains National Monument (reserve, 91 km); Angeles National Forest (nf, 133 km) -> San Gabriel Wilderness
 AREA at Eaton Canyon: Eaton Canyon Natural Area and Nature Center (reserve, 2 km) -> Eaton Canyon Natural Area and Nature Center
