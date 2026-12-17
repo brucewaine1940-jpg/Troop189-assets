@@ -387,7 +387,7 @@ for (const c of hikes) {
   out.push({ id: (s.tb || key(s.ll)) + "|" + c.type + "|" + destName + "|" + Math.round(c.m / 100), n: destName, k: d.k, s: startName, tb: s.tb || undefined, pk: parkName || undefined, lp: loop ? 1 : undefined, w,
     sl: [r5(s.ll[0]), r5(s.ll[1])], dl: [r5(d.ll[0]), r5(d.ll[1])],
     mi: Math.round(mi * 10) / 10, up: up != null ? Math.round(up * 3.28084) : undefined, dn: down != null ? Math.round(down * 3.28084) : undefined, hi: high != null ? Math.round(high * 3.28084) : undefined,
-    r: rating ?? undefined, via: via ? via[0] : undefined, p: enc(simplify(ll, 8)), e: prof ? encNums(prof) : undefined, ...tags });
+    r: rating ?? undefined, via: via ? via[0] : undefined, tn: [...len.entries()].sort((x, y) => y[1] - x[1]).map(e => e[0]).slice(0, 8), p: enc(simplify(ll, 8)), e: prof ? encNums(prof) : undefined, ...tags });
   { const h = out[out.length - 1], g = h.up == null ? null : loop ? h.up : h.up + h.dn;
     // stroller / wheelchair: nearly all smooth, no steps, gentle
     if (tags._smooth && (g == null || g / Math.max(rtMi, 0.3) < 150)) h.a = (h.a || "") + "s"; delete h._smooth;
