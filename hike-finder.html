@@ -132,6 +132,7 @@ footer{font-size:12px;color:var(--muted);margin-top:14px}
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="hike-closures.js"></script>
+<script src="verified-routes.js"></script>
 <script>
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -171,7 +172,7 @@ async function loadNear(c,radM){
 }
 function prep(h){
   const rt=h.lp?h.mi:h.mi*2,gain=h.up==null?null:h.lp?h.up:h.up+h.dn;
-  const o={...h,type:"hike",rt,gain,lvl:level(h.r),prof:h.e?decNums(h.e):null};o.cl=closuresFor(o);return o
+  const o={...h,type:"hike",rt,gain,lvl:level(h.r),prof:h.e?decNums(h.e):null};o.cl=closuresFor(o);o.ver=window.HMVerified?HMVerified.forHike(h.id):null;return o
 }
 // closures: the agencies' orders (hike-closures.js) and trips the Trailbook lists as closed
 let TBCLOSED={};
@@ -184,7 +185,7 @@ function closuresFor(h){
   if(tb&&!out.length)out.push({name:"Closed in the Trailbook",by:"the managing agency",order:tb.why,until:tb.opens?"expected to reopen "+tb.opens:"",hit:h.type==="trip"?h.n:"This trip",link:"trailbook.html",checked:"Dec. 2026"});
   return out;
 }
-fetch("hikes/socal.json").then(r=>r.json()).then(async d=>{IDX=d;TRIPS=d.trips.map(t=>{const o={...t,type:"trip"};o.cl=closuresFor(o);return o});
+fetch("hikes/socal.json").then(r=>r.json()).then(async d=>{IDX=d;TRIPS=d.trips.map(t=>{const o={...t,type:"trip"};o.cl=closuresFor(o);o.ver=window.HMVerified?HMVerified.forTrip(t.tb):null;return o});
   $("#credit").textContent=`${d.count.toLocaleString()} hikes found automatically from OpenStreetMap trails and parks (updated ${d.built}), plus ${d.trips.length} Trailbook trips. ${d.credit}`;
   let last=null;try{last=JSON.parse(localStorage.getItem("hm_find")||"null")}catch(e){}
   if(last&&last.c){center=last.c;placeName=last.n||"";$("#where").value=last.q||"";if(last.r)$("#radius").value=last.r;if(last.w)$("#want").value=last.w}
@@ -285,7 +286,7 @@ function render(fit){
   const tgt=range?range.target:0;
   const by={near:(a,b)=>a.d-b.d,fit:(a,b)=>Math.abs((a.rt??tgt)-tgt)+(a.cut?0.3:0)-Math.abs((b.rt??tgt)-tgt)-(b.cut?0.3:0)||a.d-b.d,easy:(a,b)=>(a.lvl??9)-(b.lvl??9)||(a.gain??1e9)-(b.gain??1e9)||a.d-b.d,short:(a,b)=>(a.rt??99)-(b.rt??99)||a.d-b.d,long:(a,b)=>(b.rt??0)-(a.rt??0)||a.d-b.d}[srt];
   // whole hikes before cut ones at the same distance; Trailbook picks first among equals
-  cur.sort((a,b)=>by(a,b)||(a.cut?1:0)-(b.cut?1:0)||(b.tb?1:0)-(a.tb?1:0));
+  cur.sort((a,b)=>by(a,b)||(a.cut?1:0)-(b.cut?1:0)||(b.ver?1:0)-(a.ver?1:0)||(b.tb?1:0)-(a.tb?1:0));
   const st=fromStart&&cur[0]?cur[0].s:"";
   $("#fromBar").innerHTML=fromStart?`<div class="from-bar"><span>Only hikes from <b>${esc(st||"this trailhead")}</b></span><button id="allStarts">Show all</button></div>`:"";
   if(fromStart)$("#allStarts").onclick=()=>{fromStart=null;render()};
@@ -305,7 +306,8 @@ const fmt=v=>(Math.round(v*10)/10).toFixed(1);
 function reportLink(h){const u=new URL("https://docs.google.com/forms/d/e/1FAIpQLSf9hTFsrAJInKZhhXEdY86Wg8Vl4a8EmXGq_gETXcsBTRFn9g/viewform");u.searchParams.set("usp","pp_url");
   u.searchParams.set("entry.1572972777",`${h.cut?"Toward ":""}${h.n} from ${h.s} (${fmt(h.rt)} mi${h.lp?" loop":""})`);u.searchParams.set("entry.592410759",(h.id||h.tb||"")+(h.cut?" cut "+fmt(h.rt):""));return u.href}
 function plannerLink(h){
-  if(h.type==="trip")return `hike-master.html#trip=${encodeURIComponent(h.tb)}`;
+  if(h.type==="trip")return `hike-master.html#trip=${encodeURIComponent(h.tb)}`; // the planner loads its verified route if it has one
+  if(h.ver&&!h.cut)return "hike-master.html#"+h.ver.hash;
   const p=new URLSearchParams();if(h.tb)p.set("trip",h.tb);
   if(h.lp)p.set("r",enc([h.sl,...(h.w||[]),h.sl]));
   else{p.set("oab","1");p.set("r",enc([h.sl,h.dl]));if(!h.cut&&h.k!=="trail")p.set("t",`1.${KIND[h.k][2]}.${h.n}`)}
@@ -316,7 +318,7 @@ function card(h,i){
   h.s=h.s&&h.s[0].toUpperCase()+h.s.slice(1);const far=`${(h.d/MI).toFixed(h.d<16000?1:0)} mi away`;
   const closed=h.cl&&h.cl.length?(window.HMClosures?HMClosures.html(h.cl):""):"";
   if(h.type==="trip")return `<div class="card${closed?" closed":""}" data-i="${i}"><h3>${closed?"⛔ ":""}${esc(h.n)}</h3><div class="from">${esc(h.s)} · ${far}</div>${closed}
-    <div class="facts"><span class="pill tb">★ Trailbook pick</span><span class="hint">From your troop's trip list; open it to plan the route.</span></div>
+    <div class="facts"><span class="pill tb">★ Trailbook pick</span>${h.ver?`<span class="pill" style="background:#e3ece5;color:#1d4a33">✓ Leader-verified route</span>`:'<span class="hint">From your troop\'s trip list; open it to plan the route.</span>'}</div>
     <div class="go"><a href="${plannerLink(h)}">Plan this trip →</a></div></div>`;
   const L0=h.lvl!=null?LEVELS[h.lvl]:null,k=KIND[h.k],cubOk=h.rt<=CUB_MAX_MI&&h.gain!=null&&h.gain<=CUB_MAX_FT;
   return `<div class="card${closed?" closed":""}" data-i="${i}"><h3>${closed?"⛔":k[0]} ${h.cut?"Toward ":""}${esc(h.n)}</h3>${closed}
@@ -325,12 +327,12 @@ function card(h,i){
     ${h.cut?`<div class="cut">Turn around after ${fmt(h.rt/2)} mi (the whole hike is ${fmt(h.full.rt)} mi)</div>${h.also.length?`<div class="hint">Same start of the trail as the way to ${esc(h.also.slice(0,3).join(", "))}${h.also.length>3?" and more":""}</div>`:""}`:""}
     <div class="facts"><b>${fmt(h.rt)} mi</b> ${h.lp?"loop":"out and back"}${h.gain!=null?` · <b>${Math.round(h.gain).toLocaleString()} ft</b> climb`:""}
       ${L0?`<span class="pill" style="background:${L0[2]}">${blaze(h.lvl)}${L0[1]}</span>`:'<span class="hint">climb shown in the planner</span>'}
-      ${cubOk?'<span class="pill" style="background:#fbe5dc;color:#8a3a10">👣 Cub-friendly</span>':""}${h.tb?'<span class="pill tb">★ Trailbook</span>':""}</div>
+      ${cubOk?'<span class="pill" style="background:#fbe5dc;color:#8a3a10">👣 Cub-friendly</span>':""}${h.tb?'<span class="pill tb">★ Trailbook</span>':""}${h.ver?`<span class="pill" style="background:#e3ece5;color:#1d4a33" title="${esc(HMVerified.label(h.ver))}">✓ Leader-verified</span>`:""}</div>
     <div class="time">⏱ About ${est(h)}</div>
     ${h.f||h.a?`<div class="icons">${[...(h.f||"")].filter(c=>FEAT[c]&&!(c==="w"&&h.k==="falls")).map(c=>`<span>${FEAT[c]}</span>`).join("")}${[...(h.a||"")].filter(c=>ACT[c]).map(c=>`<span>${ACT[c]}</span>`).join("")}</div>`:""}
     ${h.via?`<div class="hint">Mostly on ${esc(h.via)}</div>`:""}
     <div class="events" hidden></div>
-    <div class="go"><a href="${plannerLink(h)}">Plan this hike →</a><span class="hint">Computer-planned route: check it before you go.</span></div>
+    <div class="go"><a href="${plannerLink(h)}">Plan this hike →</a><span class="hint">${h.ver&&!h.cut?"Route checked by a leader.":"Computer-planned route: check it before you go."}</span></div>
     <div class="hint" style="margin-top:4px"><a href="${reportLink(h)}" target="_blank" rel="noopener" style="color:var(--muted)">⚑ Report a problem with this hike</a></div></div>`;
 }
 function select(i,scroll){
