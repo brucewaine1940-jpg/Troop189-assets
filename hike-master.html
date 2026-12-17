@@ -143,6 +143,7 @@ h3.sh{font:700 14px/1.2 var(--display);text-transform:uppercase;letter-spacing:.
   body{background:#fff;font-size:12px}
   header{background:#fff;color:#000;border-bottom:2px solid #000;padding:4px 0}
 }
+.verified{margin:8px 0;padding:8px 10px;border-radius:8px;background:#e3ece5;color:#1d4a33;font-size:14px;border:1px solid #b9d2c0}.verified button{margin-left:6px}
 .closure{margin:8px 0;padding:8px 10px;border-radius:8px;background:#fbe5dc;color:#7a2410;font-size:14px;border:1px solid #e3b3a3}.closure a{color:#7a2410;font-weight:700}
 </style>
 </head>
@@ -156,6 +157,7 @@ h3.sh{font:700 14px/1.2 var(--display);text-transform:uppercase;letter-spacing:.
   <select id="trip" class="noprint" aria-label="Trailhead"></select>
   <p class="hint noprint">Or tap anywhere on the map to start from there.</p>
   <div id="status"></div>
+  <div id="verified" aria-live="polite"></div>
   <div id="closures" aria-live="polite"></div>
   <div id="alerts" aria-live="polite"></div>
   <div id="byg"></div>
@@ -309,6 +311,7 @@ h3.sh{font:700 14px/1.2 var(--display);text-transform:uppercase;letter-spacing:.
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="hike-alerts.js"></script>
 <script src="hike-closures.js"></script>
+<script src="verified-routes.js"></script>
 <script src="trailbook-data.js"></script>
 <script src="trailbook-contact.js"></script>
 <script>
@@ -915,6 +918,15 @@ function refresh(){
 }
 // fire and weather alerts near the route: checked a few seconds after the route settles, again only when it moves somewhere new
 let alertKey="",alertT=0;
+function checkVerified(){
+  const box=$("#verified");if(!box||!window.HMVerified)return;
+  const now=new URLSearchParams(location.hash.slice(1)),v=HMVerified.matching(location.hash.slice(1)),tv=tripId?HMVerified.forTrip(tripId):null;
+  if(v){box.innerHTML=`<div class="verified">${esc(HMVerified.label(v))}</div>`;return}
+  const was=tv||window.startVer;
+  if(was&&now.get("r")){box.innerHTML=`<div class="verified">You've changed the leader-verified route (${esc(was.name)}). Your changes haven't been checked.<button id="loadVer">Go back to the verified route</button></div>`;
+    $("#loadVer").onclick=()=>{location.hash=(was.trip&&!was.hash.includes("trip=")?"trip="+was.trip+"&":"")+was.hash;location.reload()};return}
+  box.innerHTML="";
+}
 function checkClosures(){
   const box=$("#closures");if(!box||!window.HMClosures)return;const r=rawPath();if(r.length<2){box.innerHTML="";return}
   const names=new Set();for(let i=1;i<r.length;i++){const n=rawName(r[i-1],r[i]);if(n)names.add(n)}
@@ -1325,7 +1337,7 @@ function saveHash(){const h=new URLSearchParams();if(tripId)h.set("trip",tripId)
   if(pins.length)h.set("x",pins.map(s=>`${s.t}~${s.ll[0].toFixed(5)}~${s.ll[1].toFixed(5)}~${s.n}`).join("|"));
   if(noAuto.length)h.set("na",enc(noAuto));
   if($("#mode").value!=="trails")h.set("m",$("#mode").value);h.set("g",$("#group").value);if($("#group").value==="custom")h.set("mph",$("#mph").value);h.set("ev",$("#every").value);h.set("bl",$("#blen").value);h.set("t0",$("#t0").value);
-  history.replaceState(null,"","#"+h.toString())}
+  history.replaceState(null,"","#"+h.toString());checkVerified()}
 // Report a problem: Google Form (sheet "Hike Master - Problem Reports"), hike name and this plan's link filled in
 $("#report").onclick=()=>{const u=new URL("https://docs.google.com/forms/d/e/1FAIpQLSf9hTFsrAJInKZhhXEdY86Wg8Vl4a8EmXGq_gETXcsBTRFn9g/viewform");u.searchParams.set("usp","pp_url");u.searchParams.set("entry.1572972777",($("#ttl").textContent||"Planner route").slice(0,200));u.searchParams.set("entry.592410759",location.href.slice(0,1800));window.open(u.href,"_blank","noopener")};
 $("#share").onclick=async()=>{try{await navigator.clipboard.writeText(location.href);$("#share").textContent="Link copied"}catch(e){prompt("Copy this link:",location.href)}setTimeout(()=>$("#share").textContent="Copy share link",2000)};
@@ -1333,6 +1345,9 @@ $("#share").onclick=async()=>{try{await navigator.clipboard.writeText(location.h
 // open a shared link or a trip from the Trailbook (#trip=id)
 (async function(){
   const h=new URLSearchParams(location.hash.slice(1)),id=h.get("trip");
+  const ver=window.HMVerified&&id&&!h.get("r")?HMVerified.forTrip(id):null;
+  if(ver)for(const[k,v]of new URLSearchParams(ver.hash))if(!h.has(k))h.set(k,v);
+  window.startVer=ver||(window.HMVerified?HMVerified.matching(h.toString()):null);
   if(h.get("oab"))$("#oab").checked=true;
   if(MODES[h.get("m")])$("#mode").value=h.get("m");
   if(PACE[h.get("g")])$("#group").value=h.get("g");if(h.get("mph"))$("#mph").value=h.get("mph");$("#mphRow").hidden=$("#group").value!=="custom";
@@ -1349,7 +1364,7 @@ $("#share").onclick=async()=>{try{await navigator.clipboard.writeText(location.h
     pins=(x||"").split("|").filter(Boolean).map(s=>{const[t,a,b,...n]=s.split("~");return{t:TYPES[t]&&t?t:"b",ll:[+a,+b],n:n.join("~")}}).filter(s=>isFinite(s.ll[0])&&isFinite(s.ll[1]));
     noAuto=na?dec(na):[];
     redraw();}
-  drawRoster();drawGear();updateLinks();refresh();
+  drawRoster();drawGear();updateLinks();refresh();checkVerified();
 })();
 </script>
 <script>
