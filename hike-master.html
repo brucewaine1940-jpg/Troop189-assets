@@ -143,6 +143,7 @@ h3.sh{font:700 14px/1.2 var(--display);text-transform:uppercase;letter-spacing:.
   body{background:#fff;font-size:12px}
   header{background:#fff;color:#000;border-bottom:2px solid #000;padding:4px 0}
 }
+.closure{margin:8px 0;padding:8px 10px;border-radius:8px;background:#fbe5dc;color:#7a2410;font-size:14px;border:1px solid #e3b3a3}.closure a{color:#7a2410;font-weight:700}
 </style>
 </head>
 <body>
@@ -155,6 +156,7 @@ h3.sh{font:700 14px/1.2 var(--display);text-transform:uppercase;letter-spacing:.
   <select id="trip" class="noprint" aria-label="Trailhead"></select>
   <p class="hint noprint">Or tap anywhere on the map to start from there.</p>
   <div id="status"></div>
+  <div id="closures" aria-live="polite"></div>
   <div id="alerts" aria-live="polite"></div>
   <div id="byg"></div>
 
@@ -305,6 +307,7 @@ h3.sh{font:700 14px/1.2 var(--display);text-transform:uppercase;letter-spacing:.
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="hike-alerts.js"></script>
+<script src="hike-closures.js"></script>
 <script src="trailbook-data.js"></script>
 <script src="trailbook-contact.js"></script>
 <script>
@@ -911,7 +914,14 @@ function refresh(){
 }
 // fire and weather alerts near the route: checked a few seconds after the route settles, again only when it moves somewhere new
 let alertKey="",alertT=0;
-function scheduleAlerts(){clearTimeout(alertT);alertT=setTimeout(()=>{const p=fullPath();if(p.length<2||!window.HMAlerts){$("#alerts").innerHTML="";alertKey="";return}
+function checkClosures(){
+  const box=$("#closures");if(!box||!window.HMClosures)return;const r=rawPath();if(r.length<2){box.innerHTML="";return}
+  const names=new Set();for(let i=1;i<r.length;i++){const n=rawName(r[i-1],r[i]);if(n)names.add(n)}
+  const stops=(typeof wps!=="undefined"?wps:[]).map(w=>w&&w.n).filter(Boolean);
+  const list=HMClosures.check(r,[...names,...stops],stops[stops.length-1]||"");
+  box.innerHTML=list.length?HMClosures.html(list):"";
+}
+function scheduleAlerts(){checkClosures();clearTimeout(alertT);alertT=setTimeout(()=>{const p=fullPath();if(p.length<2||!window.HMAlerts){$("#alerts").innerHTML="";alertKey="";return}
   const k=[p[0],p[p.length-1]].map(q=>q.map(v=>v.toFixed(2)).join()).join("|");if(k===alertKey)return;alertKey=k;HMAlerts.run(p,$("#alerts")).catch(()=>{})},3000)}
 // split the route into runs of trail / fire road / road / unmapped straight line
 function runs(p){const out=[];for(let i=1;i<p.length;i++){const a=posId.get(pkey(p[i-1])),b=posId.get(pkey(p[i])),e=a!=null&&b!=null?edgeKind.get(ekey(a,b)):null,k=e?e.k:"x",nm=e?e.nm:"";

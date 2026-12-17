@@ -69,6 +69,10 @@ footer{font-size:12px;color:var(--muted);margin-top:14px}
 .blz{display:inline-flex;gap:2px;vertical-align:-2px;margin-right:4px;padding:2px 3px;background:#8b6a4e;border-radius:3px}
 .blz i{display:block;width:5px;height:11px;border-radius:1px;background:rgba(255,255,255,.25)}
 .blz i.on{background:#f5a623;box-shadow:inset 0 0 0 1px rgba(0,0,0,.15)}
+.closure{margin-top:6px;padding:6px 8px;border-radius:8px;background:#fbe5dc;color:#7a2410;font-size:14px}
+.closure a{color:#7a2410;font-weight:700}
+.card.closed{opacity:.8;border-color:#e3b3a3}
+.showclosed{font-size:13px;color:var(--muted);display:flex;gap:6px;align-items:center;margin:0 2px 4px}
 </style>
 </head>
 <body>
@@ -119,6 +123,7 @@ footer{font-size:12px;color:var(--muted);margin-top:14px}
   </div>
   <div id="fromBar"></div>
   <div class="count" id="count">Loading the hike list…</div>
+  <label class="showclosed" id="closedWrap" hidden><input type="checkbox" id="showClosed"> <span id="closedLab"></span></label>
   <div id="list"></div>
   <button class="more" id="more" hidden>Show more</button>
   <footer id="credit"></footer>
@@ -126,6 +131,7 @@ footer{font-size:12px;color:var(--muted);margin-top:14px}
 <div id="map"></div>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="hike-closures.js"></script>
 <script>
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -165,9 +171,20 @@ async function loadNear(c,radM){
 }
 function prep(h){
   const rt=h.lp?h.mi:h.mi*2,gain=h.up==null?null:h.lp?h.up:h.up+h.dn;
-  return {...h,type:"hike",rt,gain,lvl:level(h.r),prof:h.e?decNums(h.e):null}
+  const o={...h,type:"hike",rt,gain,lvl:level(h.r),prof:h.e?decNums(h.e):null};o.cl=closuresFor(o);return o
 }
-fetch("hikes/socal.json").then(r=>r.json()).then(async d=>{IDX=d;TRIPS=d.trips.map(t=>({...t,type:"trip"}));
+// closures: the agencies' orders (hike-closures.js) and trips the Trailbook lists as closed
+let TBCLOSED={};
+fetch("trailbook-contact.js").then(r=>r.text()).then(t=>{for(const m of t.matchAll(/\b(\w+):\{s:"closed"([^}]*)\}/g)){const why=(m[2].match(/why:"([^"]*)"/)||[])[1]||"",opens=(m[2].match(/opens:"([^"]*)"/)||[])[1]||"";TBCLOSED[m[1]]={why,opens}}
+  for(const list of loaded.values())list.forEach(h=>h.cl=closuresFor(h));TRIPS.forEach(t=>t.cl=closuresFor(t));render()}).catch(()=>{});
+function closuresFor(h){
+  const out=[];
+  if(window.HMClosures&&h.p)out.push(...HMClosures.check(dec(h.p),[h.via,h.s,h.n,...(h.tn||[])],h.n));
+  const tb=h.tb&&TBCLOSED[h.tb];
+  if(tb&&!out.length)out.push({name:"Closed in the Trailbook",by:"the managing agency",order:tb.why,until:tb.opens?"expected to reopen "+tb.opens:"",hit:h.type==="trip"?h.n:"This trip",link:"trailbook.html",checked:"Dec. 2026"});
+  return out;
+}
+fetch("hikes/socal.json").then(r=>r.json()).then(async d=>{IDX=d;TRIPS=d.trips.map(t=>{const o={...t,type:"trip"};o.cl=closuresFor(o);return o});
   $("#credit").textContent=`${d.count.toLocaleString()} hikes found automatically from OpenStreetMap trails and parks (updated ${d.built}), plus ${d.trips.length} Trailbook trips. ${d.credit}`;
   let last=null;try{last=JSON.parse(localStorage.getItem("hm_find")||"null")}catch(e){}
   if(last&&last.c){center=last.c;placeName=last.n||"";$("#where").value=last.q||"";if(last.r)$("#radius").value=last.r;if(last.w)$("#want").value=last.w}
@@ -197,6 +214,7 @@ $("#me").onclick=()=>{if(!navigator.geolocation){alert("This browser can't share
     ()=>{$("#count").textContent="Location wasn't shared. Type a ZIP code or city instead."},{timeout:10000})};
 $("#radius").onchange=async()=>{shown=40;save();await loadNear(center,+$("#radius").value*MI);render(true)};
 $("#sort").onchange=()=>{shown=40;render()};
+$("#showClosed").onchange=()=>{shown=40;render()};
 // filter panels
 const panes=[...document.querySelectorAll(".pane")];
 document.querySelectorAll(".fbtn[data-p]").forEach(b=>b.onclick=()=>{const p=$("#"+b.dataset.p),o=p.classList.contains("open");panes.forEach(x=>x.classList.remove("open"));if(!o)p.classList.add("open")});
@@ -247,8 +265,10 @@ function render(fit){
   const range=w>0?{lo:w*0.75,hi:w*1.25,target:w}:cub?{lo:0.5,hi:CUB_MAX_MI,target:1.5}:null;
   if(!center){$("#count").innerHTML="Type a ZIP code, city or park, or tap <b>Near me</b>.";$("#list").innerHTML="";$("#more").hidden=true;dots.clearLayers();return}
   const pool=variants(range).concat(TRIPS);
+  let nClosed=0;const showClosed=$("#showClosed").checked;
   cur=pool.filter(h=>{
     h.d=hav(center,h.sl);if(h.d>rad)return false;
+    if(h.cl&&h.cl.length&&!showClosed){nClosed++;return false}
     if(fromStart&&h.sl.join()!==fromStart)return false;
     if(onlyTb&&!h.tb)return false;
     if(h.type==="trip")return !anyFilter&&!range;
@@ -261,6 +281,7 @@ function render(fit){
     for(const x of acts){if(x==="e"?!f.includes("e"):!a.includes(x))return false}
     for(const x of feats)if(!f.includes(x))return false;
     return true});
+  $("#closedWrap").hidden=!nClosed&&!showClosed;$("#closedLab").textContent=showClosed?"Showing closed hikes (marked ⛔)":`Show ${nClosed} closed hike${nClosed===1?"":"s"} (fire closures and other closure orders)`;
   const tgt=range?range.target:0;
   const by={near:(a,b)=>a.d-b.d,fit:(a,b)=>Math.abs((a.rt??tgt)-tgt)+(a.cut?0.3:0)-Math.abs((b.rt??tgt)-tgt)-(b.cut?0.3:0)||a.d-b.d,easy:(a,b)=>(a.lvl??9)-(b.lvl??9)||(a.gain??1e9)-(b.gain??1e9)||a.d-b.d,short:(a,b)=>(a.rt??99)-(b.rt??99)||a.d-b.d,long:(a,b)=>(b.rt??0)-(a.rt??0)||a.d-b.d}[srt];
   // whole hikes before cut ones at the same distance; Trailbook picks first among equals
@@ -290,11 +311,12 @@ function plannerLink(h){
 }
 function card(h,i){
   h.s=h.s&&h.s[0].toUpperCase()+h.s.slice(1);const far=`${(h.d/MI).toFixed(h.d<16000?1:0)} mi away`;
-  if(h.type==="trip")return `<div class="card" data-i="${i}"><h3>${esc(h.n)}</h3><div class="from">${esc(h.s)} · ${far}</div>
+  const closed=h.cl&&h.cl.length?(window.HMClosures?HMClosures.html(h.cl):""):"";
+  if(h.type==="trip")return `<div class="card${closed?" closed":""}" data-i="${i}"><h3>${closed?"⛔ ":""}${esc(h.n)}</h3><div class="from">${esc(h.s)} · ${far}</div>${closed}
     <div class="facts"><span class="pill tb">★ Trailbook pick</span><span class="hint">From your troop's trip list; open it to plan the route.</span></div>
     <div class="go"><a href="${plannerLink(h)}">Plan this trip →</a></div></div>`;
   const L0=h.lvl!=null?LEVELS[h.lvl]:null,k=KIND[h.k],cubOk=h.rt<=CUB_MAX_MI&&h.gain!=null&&h.gain<=CUB_MAX_FT;
-  return `<div class="card" data-i="${i}"><h3>${k[0]} ${h.cut?"Toward ":""}${esc(h.n)}</h3>
+  return `<div class="card${closed?" closed":""}" data-i="${i}"><h3>${closed?"⛔":k[0]} ${h.cut?"Toward ":""}${esc(h.n)}</h3>${closed}
     ${h.ar||h.pk&&!h.n.includes(h.pk)?`<div class="area">${esc([h.pk&&!h.n.includes(h.pk)?h.pk:"",h.ar].filter(Boolean).join(" · "))}</div>`:""}
     <div class="from">${esc(k[1])} · from ${esc(h.s)} · ${far}</div>
     ${h.cut?`<div class="cut">Turn around after ${fmt(h.rt/2)} mi (the whole hike is ${fmt(h.full.rt)} mi)</div>${h.also.length?`<div class="hint">Same start of the trail as the way to ${esc(h.also.slice(0,3).join(", "))}${h.also.length>3?" and more":""}</div>`:""}`:""}
