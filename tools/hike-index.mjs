@@ -227,8 +227,10 @@ const D = []; for (const d of dests) if (!D.some(o => o.name === d.name && hav(o
   try { R = JSON.parse(fs.readFileSync(f, "utf8")); } catch (e) {}
   const words = n => new Set(String(n).toLowerCase().replace(/[^a-z0-9 ]/g, " ").split(/\s+/).filter(w => w.length > 2 && !/^(camp|campground|campgrounds|group|site|sites|the|and|area|trail|family|loop)$/.test(w)));
   let hit = 0;
-  for (const d of D) { if (d.k !== "camp") continue; const W = words(d.name);
-    const m = R.map(r => [r, hav(d.ll, r.ll)]).filter(([r, dm]) => dm < 300 || dm < 1500 && [...words(r.n)].some(w => W.has(w))).sort((a, b) => a[1] - b[1])[0];
+  // a match needs the same name (every distinctive word of the shorter name in the other) and to be within 1.5 km,
+  // or to be right on top of each other (150 m); yellow-post and numbered primitive sites are their own thing
+  for (const d of D) { if (d.k !== "camp" || /yellow post|#\s*\d|\bsite \d/i.test(d.name)) continue; const W = words(d.name);
+    const m = R.map(r => [r, hav(d.ll, r.ll)]).filter(([r, dm]) => { const V = words(r.n), [a, b] = W.size <= V.size ? [W, V] : [V, W]; return dm < 150 || dm < 1500 && a.size > 0 && [...a].every(w => b.has(w)); }).sort((a, b) => a[1] - b[1])[0];
     if (m) { const r = m[0]; d.am = { ...(d.am || {}), rg: { d: r.d, ph: r.ph, url: r.url, res: r.res, ada: r.ada, phone: r.phone, n: r.n } }; hit++; } }
   if (R.length) console.log(`${hit} campgrounds matched to Recreation.gov details (${R.length} available)`); }
 S.forEach(s => { s.park = s.park || parkAt(s.ll) || parkAt(NODES[s.node]); });
