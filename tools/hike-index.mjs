@@ -17,6 +17,7 @@ import path from "node:path";
 import vm from "node:vm";
 import zlib from "node:zlib";
 import readline from "node:readline";
+import { checkHikes } from "./hike-check.mjs";
 
 const args = Object.fromEntries(process.argv.slice(2).reduce((a, v, i, all) => (v.startsWith("--") ? a.concat([[v.slice(2), all[i + 1] && !all[i + 1].startsWith("--") ? all[i + 1] : true]]) : a), []));
 const ROOT = process.env.TRAILBOOK_DIR || process.cwd();
@@ -413,6 +414,10 @@ if (process.env.HM_DEBUG) {
 // short, stable ids
 const idOf = s => { let h = 2166136261; for (const ch of s) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); };
 out.forEach(h => h.id = idOf(h.id));
+// check every hike: drop ones that can't be right, flag ones that need a look, write a report
+{ const r = checkHikes(out); out.length = 0; out.push(...r.hikes);
+  fs.mkdirSync(path.dirname(OUT), { recursive: true }); fs.writeFileSync(path.join(path.dirname(OUT), "check.txt"), r.report + "\n"); console.log(r.report);
+  if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, "## Hike list check\n\n```\n" + r.report + "\n```\n"); }
 out.sort((a, b) => a.n.localeCompare(b.n) || a.mi - b.mi);
 const tb = TB.map(t => ({ tb: t.id, n: t.name, s: t.at, sl: [r5(t.ll[0]), r5(t.ll[1])], trip: 1 }));
 // one small file per 0.25° square (by start point), so a phone only loads the squares near the search
