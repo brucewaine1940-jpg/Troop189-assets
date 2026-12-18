@@ -40,6 +40,9 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 // ---------- read the map data into ways (lines) and points ----------
 const ways = [], points = [], PARKS = [];
+// names kept as people know them, whatever the map data currently says (Bruce, Dec 2026): edit to change
+const KEEP_NAMES = [[/\bJohn Wayne Peak\b/g, "Santiago Peak"]];
+const keepName = t => { if (t && t.name) for (const [rx, to] of KEEP_NAMES) if (rx.test(t.name)) { rx.lastIndex = 0; t.name = t.name.replace(rx, to); } return t; };
 const PARKTAG = t => t.name && (/^(park|nature_reserve)$/.test(t.leisure || "") || t.boundary === "protected_area") && !/^(private|no)$/.test(t.access || "");
 function addPark(t, rings) { // rings: outer rings as [lat,lon]
   let a = 90, b = 180, c = -90, d = -180; for (const r of rings) for (const p of r) { a = Math.min(a, p[0]); b = Math.min(b, p[1]); c = Math.max(c, p[0]); d = Math.max(d, p[1]); }
@@ -78,7 +81,7 @@ const lines = async function* (file) { for await (const line of readline.createI
 if (args.geojsonseq) {
   // pass 1: points (trailheads, destinations); pass 2: only the trail lines near a trailhead, so the whole region fits in memory
   for await (const f of lines(args.geojsonseq)) {
-    const t = f.properties || {}, g = f.geometry; if (!g || t.highway && t.highway !== "trailhead") continue;
+    const t = keepName(f.properties || {}), g = f.geometry; if (!g || t.highway && t.highway !== "trailhead") continue;
     if ((g.type === "LineString" || g.type === "MultiLineString") && (t.waterway === "river" || t.waterway === "stream" && t.name)) { (g.type === "LineString" ? [g.coordinates] : g.coordinates).forEach(l => addFeatLine(l.map(c => [c[1], c[0]]), "r", t.name)); continue; }
     if (g.type === "Point") { points.push({ ll: [g.coordinates[1], g.coordinates[0]], t }); const fc = featCode(t); if (fc) addFeat([g.coordinates[1], g.coordinates[0]], fc, t.name); }
     else if (g.type === "Polygon" || g.type === "MultiPolygon") {
@@ -94,7 +97,7 @@ if (args.geojsonseq) {
   for (const k of PARKS) if (k.diag < 15000) for (let y = Math.floor(k.bb[0] / C); y <= Math.floor(k.bb[2] / C); y++) for (let x = Math.floor(k.bb[1] / C); x <= Math.floor(k.bb[3] / C); x++) near.add(y + "," + x);
   const keepLine = ll => ll.some(q => near.has(Math.floor(q[0] / C) + "," + Math.floor(q[1] / C)));
   for await (const f of lines(args.geojsonseq)) {
-    const t = f.properties || {}, g = f.geometry; if (!g || !t.highway || !trailTags(t)) continue;
+    const t = keepName(f.properties || {}), g = f.geometry; if (!g || !t.highway || !trailTags(t)) continue;
     const ls = g.type === "LineString" ? [g.coordinates] : g.type === "MultiLineString" ? g.coordinates : [];
     for (const l of ls) { const ll = l.map(c => [c[1], c[0]]); if (keepLine(ll)) ways.push({ ll, t }); }
   }
@@ -106,7 +109,7 @@ if (args.geojsonseq) {
     for (const e of d.t.elements) {
       const k = e.type + e.id; if (seen.has(k)) continue; seen.add(k);
       if (e.type === "way" && e.nodes && e.tags && e.tags.highway) { if (trailTags(e.tags)) ways.push({ ll: e.nodes.map(n => nodes.get(n)).filter(Boolean), t: e.tags }); }
-      else if (e.tags && (e.lat != null || e.center)) { const ll = e.lat != null ? [e.lat, e.lon] : [e.center.lat, e.center.lon]; points.push({ ll, t: e.tags }); const fc = featCode(e.tags); if (fc) addFeat(ll, fc, e.tags.name); }
+      else if (e.tags && (e.lat != null || e.center)) { const ll = e.lat != null ? [e.lat, e.lon] : [e.center.lat, e.center.lon]; points.push({ ll, t: keepName(e.tags) }); const fc = featCode(e.tags); if (fc) addFeat(ll, fc, e.tags.name); }
     }
   }
 }
