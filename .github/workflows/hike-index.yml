@@ -65,12 +65,17 @@ jobs:
             n/natural=peak,spring,saddle n/waterway=waterfall \
             nwr/tourism=camp_site,viewpoint,wilderness_hut \
             nwr/leisure=park,nature_reserve nwr/boundary=protected_area \
-            nwr/amenity=parking \
+            nwr/amenity=parking,toilets,drinking_water \
             w/waterway=river,stream nwr/natural=water,beach,wetland,cave_entrance,hot_spring \
             nwr/historic nwr/boundary=national_park \
             -o hiking.osm.pbf --overwrite
           osmium export hiking.osm.pbf -f geojsonseq -o hiking.geojsonseq --overwrite
           ls -lh hiking.osm.pbf hiking.geojsonseq
+
+      - name: Campground details from Recreation.gov (needs RIDB_API_KEY secret; skipped without it)
+        env:
+          RIDB_API_KEY: ${{ secrets.RIDB_API_KEY }}
+        run: node tools/ridb-camps.mjs hikes/ridb-camps.json || echo "::warning::Recreation.gov details not refreshed this week"
 
       - name: Find the hikes
         env:
