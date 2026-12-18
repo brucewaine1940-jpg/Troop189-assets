@@ -174,7 +174,8 @@ function prep(h){
   const rt=h.lp?h.mi:h.mi*2,gain=h.up==null?null:h.lp?h.up:h.up+h.dn;
   const o={...h,type:"hike",rt,gain,lvl:level(h.r),prof:h.e?decNums(h.e):null};o.cl=closuresFor(o);o.ver=window.HMVerified?HMVerified.forHike(h.id):null;
   // goes the long way round: a route much longer than the straight line to a nearby place (the direct trail may be missing from the map, or closed)
-  const line=hav(h.sl,h.dl);if(!h.lp&&!o.ver&&line<1200&&h.mi*MI>Math.max(3.5*line,line+1200))o.odd={line};
+  const line=hav(h.sl,h.dl),q=h.q||[];if(!o.ver&&(q.includes("long")||!h.lp&&line<1200&&h.mi*MI>Math.max(3.5*line,line+1200)))o.odd={line};
+  if(!o.ver&&q.includes("steep"))o.warnSteep=1;if(!o.ver&&q.includes("start"))o.warnStart=1;
   return o
 }
 // closures: the agencies' orders (hike-closures.js) and trips the Trailbook lists as closed
@@ -323,11 +324,13 @@ function card(h,i){
   if(h.type==="trip")return `<div class="card${closed?" closed":""}" data-i="${i}"><h3>${closed?"⛔ ":""}${esc(h.n)}</h3><div class="from">${esc(h.s)} · ${far}</div>${closed}
     <div class="facts"><span class="pill tb">★ Trailbook pick</span>${h.ver?`<span class="pill" style="background:#e3ece5;color:#1d4a33">✓ Leader-verified route</span>`:'<span class="hint">From your troop\'s trip list; open it to plan the route.</span>'}</div>
     <div class="go"><a href="${plannerLink(h)}">Plan this trip →</a></div></div>`;
-  const L0=h.lvl!=null?LEVELS[h.lvl]:null,k=KIND[h.k],cubOk=!h.odd&&h.rt<=CUB_MAX_MI&&h.gain!=null&&h.gain<=CUB_MAX_FT;
+  const L0=h.lvl!=null?LEVELS[h.lvl]:null,k=KIND[h.k],cubOk=!h.odd&&!h.warnSteep&&h.rt<=CUB_MAX_MI&&h.gain!=null&&h.gain<=CUB_MAX_FT;
   return `<div class="card${closed?" closed":""}" data-i="${i}"><h3>${closed?"⛔":k[0]} ${h.cut?"Toward ":""}${esc(h.n)}</h3>${closed}
     ${h.ar||h.pk&&!h.n.includes(h.pk)?`<div class="area">${esc([h.pk&&!h.n.includes(h.pk)?h.pk:"",h.ar].filter(Boolean).join(" · "))}</div>`:""}
     <div class="from">${esc(k[1])} · from ${esc(h.s)} · ${far}</div>
     ${h.odd?`<div class="closure" style="background:#fff4d6;color:#6b4a00">⚠ This route takes the long way: ${fmt(h.full?h.full.mi:h.mi)} mi to reach a spot ${fmt(h.odd.line/MI)} mi away in a straight line. A shorter trail may be missing from our map, or closed, and the route may arrive somewhere different (like the top of a waterfall instead of the bottom). Check before you go.</div>`:""}
+    ${h.warnSteep?`<div class="closure" style="background:#fff4d6;color:#6b4a00">⚠ The climb numbers for this hike look off (more than 1,500 ft per mile), probably bad elevation data. Check the profile in the planner.</div>`:""}
+    ${h.warnStart?`<div class="closure" style="background:#fff4d6;color:#6b4a00">⚠ The start point is a ways from where the trail begins. Check the map for where to park and walk in.</div>`:""}
     ${h.cut?`<div class="cut">Turn around after ${fmt(h.rt/2)} mi (the whole hike is ${fmt(h.full.rt)} mi)</div>${h.also.length?`<div class="hint">Same start of the trail as the way to ${esc(h.also.slice(0,3).join(", "))}${h.also.length>3?" and more":""}</div>`:""}`:""}
     <div class="facts"><b>${fmt(h.rt)} mi</b> ${h.lp?"loop":"out and back"}${h.gain!=null?` · <b>${Math.round(h.gain).toLocaleString()} ft</b> climb`:""}
       ${L0?`<span class="pill" style="background:${L0[2]}">${blaze(h.lvl)}${L0[1]}</span>`:'<span class="hint">climb shown in the planner</span>'}
