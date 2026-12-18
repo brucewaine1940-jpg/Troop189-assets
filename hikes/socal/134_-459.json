@@ -1,4 +1,4 @@
 [
-{"id":"14czngj","n":"Gooseflats Wildlife Area Trail","k":"trail","s":"Gooseflats Wildlife Area entrance","pk":"Gooseflats Wildlife Area","sl":[33.57591,-114.54336],"dl":[33.56932,-114.53685],"mi":0.6,"up":0,"dn":0,"hi":262,"r":0,"tn":[],"p":"mx|kE~vbzTjDiOtR{JbOoK","e":"kO?????@B??","f":"lx","a":"mfb"},
-{"id":"sanyk2","n":"Palo Verde Ecological Reserve Trail","k":"trail","s":"Palo Verde Ecological Reserve entrance","pk":"Palo Verde Ecological Reserve","sl":[33.63837,-114.52764],"dl":[33.63445,-114.52846],"mi":0.5,"up":0,"dn":0,"hi":271,"r":0,"tn":[],"p":"y~hlEvt_zT`ByAr@cBxDeBbC[LnSlHkD","e":"yO??????A?","f":"l","a":"mfb"}
+{"id":"14czngj","n":"Gooseflats Wildlife Area Trail","k":"trail","s":"Gooseflats Wildlife Area entrance","pk":"Gooseflats Wildlife Area","sl":[33.57591,-114.54336],"dl":[33.56932,-114.53685],"mi":0.6,"up":0,"dn":0,"hi":262,"r":0,"tn":[],"p":"mx|kE~vbzTjDiOtR{JbOoK","e":"kO?????@B??","fm":{"l":0.1},"fr":100,"f":"lx","a":"mfb"},
+{"id":"sanyk2","n":"Palo Verde Ecological Reserve Trail","k":"trail","s":"Palo Verde Ecological Reserve entrance","pk":"Palo Verde Ecological Reserve","sl":[33.63837,-114.52764],"dl":[33.63445,-114.52846],"mi":0.5,"up":0,"dn":0,"hi":271,"r":0,"tn":[],"p":"y~hlEvt_zT`ByAr@cBxDeBbC[LnSlHkD","e":"yO??????A?","fm":{"l":0.2},"fr":61,"f":"l","a":"mfb"}
 ]
