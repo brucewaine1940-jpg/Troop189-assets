@@ -187,6 +187,32 @@ async function forestAlerts() {
   return { found, errors };
 }
 
+// ---------- Hike Master closures (hike-closures.js) ----------
+// Each closure Hike Master marks hikes closed for points to its order page. Watch that page's order numbers
+// and dates (not the whole page, whose menus change), whether the page is still up, and the order's end date.
+const MONTHS = "January|February|March|April|May|June|July|August|September|October|November|December|Jan\\.?|Feb\\.?|Mar\\.?|Apr\\.?|Jun\\.?|Jul\\.?|Aug\\.?|Sept?\\.?|Oct\\.?|Nov\\.?|Dec\\.?";
+function hikeClosures() {
+  try { const ctx = { window: {} }; vm.createContext(ctx); vm.runInContext(fs.readFileSync(path.join(ROOT, "hike-closures.js"), "utf8"), ctx); return (ctx.window.HMClosures && ctx.window.HMClosures.list) || []; }
+  catch (e) { console.log("hike-closures.js not read:", e.message); return []; }
+}
+async function closureWatch(list) {
+  const out = {};
+  for (const c of list) {
+    if (!c.link) continue;
+    try {
+      const r = await fetchWithTimeout(c.link, "GET");
+      if (!r || r.status === 404 || r.status === 410) { out[c.id] = { gone: true, code: r ? r.status : "no answer" }; continue; }
+      if (!r.ok) { out[c.id] = { error: r.status }; continue; }
+      const text = (await r.text()).replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/gi, " ").replace(/<[^>]+>/g, " ").replace(/&nbsp;|&#160;/g, " ").replace(/\s+/g, " ");
+      const orders = [...new Set(text.match(/\b\d{2}-\d{2}-\d{2}-\d{2}\b/g) || [])].sort();
+      const dates = [...new Set((text.match(new RegExp(`\\b(?:${MONTHS}) \\d{1,2}, \\d{4}\\b`, "g")) || []).map(d => d.replace(/\s+/g, " ")))].filter(d => { const t = Date.parse(d.replace(/\./g, "")); return isNaN(t) || Math.abs(t - Date.now()) > 2 * 864e5; }).sort(); // a page's own "today" date isn't news
+      out[c.id] = { sig: orders.join(",") + " | " + dates.join(","), orders, dates };
+    } catch (e) { out[c.id] = { error: String(e.message || e) }; }
+  }
+  return out;
+}
+const UNTIL = u => { const d = Date.parse(String(u || "").replace(/\./g, "")); return isNaN(d) ? null : new Date(d).toISOString().slice(0, 10); };
+
 // ---------- main ----------
 const entries = loadData();
 const prev = fs.existsSync(STATE) ? JSON.parse(fs.readFileSync(STATE, "utf8")) : { links: {}, alerts: [], firstRun: true };
@@ -213,6 +239,7 @@ for (const e of entries) {
 const nps = await npsAlerts(Object.keys(parkTrips));
 const prevAlertIds = new Set((prev.alerts || []).map(a => a.id));
 const fsr = await forestAlerts();
+const HMC = hikeClosures(), hmw = await closureWatch(HMC), prevHm = prev.hikeClosures || null;
 const prevFs = prev.forestAlerts || null;
 const newFs = prevFs ? Object.entries(fsr.found).filter(([k]) => !prevFs[k]).map(([, v]) => v) : [];
 const goneFs = prevFs ? Object.entries(prevFs).filter(([k, v]) => !fsr.found[k] && !fsr.errors.includes(FORESTS[v.forest].name)).map(([, v]) => v) : [];
@@ -257,6 +284,27 @@ if (newFs.length) {
   newFs.forEach(a => { const t = forestTrips(a.forest); lines.push(`- **${FORESTS[a.forest].name}**: ${a.title}. ${a.url}${t.length ? `\n  Trips in this forest: ${t.join(", ")}` : ""}`); });
   lines.push("");
 }
+// Hike Master closures: order page changed, taken down, or past its end date
+{
+  const changed = [], gone = [], ended = [], todayD = new Date().toISOString().slice(0, 10);
+  for (const c of HMC) {
+    const now = hmw[c.id], was = prevHm && prevHm[c.id];
+    if (now && now.gone && !(was && was.gone)) gone.push(c);
+    else if (now && now.sig && was && was.sig && now.sig !== was.sig) {
+      const addO = now.orders.filter(x => !was.orders.includes(x)), addD = now.dates.filter(x => !was.dates.includes(x)), dropD = was.dates.filter(x => !now.dates.includes(x));
+      changed.push({ c, what: [addO.length && `new order number ${addO.join(", ")}`, addD.length && `new date ${addD.join(", ")}`, dropD.length && `date removed ${dropD.join(", ")}`].filter(Boolean).join("; ") || "order numbers or dates changed" });
+    }
+    const u = UNTIL(c.until); if (u && u < todayD && !(prev.hikeClosuresEnded || []).includes(c.id)) ended.push(c);
+  }
+  if (changed.length + gone.length + ended.length) {
+    lines.push(`### Hike Master closures to check (${changed.length + gone.length + ended.length})`, "Find a hike and the planner mark hikes closed for these. If a closure ended or changed, tell Claude so hike-closures.js can be updated.", "");
+    changed.forEach(({ c, what }) => lines.push(`- **${c.name}** (${c.order}): the order page changed: ${what}. ${c.link}`));
+    gone.forEach(c => lines.push(`- **${c.name}** (${c.order}): the order page was taken down (${hmw[c.id].code}). The closure may have ended. ${c.link}`));
+    ended.forEach(c => lines.push(`- **${c.name}** was set to end ${c.until}. Hikes are still marked closed until it's taken off the list. ${c.link}`));
+    lines.push("");
+  }
+  var hmEnded = [...new Set([...(prev.hikeClosuresEnded || []), ...ended.map(c => c.id)])];
+}
 if (goneFs.length) {
   lines.push(`### Forest Service alerts that were taken down (${goneFs.length})`, "Often a closure has ended. If a trip is marked closed because of one of these, it may be open again.", "");
   goneFs.forEach(a => lines.push(`- **${FORESTS[a.forest].name}**: ${a.title}`));
@@ -291,7 +339,8 @@ const counts = Object.values(links).reduce((a, s) => (a[s.kind] = (a[s.kind] || 
 console.log("Results:", counts, "| new alerts:", newAlerts.length);
 
 fs.mkdirSync(DIR, { recursive: true });
-fs.writeFileSync(STATE, JSON.stringify({ checked: new Date().toISOString(), counts, links, alerts: nps.error ? prev.alerts : nps.alerts, forestAlerts: { ...(prevFs || {}), ...Object.fromEntries(Object.entries(prevFs || {}).filter(([k, v]) => !fsr.found[k] && !fsr.errors.includes(FORESTS[v.forest].name)).map(([k]) => [k, undefined])), ...fsr.found }, staleStatus: staleStatus.map(x => x.id + "@" + x.checked), expiredDates: expiredDates.map(e => e.id) }, null, 1));
+fs.writeFileSync(STATE, JSON.stringify({ checked: new Date().toISOString(), counts, links, alerts: nps.error ? prev.alerts : nps.alerts, forestAlerts: { ...(prevFs || {}), ...Object.fromEntries(Object.entries(prevFs || {}).filter(([k, v]) => !fsr.found[k] && !fsr.errors.includes(FORESTS[v.forest].name)).map(([k]) => [k, undefined])), ...fsr.found }, staleStatus: staleStatus.map(x => x.id + "@" + x.checked), expiredDates: expiredDates.map(e => e.id),
+  hikeClosures: Object.fromEntries(HMC.map(c => [c.id, hmw[c.id] && (hmw[c.id].sig || hmw[c.id].gone) ? hmw[c.id] : (prevHm || {})[c.id]]).filter(([, v]) => v)), hikeClosuresEnded: hmEnded }, null, 1));
 const news = newFs.length || goneFs.length || newStale.length || (!prevFs && Object.keys(fsr.found).length) || newlyBroken.length || newAlerts.length || moved.length || fixed.length || newlyExpired.length || prev.firstRun;
 if (news) {
   lines.push("", `_Checked ${urls.size} links on ${today}. ${blocked} sites block automated checks and are skipped. Change a trip in trailbook-data.js (or send the list to Claude) and this issue can be closed._`);
