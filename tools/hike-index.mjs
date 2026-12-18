@@ -51,7 +51,24 @@ const FCELL = 0.002, FEAT = new Map();
 function addFeat(ll, code, name) { const g = Math.floor(ll[0] / FCELL) + "," + Math.floor(ll[1] / FCELL); (FEAT.get(g) || FEAT.set(g, []).get(g)).push([ll[0], ll[1], code, name || ""]); }
 function addFeatLine(ll, code, name) { for (let i = 0; i < ll.length; i++) { addFeat(ll[i], code, name); if (i) { const d = hav(ll[i - 1], ll[i]); for (let s = 50; s < d; s += 50) { const f = s / d; addFeat([ll[i - 1][0] + (ll[i][0] - ll[i - 1][0]) * f, ll[i - 1][1] + (ll[i][1] - ll[i - 1][1]) * f], code, name); } } } }
 const HIST = /^(ruins|mine|mine_shaft|monument|archaeological_site|building|fort|wreck|aircraft|tomb|cannon|locomotive|railway_car|castle|ship|kiln|mill|charcoal_pile|bridge)$/;
-const featCode = t => t.waterway === "waterfall" ? "w" : t.natural === "cave_entrance" ? "c" : t.natural === "hot_spring" ? "h" : HIST.test(t.historic || "") ? "i" : t.tourism === "viewpoint" || t.natural === "peak" ? "v" : t.tourism === "camp_site" ? "e" : t.natural === "beach" ? "b" : t.natural === "wetland" && t.name ? "x" : t.natural === "water" && t.name && !/^(pool|swimming_pool|wastewater|basin|reflecting_pool)$/.test(t.water || "") ? "l" : null;
+// what a campground has, from its OpenStreetMap tags (only what's mapped; unknown is left out)
+function campInfo(t) {
+  const y = v => v === "yes" || v === "designated" || /^(flush|pitlatrine|chemical|vault)/.test(v || ""), n = v => v === "no";
+  const o = {};
+  if (y(t.toilets) || t["toilets:disposal"]) o.t = 1; else if (n(t.toilets)) o.t = 0;
+  if (y(t.drinking_water) || y(t.water_point)) o.w = 1; else if (n(t.drinking_water)) o.w = 0;
+  if (y(t.fireplace) || y(t.openfire) || y(t.bbq)) o.f = 1; else if (n(t.openfire) || n(t.fireplace)) o.f = 0;
+  if (y(t.shower) || y(t.showers)) o.s = 1;
+  if (t.capacity && /^\d+$/.test(t.capacity)) o.c = +t.capacity;
+  if (t.fee) o.fee = t.fee === "no" ? 0 : 1;
+  if (t.reservation) o.r = /^(required|yes|recommended)$/.test(t.reservation) ? 1 : 0;
+  if (t.group_only === "yes" || /group/i.test(t.name || "")) o.g = 1;
+  if (t.backcountry === "yes" || /trail camp/i.test(t.name || "")) o.b = 1;
+  if (t.website || t["contact:website"]) o.url = t.website || t["contact:website"];
+  if (t.operator) o.op = t.operator;
+  return Object.keys(o).length ? o : undefined;
+}
+const featCode = t => t.amenity === "toilets" ? "T" : t.amenity === "drinking_water" || t.natural === "spring" ? "q" : t.waterway === "waterfall" ? "w" : t.natural === "cave_entrance" ? "c" : t.natural === "hot_spring" ? "h" : HIST.test(t.historic || "") ? "i" : t.tourism === "viewpoint" || t.natural === "peak" ? "v" : t.tourism === "camp_site" ? "e" : t.natural === "beach" ? "b" : t.natural === "wetland" && t.name ? "x" : t.natural === "water" && t.name && !/^(pool|swimming_pool|wastewater|basin|reflecting_pool)$/.test(t.water || "") ? "l" : null;
 const footOK = t => /^(yes|designated|permissive)$/.test(t.foot || "");
 // paved roads closed to cars but open on foot (Mt. Lee Drive to the Hollywood sign, gated fire-station roads) count as trails
 const closedRoad = t => /^(service|unclassified|residential)$/.test(t.highway) && t.service !== "driveway" && t.service !== "parking_aisle" && /^(no|private|forestry|agricultural|permit)$/.test(t.motor_vehicle || t.motorcar || t.vehicle || t.access || "") && t.foot !== "no" && (footOK(t) || t.access !== "private");
@@ -167,7 +184,7 @@ for (const p of points) {
   const t = p.t;
   if (t.highway === "trailhead") { const n = nearestStart(p.ll, 300); if (n) starts.push({ ll: p.ll, node: n.i, name: t.name || "", tb: null }); }
   const k = DEST(t);
-  if (k && t.name && !/^(private|no)$/.test(t.access || "")) { const n = nearest(p.ll, SNAP_DEST_M); if (n) dests.push({ ll: p.ll, node: n.i, name: t.name, k, ele: parseFloat(t.ele) || null }); }
+  if (k && t.name && !/^(private|no)$/.test(t.access || "")) { const n = nearest(p.ll, SNAP_DEST_M); if (n) dests.push({ ll: p.ll, node: n.i, name: t.name, k, ele: parseFloat(t.ele) || null, am: k === "camp" ? campInfo(t) : undefined }); }
 }
 // parking lots inside a park
 for (const p of points) {
@@ -205,6 +222,15 @@ for (const t of TB) { const n = nearestStart(t.ll, 400); if (n) starts.push({ ll
 starts.sort((a, b) => (b.tb ? 2 : 0) + (b.name ? 1 : 0) - ((a.tb ? 2 : 0) + (a.name ? 1 : 0)));
 const S = []; for (const s of starts) if (!S.some(o => hav(o.ll, s.ll) < MERGE_START_M)) S.push(s);
 const D = []; for (const d of dests) if (!D.some(o => o.name === d.name && hav(o.ll, d.ll) < 500)) D.push(d);
+// official Recreation.gov details (tools/ridb-camps.mjs) for campgrounds: matched by place and name
+{ const f = path.join(path.dirname(OUT), "ridb-camps.json"); let R = [];
+  try { R = JSON.parse(fs.readFileSync(f, "utf8")); } catch (e) {}
+  const words = n => new Set(String(n).toLowerCase().replace(/[^a-z0-9 ]/g, " ").split(/\s+/).filter(w => w.length > 2 && !/^(camp|campground|campgrounds|group|site|sites|the|and|area|trail|family|loop)$/.test(w)));
+  let hit = 0;
+  for (const d of D) { if (d.k !== "camp") continue; const W = words(d.name);
+    const m = R.map(r => [r, hav(d.ll, r.ll)]).filter(([r, dm]) => dm < 300 || dm < 1500 && [...words(r.n)].some(w => W.has(w))).sort((a, b) => a[1] - b[1])[0];
+    if (m) { const r = m[0]; d.am = { ...(d.am || {}), rg: { d: r.d, ph: r.ph, url: r.url, res: r.res, ada: r.ada, phone: r.phone, n: r.n } }; hit++; } }
+  if (R.length) console.log(`${hit} campgrounds matched to Recreation.gov details (${R.length} available)`); }
 S.forEach(s => { s.park = s.park || parkAt(s.ll) || parkAt(NODES[s.node]); });
 console.log(`${S.length} trailheads, ${D.length} destinations`);
 const destAt = new Map(); D.forEach((d, j) => (destAt.get(d.node) || destAt.set(d.node, []).get(d.node)).push(j));
@@ -348,12 +374,12 @@ function describe(c, ll, d, s) {
   for (let i = 1; i < c.ids.length; i++) { const a = c.ids[i - 1], b = c.ids[i], m = hav(NODES[a], NODES[b]), f = EF.get(ek(a, b)) || 0; tot += m;
     if (f & 1) bikeY += m; if (f & 2) bikeN = true; if (f & 4) horseY += m; if (f & 8) horseN = true; if (f & 16) dogY += m; if (f & 32) dogN = true; if (f & 64) smooth += m; if (f & 128) rough += m; if (f & 256) track += m; }
   // what the route passes: within 60 m of water or a beach, 100 m of a point
-  const feats = new Set(), names = {}; let acc = 0, wild = false, np = false, sp = false, nf = false;
+  const feats = new Set(), names = {}, at = {}; let acc = 0, along = 0, wild = false, np = false, sp = false, nf = false;
   for (let i = 0; i < ll.length; i++) {
-    if (i) acc += hav(ll[i - 1], ll[i]); if (i && acc < 40 && i < ll.length - 1) continue; acc = 0;
+    if (i) { const dd = hav(ll[i - 1], ll[i]); acc += dd; along += dd; } if (i && acc < 40 && i < ll.length - 1) continue; acc = 0;
     const gy = Math.floor(ll[i][0] / FCELL), gx = Math.floor(ll[i][1] / FCELL);
     for (let y = gy - 1; y <= gy + 1; y++) for (let x = gx - 1; x <= gx + 1; x++) for (const q of FEAT.get(y + "," + x) || []) {
-      if (feats.has(q[2])) continue; const dm = hav(ll[i], q); if (dm < (/^[lrbx]$/.test(q[2]) ? 60 : 100)) { feats.add(q[2]); if (q[3]) names[q[2]] = q[3]; } }
+      if (feats.has(q[2]) || q[2] === "T") continue; const dm = hav(ll[i], q); if (dm < (/^[lrbx]$/.test(q[2]) ? 60 : 100)) { feats.add(q[2]); at[q[2]] = Math.round(along / 160.9) / 10; if (q[3]) names[q[2]] = q[3]; } }
   }
   for (let i = 0; i < ll.length; i += Math.max(1, Math.floor(ll.length / 12))) { const p = ll[i]; if (!wild && inKind(p, "wild")) wild = true; if (!np && inKind(p, "np")) np = true; if (!sp && inKind(p, "sp")) sp = true; if (!nf && inKind(p, "nf")) nf = true; }
   if (d.k === "falls") feats.add("w"); if (d.k === "view" || d.k === "peak") feats.add("v"); if (d.k === "camp") feats.add("e"); if (d.k === "cave") feats.add("c");
@@ -367,8 +393,13 @@ function describe(c, ll, d, s) {
   if (feats.has("e") && (c.type === "dest" ? c.m * 2 >= 3 * 1609 : true)) a.push("k");
   if (feats.has("l")) a.push("f");
   if (feats.has("x") || feats.has("l")) a.push("b");
-  const order = "wvlrbchixoey";
-  return { f: [...feats].sort((x, y) => order.indexOf(x) - order.indexOf(y)).join("") || undefined, a: a.join("") || undefined, ar: area && area.name !== (s.park && s.park.name) ? area.name : undefined, _smooth: tot > 0 && smooth > 0.9 * tot && rough < 0.05 * tot };
+  const order = "wvlrbchixoeyq";
+  // trailhead: restroom or water within 150 m of the start
+  const th = {}; { const gy = Math.floor(s.ll[0] / FCELL), gx = Math.floor(s.ll[1] / FCELL);
+    for (let y = gy - 1; y <= gy + 1; y++) for (let x = gx - 1; x <= gx + 1; x++) for (const q of FEAT.get(y + "," + x) || []) if (hav(s.ll, q) < 150) { if (q[2] === "T") th.t = 1; if (q[2] === "q") th.q = 1; } }
+  const fm = {}; for (const k of Object.keys(at)) if (/^[wlrbchieq]$/.test(k) && at[k] > 0.05) fm[k] = at[k];
+  return { fm: Object.keys(fm).length ? fm : undefined, fn: names.q || names.w ? { q: names.q, w: names.w } : undefined, fr: tot ? Math.round(100 * track / tot) || undefined : undefined, th: Object.keys(th).length ? th : undefined,
+    f: [...feats].filter(x => x !== "q").sort((x, y) => order.indexOf(x) - order.indexOf(y)).join("") || undefined, a: a.join("") || undefined, ar: area && area.name !== (s.park && s.park.name) ? area.name : undefined, _smooth: tot > 0 && smooth > 0.9 * tot && rough < 0.05 * tot };
 }
 function encNums(a) { let o = "", prev = 0; for (const n of a) { let v = n - prev; prev = n; v = v < 0 ? ~(v << 1) : v << 1; while (v >= 32) { o += String.fromCharCode((32 | (v & 31)) + 63); v >>= 5; } o += String.fromCharCode(v + 63); } return o; }
 let done = 0, noElev = 0;
@@ -395,7 +426,7 @@ for (const c of hikes) {
   out.push({ id: (s.tb || key(s.ll)) + "|" + c.type + "|" + destName + "|" + Math.round(c.m / 100), n: destName, k: d.k, s: startName, tb: s.tb || undefined, pk: parkName || undefined, lp: loop ? 1 : undefined, w,
     sl: [r5(s.ll[0]), r5(s.ll[1])], dl: [r5(d.ll[0]), r5(d.ll[1])],
     mi: Math.round(mi * 10) / 10, up: up != null ? Math.round(up * 3.28084) : undefined, dn: down != null ? Math.round(down * 3.28084) : undefined, hi: high != null ? Math.round(high * 3.28084) : undefined,
-    r: rating ?? undefined, via: via ? via[0] : undefined, tn: [...len.entries()].sort((x, y) => y[1] - x[1]).map(e => e[0]).slice(0, 8), p: enc(simplify(ll, 8)), e: prof ? encNums(prof) : undefined, ...tags });
+    r: rating ?? undefined, via: via ? via[0] : undefined, tn: [...len.entries()].sort((x, y) => y[1] - x[1]).map(e => e[0]).slice(0, 8), p: enc(simplify(ll, 8)), e: prof ? encNums(prof) : undefined, am: d.am, ...tags });
   { const h = out[out.length - 1], g = h.up == null ? null : loop ? h.up : h.up + h.dn;
     // stroller / wheelchair: nearly all smooth, no steps, gentle
     if (tags._smooth && (g == null || g / Math.max(rtMi, 0.3) < 150)) h.a = (h.a || "") + "s"; delete h._smooth;
