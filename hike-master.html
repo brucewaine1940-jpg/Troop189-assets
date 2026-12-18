@@ -628,12 +628,14 @@ function buildGraph(j){
   const list=[...names.entries()].map(([n,segs])=>[n,segs.reduce((s,l)=>s+pathLen(l),0)]).sort((a,b)=>a[0].localeCompare(b[0]));
   $("#trails").innerHTML=list.length?list.map(([n,m])=>`<div data-n="${esc(n)}">${esc(n)} <span class="hint">· ${mi(m)} mi mapped</span></div>`).join(""):'<span class="hint">No named trails mapped within about 5 miles.</span>';
 }
+// names kept as people know them, whatever the map data says (Bruce, Dec 2026)
+const keepName=n=>n&&String(n).replace(/\bJohn Wayne Peak\b/g,"Santiago Peak");
 // destinations (camps, peaks, falls, water) from an OpenStreetMap answer
 function makePois(elements,append){
   if(!append)poiLayer.clearLayers();
   const seen=new Set();
   const raw=elements.map(e=>{if(!e.tags)return null;const k=poiKind(e.tags);if(!k)return null;const ll=e.type==="node"?[e.lat,e.lon]:e.center?[e.center.lat,e.center.lon]:null;if(!ll)return null;
-    const n=e.tags.name||("Unnamed "+k[1].toLowerCase()),key=n+"|"+ll[0].toFixed(3)+ll[1].toFixed(3);if(seen.has(key))return null;seen.add(key);
+    const n=keepName(e.tags.name)||("Unnamed "+k[1].toLowerCase()),key=n+"|"+ll[0].toFixed(3)+ll[1].toFixed(3);if(seen.has(key))return null;seen.add(key);
     return{ll,t:k[0],kind:k[1],n,area:e.type!=="node",ele:e.tags.ele?Math.round(+e.tags.ele*FT):null}}).filter(Boolean);
   // a campground is often mapped as an area plus many sites with the same name: keep one entry per name within 3 km
   // (shown at the area's center when there is one); routing goes to whichever of its points is nearest by trail

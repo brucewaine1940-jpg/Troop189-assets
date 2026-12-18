@@ -340,7 +340,7 @@ function card(h,i){
     ${h.cut?`<div class="cut">Turn around after ${fmt(h.rt/2)} mi (the whole hike is ${fmt(h.full.rt)} mi)</div>${h.also.length?`<div class="hint">Same start of the trail as the way to ${esc(h.also.slice(0,3).join(", "))}${h.also.length>3?" and more":""}</div>`:""}`:""}
     <div class="facts"><b>${fmt(h.rt)} mi</b> ${h.lp?"loop":"out and back"}${h.gain!=null?` · <b>${Math.round(h.gain).toLocaleString()} ft</b> climb`:""}
       ${L0?`<span class="pill" style="background:${L0[2]}">${blaze(h.lvl)}${L0[1]}</span>`:'<span class="hint">climb shown in the planner</span>'}
-      ${cubOk?'<span class="pill" style="background:#fbe5dc;color:#8a3a10">👣 Cub-friendly</span>':""}${h.tb?'<span class="pill tb">★ Trailbook</span>':""}${h.ver?`<span class="pill" style="background:#e3ece5;color:#1d4a33" title="${esc(HMVerified.label(h.ver))}">✓ Leader-verified</span>`:""}</div>
+      ${cubOk?'<span class="pill" style="background:#fbe5dc;color:#8a3a10">👣 Cub-friendly</span>':""}${h.tb?'<span class="pill tb">★ Trailbook</span>':""}${h.ver?`<span class="pill" style="background:#e3ece5;color:#1d4a33" title="${esc(HMVerified.label(h.ver))}">✓ Leader-verified</span>`:""}${reserveTag(h)}</div>
     <div class="time">⏱ About ${est(h)}</div>
     ${h.f||h.a?`<div class="icons">${[...(h.f||"")].filter(c=>FEAT[c]&&!(c==="w"&&h.k==="falls")).map(c=>`<span>${FEAT[c]}</span>`).join("")}${[...(h.a||"")].filter(c=>ACT[c]).map(c=>`<span>${ACT[c]}</span>`).join("")}</div>`:""}
     ${h.via?`<div class="hint">Mostly on ${esc(h.via)}</div>`:""}
@@ -395,6 +395,13 @@ function expect(h){
   if(!h.cut&&h.am)html+=campBox(h.am,h.n);
   html+='<p class="hint" style="margin:4px 0 0">Built from map data (OpenStreetMap, USGS elevation). Conditions change: check with the managing agency before you go.</p>';
   return html;
+}
+// campgrounds that take (or require) reservations: a tag on the card, linked to the booking page
+function reserveTag(h){
+  const am=h.am||{},rg=am.rg||{};
+  if(rg.res&&rg.url)return `<a class="pill" style="background:#e1eaf2;color:#1d3f5e;text-decoration:none" href="${esc(rg.url)}" target="_blank" rel="noopener" title="Book this campground on Recreation.gov">📅 Reserve on Recreation.gov</a>`;
+  if(am.r===1)return am.url?`<a class="pill" style="background:#e1eaf2;color:#1d3f5e;text-decoration:none" href="${esc(am.url)}" target="_blank" rel="noopener">📅 Reservations needed</a>`:'<span class="pill" style="background:#e1eaf2;color:#1d3f5e">📅 Reservations needed</span>';
+  return "";
 }
 function campBox(am,name){
   const yn=(v,yes,no)=>v===1?`<span>${yes}</span>`:v===0?`<span>${no}</span>`:"";
