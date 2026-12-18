@@ -145,6 +145,7 @@ h3.sh{font:700 14px/1.2 var(--display);text-transform:uppercase;letter-spacing:.
 }
 .verified{margin:8px 0;padding:8px 10px;border-radius:8px;background:#e3ece5;color:#1d4a33;font-size:14px;border:1px solid #b9d2c0}.verified button{margin-left:6px}
 .closure{margin:8px 0;padding:8px 10px;border-radius:8px;background:#fbe5dc;color:#7a2410;font-size:14px;border:1px solid #e3b3a3}.closure a{color:#7a2410;font-weight:700}
+#days th,#days td{border-bottom:1px solid var(--line);padding:4px 6px;text-align:left}#days .n{text-align:right}
 </style>
 </head>
 <body>
@@ -166,6 +167,15 @@ h3.sh{font:700 14px/1.2 var(--display);text-transform:uppercase;letter-spacing:.
     <label class="fld">Start from<select id="startSel" disabled><option value="th">Pick a trailhead first…</option></select></label>
     <label class="fld">Go to a destination<select id="dest" disabled><option value="">Pick a trailhead first…</option></select></label>
     <div id="routeMsg"></div>
+    <div id="trekBox" hidden>
+      <div id="trekList"></div>
+      <label class="fld">+ Add the next stop<select id="next"><option value="">Pick where to go next…</option></select></label>
+      <label class="fld">How the trek ends<select id="ending">
+        <option value="oab">Turn around and come back the same way</option>
+        <option value="end">End at the last stop (car shuttle or pickup there)</option>
+        <option value="loop">Loop back to the start</option></select></label>
+      <div id="trekNote"></div>
+    </div>
     <div class="row">
       <label class="tog"><input type="checkbox" id="oab"> Out and back</label>
       <button id="undo">Undo</button><button id="clear">Clear</button><button id="loop">Close the loop</button>
@@ -198,6 +208,7 @@ h3.sh{font:700 14px/1.2 var(--display);text-transform:uppercase;letter-spacing:.
   </div>
   <div id="rating" class="rating" style="display:none"></div>
   <div id="kinds" class="kinds"></div>
+  <div id="days"></div>
   <svg id="profile" viewBox="0 0 340 120" preserveAspectRatio="none" aria-label="Elevation profile"></svg>
   <p class="hint" id="profHint">Elevation profile appears once you plot a route.</p>
   <p class="elevsrc" id="elevSrc"></p>
@@ -512,12 +523,12 @@ async function overpass(q,onRetry){
 // Trail data saved nightly on this site (tools/trail-cache.mjs) for every Trailbook hike start point:
 // used first, so those areas load in a second or two without waiting on the public map servers
 let cacheIdx=null,areaData=null;
-async function cachedArea(lat,lon){
+async function cachedArea(lat,lon,maxD=300){
   try{const get=async(u,ms)=>{const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),ms);try{const r=await fetch(u,{signal:ac.signal});return r.ok?await r.json():null}finally{clearTimeout(tm)}};
     if(!cacheIdx)cacheIdx=await get("trail-cache/index.json",5000)||{areas:{}};
-    let best=null,bd=300;for(const[k,a]of Object.entries(cacheIdx.areas||{})){const d=hav([lat,lon],a.ll);if(d<bd){bd=d;best=k}}
+    let best=null,bd=maxD;for(const[k,a]of Object.entries(cacheIdx.areas||{})){const d=hav([lat,lon],a.ll);if(d<bd){bd=d;best=k}}
     if(!best)return null;const c=await get("trail-cache/"+best+".json",15000);
-    return c&&c.t&&Array.isArray(c.t.elements)&&c.t.elements.length?{...c,saved:cacheIdx.areas[best].checked}:null}catch(e){return null}
+    return c&&c.t&&Array.isArray(c.t.elements)&&c.t.elements.length?{...c,saved:cacheIdx.areas[best].checked,center:cacheIdx.areas[best].ll}:null}catch(e){return null}
 }
 async function loadTrails(lat,lon){
   const seq=++loadSeq;
@@ -525,7 +536,7 @@ async function loadTrails(lat,lon){
   edgeKind=new Map();nodeKind=new Map();posId=new Map();fillDest();drawParking();
   $("#roadNote").textContent="Roads and parking load after the trails.";
   $("#trails").innerHTML='<span class="hint">Loading trails and destinations…</span>';
-  areaData=null;
+  areaData=null;areas=[{ll:[lat,lon]}];
   const c=await cachedArea(lat,lon);
   if(seq!==loadSeq)return;
   if(c){areaData=c;buildGraph(c.t);loadRoads(lat,lon,seq);loadOfficial(lat,lon,seq);
@@ -543,6 +554,33 @@ async function loadTrails(lat,lon){
   buildGraph(j);
   loadRoads(lat,lon,seq);loadOfficial(lat,lon,seq);
 }
+// ---------- longer treks: load more of the map as the route goes farther ----------
+// Each loaded area reaches about 5 miles from its center. When a stop is placed near the edge (or past it), the trails,
+// places and official lines around that stop are loaded too and joined into the same network (shared OpenStreetMap
+// points connect them), so a trek can run as far as it needs to: a 1-mile Cub walk or a 50-mile week on the trail.
+let areas=[];const EDGE_M=2500;
+const covered=ll=>areas.some(a=>hav(a.ll,ll)<RADIUS_M-EDGE_M);
+async function extendArea(ll){
+  if(!graph||covered(ll)||areas.some(a=>a.loading&&hav(a.ll,ll)<RADIUS_M/2))return false;
+  const seq=loadSeq,a={ll,loading:true};areas.push(a);
+  $("#trekNote").innerHTML='<span class="hint">Loading more of the map for the next part of the trek…</span>';
+  const c=await cachedArea(ll[0],ll[1],RADIUS_M-EDGE_M);
+  let j=c?c.t:null;if(c)a.ll=c.center||ll;
+  if(!j){const A=`(around:${RADIUS_M},${ll[0]},${ll[1]})`;
+    j=await overpass(`[out:json][timeout:30];(way["highway"~"^(path|footway|track|bridleway|steps)$"]${A};way["highway"]["sac_scale"]${A};)->.t;.t out body;.t >;out skel qt;`+
+      `(node["tourism"~"^(camp_site|wilderness_hut|viewpoint)$"]${A};way["tourism"~"^(camp_site|wilderness_hut)$"]${A};rel["tourism"="camp_site"]${A};nwr["highway"="trailhead"]${A};node["natural"~"^(peak|spring|saddle)$"]${A};node["waterway"="waterfall"]${A};node["amenity"="drinking_water"]${A};);out center tags;`)}
+  if(seq!==loadSeq||!graph)return false;
+  a.loading=false;
+  if(!j){areas.splice(areas.indexOf(a),1);$("#trekNote").innerHTML='<span class="msg warn">Couldn\'t load the map for that part of the trek right now (the free map server may be busy). Try again in a minute.</span>';return false}
+  addWays(j.elements);if(c&&c.r&&c.r.elements)addWays(c.r.elements);makePois(j.elements,true);
+  loadOfficial(a.ll[0],a.ll[1],seq,true,c);
+  // stretches drawn as straight lines because their trails weren't loaded yet: route them now
+  wps=wps.map(w=>{if(w.node!=null||!$("#snap").checked||!covered(w.ll))return w;const n=nearestNode(w.ll,SNAP_M);return n!=null?{...w,ll:graph.nodes.get(n),node:n}:w});
+  legs=wps.slice(1).map((w,i)=>legBetween(wps[i],w));
+  $("#trekNote").innerHTML="";redraw();fillDest();fillNext();return true;
+}
+// a saved trek that reaches past the first area: load each area it passes through, in order
+async function coverTrek(){for(const w of wps.slice())if(graph&&!covered(w.ll))await extendArea(w.ll)}
 // roads (for detours and road walks) and parking near the start, loaded second so the trails show up sooner
 async function loadRoads(lat,lon,seq){
   $("#roadNote").textContent="Loading roads and parking…";
@@ -583,14 +621,16 @@ function buildGraph(j){
   makePois(j.elements);
   fillDest();
   // points placed before the trails arrived: snap them now and route between them along the trails
-  if(wps.length&&$("#snap").checked){wps=wps.map(w=>{if(w.node)return w;const n=nearestNode(w.ll,SNAP_M);return n?{...w,ll:nodes.get(n),node:n}:w});legs=wps.slice(1).map((w,i)=>legBetween(wps[i],w));redraw()}
+  // (points beyond the loaded area wait until their part of the map is loaded, so they snap to the right trail)
+  if(wps.length&&$("#snap").checked){wps=wps.map(w=>{if(w.node||!covered(w.ll))return w;const n=nearestNode(w.ll,SNAP_M);return n?{...w,ll:nodes.get(n),node:n}:w});legs=wps.slice(1).map((w,i)=>legBetween(wps[i],w));redraw()}
+  coverTrek();
   if(pendingDest){const p=pois.find(q=>q.n===pendingDest.n&&hav(q.ll,pendingDest.ll)<3000)||pendingDest;pendingDest=null;routeTo(p)}
   const list=[...names.entries()].map(([n,segs])=>[n,segs.reduce((s,l)=>s+pathLen(l),0)]).sort((a,b)=>a[0].localeCompare(b[0]));
   $("#trails").innerHTML=list.length?list.map(([n,m])=>`<div data-n="${esc(n)}">${esc(n)} <span class="hint">· ${mi(m)} mi mapped</span></div>`).join(""):'<span class="hint">No named trails mapped within about 5 miles.</span>';
 }
 // destinations (camps, peaks, falls, water) from an OpenStreetMap answer
-function makePois(elements){
-  poiLayer.clearLayers();
+function makePois(elements,append){
+  if(!append)poiLayer.clearLayers();
   const seen=new Set();
   const raw=elements.map(e=>{if(!e.tags)return null;const k=poiKind(e.tags);if(!k)return null;const ll=e.type==="node"?[e.lat,e.lon]:e.center?[e.center.lat,e.center.lon]:null;if(!ll)return null;
     const n=e.tags.name||("Unnamed "+k[1].toLowerCase()),key=n+"|"+ll[0].toFixed(3)+ll[1].toFixed(3);if(seen.has(key))return null;seen.add(key);
@@ -600,10 +640,10 @@ function makePois(elements){
   // names that differ only by words like "camp" or "campground" are the same place ("Camp Crystal Lake" = "Crystal Lake Campground")
   const norm=n=>String(n).toLowerCase().replace(/[^a-z0-9 ]/g," ").split(/\s+/).filter(w=>w&&!/^(camp|camps|campground|campgrounds|campsite|campsites|site|sites|trail|tc|the|area|recreation|rec|of|at)$/.test(w)).join(" ");
   const same=(a,b)=>{const x=norm(a),y=norm(b);return x.length>=4&&y.length>=4&&(x===y||x.includes(y)||y.includes(x))};
-  pois=[];raw.forEach(p=>{const g=!/^Unnamed /.test(p.n)&&pois.find(q=>q.t===p.t&&same(q.n,p.n)&&hav(q.ll,p.ll)<(q.n.toLowerCase()===p.n.toLowerCase()?3000:2000));
+  const before=append?pois.length:0;if(!append)pois=[];raw.forEach(p=>{const g=!/^Unnamed /.test(p.n)&&pois.find(q=>q.t===p.t&&same(q.n,p.n)&&hav(q.ll,p.ll)<(q.n.toLowerCase()===p.n.toLowerCase()?3000:2000));
     if(!g){pois.push({...p,alts:[p.ll]});return}
     g.alts.push(p.ll);(g.names=g.names||[g.n]).includes(p.n)||g.names.push(p.n);if(p.area&&!g.area){g.ll=p.ll;g.area=true;g.n=p.n}if(p.ele&&!g.ele)g.ele=p.ele});
-  pois.forEach(p=>L.circleMarker(p.ll,{radius:6,color:"#fff",weight:2,fillColor:TYPES[p.t][1],fillOpacity:1,bubblingMouseEvents:false})
+  pois.slice(before).forEach(p=>L.circleMarker(p.ll,{radius:6,color:"#fff",weight:2,fillColor:TYPES[p.t][1],fillOpacity:1,bubblingMouseEvents:false})
     .bindTooltip(`${esc(p.n)} (${p.kind}${p.ele?", "+p.ele.toLocaleString()+" ft":""}) · click to route here`).on("click",()=>routeTo(p)).addTo(poiLayer));
 }
 $("#trails").onclick=e=>{const d=e.target.closest("[data-n]");if(!d||!graph)return;if(hiLite)map.removeLayer(hiLite);hiLite=L.polyline(graph.names.get(d.dataset.n),{color:"#2d5e86",weight:7,opacity:.6}).addTo(map);map.fitBounds(hiLite.getBounds(),{padding:[30,30]})};
@@ -692,6 +732,52 @@ function trailDistances(a){
   return out;
 }
 $("#dest").onchange=e=>{const i=e.target.value;if(i!=="")routeTo(pois[+i])};
+// ---------- build a trek: stop after stop ----------
+// places reachable from the LAST stop, by trail miles from there; picking one adds it to the end of the route
+function fillNext(){
+  const box=$("#trekBox"),s=$("#next");if(!box)return;
+  const named=wps.slice(1).filter(w=>w.n);
+  box.hidden=wps.length<2;if(box.hidden)return;
+  const last=wps[wps.length-1],far=graph&&last.node!=null?trailDistances(last.node):new Map(),used=new Set(wps.map(w=>w.n).filter(Boolean));
+  const g=[["c","Camps"],["w","Water"],["v","Peaks, falls and viewpoints"],["","Trailheads (end here)"]];
+  const rows=pois.map((p,i)=>{let m=null;(p.alts||[p.ll]).forEach(a=>{const n=graph?nearestNode(a,SNAP_M):null;if(n!=null&&far.has(n)&&(m==null||far.get(n)<m))m=far.get(n)});return[p,i,m]})
+    .filter(([p,,m])=>m!=null&&m>150&&!used.has(p.n));
+  s.innerHTML='<option value="">Pick where to go next…</option>'+g.map(([t,lab])=>{const l=rows.filter(r=>r[0].t===t).sort((a,b)=>a[2]-b[2]).slice(0,30);
+    return l.length?`<optgroup label="${lab}">${l.map(([p,i,m])=>`<option value="${i}">${esc(p.n)} · ${mi(m)} mi from ${esc(last.n||"the last stop")}${p.ele?" · "+p.ele.toLocaleString()+" ft":""}</option>`).join("")}</optgroup>`:""}).join("")+
+    '<option value="more">Places farther away: load more of the map past the last stop…</option>';
+  // the trek so far, stop by stop
+  const p=fullPath(),c=cumul(p);
+  $("#trekList").innerHTML=named.length?'<div class="hint" style="margin:6px 0 2px"><b>Your trek</b></div>'+wps.map((w,i)=>i===0?`<div class="stoprow"><span class="wpm" style="width:22px;height:22px;flex:none;background:#24553f">S</span><div class="d">${esc(w.n||"Start")}</div></div>`:w.n?`<div class="stoprow"><span class="wpm" style="width:22px;height:22px;flex:none;background:${TYPES[w.t||""][1]}">${i}</span><div class="d">${esc(w.n)}<small>mile ${mi(distOnPath(p,c,onLine(w.ll)))}${w.t==="c"&&(w.night||i<wps.length-1)?" · camp tonight":""}</small></div><label class="tog" style="font-size:13px"><input type="checkbox" data-camp="${i}"${w.t==="c"&&(w.night||i<wps.length-1)?" checked":""}> Camp here tonight</label></div>`:"").join(""):"";
+}
+$("#trekList").onchange=e=>{const i=e.target.dataset.camp;if(i==null)return;const w=wps[+i];
+  if(e.target.checked){if(!("t0" in w))w.t0=w.t;w.t="c";w.night=true}else{w.t=w.t0&&w.t0!=="c"?w.t0:"";w.night=false}redraw();fillNext()};
+$("#next").onchange=async e=>{const v=e.target.value;if(v==="")return;
+  if(v==="more"){e.target.value="";const last=wps[wps.length-1];
+    // load the next area out past the last stop, in the direction the trek is heading
+    // heading: from the first point at least 500 m back toward the last stop (or straight out from the start)
+    let ref=wps[0].ll;for(let i=wps.length-2;i>=0;i--)if(hav(wps[i].ll,last.ll)>500){ref=wps[i].ll;break}
+    const b=hav(ref,last.ll)||1,dy=(last.ll[0]-ref[0])/b,dx=(last.ll[1]-ref[1])/b;
+    let done=false;for(const m of [RADIUS_M-EDGE_M,2*(RADIUS_M-EDGE_M)]){const q=[last.ll[0]+dy*m,last.ll[1]+dx*m];if(!covered(q)){done=await extendArea(q);break}}
+    if(!done&&!covered(last.ll))await extendArea(last.ll);
+    if(!done)$("#trekNote").innerHTML='<span class="hint">More of the map is loaded ahead. If the place you want still isn\'t listed, tap it on the map.</span>';return}
+  addStop(pois[+v]);e.target.value=""};
+function addStop(p){
+  if(!graph||!wps.length)return;
+  if($("#ending").value==="loop"&&wps.length>2&&hav(wps[wps.length-1].ll,wps[0].ll)<30){wps.pop();legs.pop()}
+  const last=wps[wps.length-1],far=trailDistances(last.node);let dn=null,bl=Infinity;
+  if(last.t==="c"&&!last.night)last.t=""; // passing a camp isn't sleeping there: only "Camp here tonight" makes it a night
+  (p.alts||[p.ll]).forEach(a=>{const n=nearestNode(a,SNAP_M);if(n!=null&&far.has(n)&&far.get(n)<bl){bl=far.get(n);dn=n}});
+  if(dn==null){routeMsg(`No connected trail from the last stop to ${esc(p.n)}.`,1);return}
+  const w={ll:graph.nodes.get(dn),node:dn,t:p.t,n:p.n,t0:p.t};legs.push(legBetween(last,w));wps.push(w);
+  if($("#ending").value==="loop")addPoint(wps[0].ll);
+  redraw();fillNext();routeMsg(`Added <b>${esc(p.n)}</b>: ${mi(bl)} mi from the last stop. Tick <b>Camp here tonight</b> on any stop to make it a multi-day trek.`);
+  if(!covered(w.ll))extendArea(w.ll);
+}
+$("#ending").onchange=()=>{const v=$("#ending").value,closed=wps.length>2&&hav(wps[wps.length-1].ll,wps[0].ll)<30;
+  $("#oab").checked=v==="oab";
+  if(v==="loop"&&!closed&&wps.length>1)addPoint(wps[0].ll);
+  if(v!=="loop"&&closed){wps.pop();legs.pop()}
+  redraw();fillNext()};
 function routeMsg(t,warn){$("#routeMsg").innerHTML=t?`<div class="msg${warn?" warn":""}">${t}</div>`:""}
 function routeTo(p){
   if(!wps.length){routeMsg("Pick a trailhead or click a start point first.",1);return}
@@ -706,6 +792,7 @@ function routeTo(p){
   wps=[wps[0],{ll:graph.nodes.get(dn),node:dn,t:p.t,n:p.n}];legs=[path];pins=[];noAuto=[];map.closePopup();
   redraw();map.fitBounds(L.latLngBounds(path),{padding:[30,30]});
   fillDest();
+  fillNext();if($("#ending"))$("#ending").value=$("#oab").checked?"oab":"end";
   routeMsg(`Routed to <b>${esc(p.n)}</b>: ${mi(pathLen(path))} mi one way along the trails.${$("#oab").checked?"":" Tick <b>Out and back</b> to add the return trip."} Drag any point to change the way it goes.`);
 }
 
@@ -780,7 +867,7 @@ map.on("click",e=>{
 $("#undo").onclick=()=>{if(!wps.length)return;wps.pop();legs.pop();redraw()};
 $("#clear").onclick=()=>{lastDest=null;wps=wps.slice(0,1);legs=[];pins=[];noAuto=[];routeMsg("");redraw()};
 $("#loop").onclick=()=>{if(wps.length>1)addPoint(wps[0].ll)};
-$("#oab").onchange=redraw;$("#onOfficial").onchange=()=>{confCache.k="";redraw()};
+$("#oab").onchange=()=>{if($("#ending"))$("#ending").value=$("#oab").checked?"oab":(wps.length>2&&hav(wps[wps.length-1].ll,wps[0].ll)<30?"loop":"end");redraw()};$("#onOfficial").onchange=()=>{confCache.k="";redraw()};
 function movePoint(i,latlng){
   const ll=[latlng.lat,latlng.lng],node=$("#snap").checked&&graph?snapPoint(ll):null;
   wps[i]={...wps[i],ll:node!=null?graph.nodes.get(node):ll,node};
@@ -901,9 +988,22 @@ function drawLists(sched){
     `<tr><td>E</td><td>${$("#oab").checked?"Back at the trailhead":"End"}</td><td class="n">${mi(sched.tot)}</td><td class="n">${sched.days>1?"D"+sched.days+" ":""}${clock(sched.end)}</td><td class="n"></td><td></td></tr>`;
 }
 // refresh: everything that depends on stops and pace (no new elevation lookup)
+// day by day: each "Camp here tonight" stop ends a day; miles, climb, time, water and where you sleep
+function drawDays(sched){
+  const box=$("#days");if(!box)return;
+  if(sched.days<2){box.innerHTML="";return}
+  const camps=sched.list.filter(x=>x.t==="c"&&sched.tot-x.d>150),b=[0,...camps.map(x=>x.d),sched.tot],P=pace(),rows=[];
+  for(let k=0;k<b.length-1;k++){
+    const a=b[k],e=b[k+1],inDay=sched.list.filter(x=>x.d>a+1&&x.d<=e+1),rest=inDay.reduce((m,x)=>m+restMin(x.t),0),hrs=moveH(e)-moveH(a)+rest/60;
+    const up=prof?(interp(prof.g,e)-interp(prof.g,a))*FT:null,water=inDay.filter(x=>x.t==="w").length,end=k<camps.length?camps[k]:null;
+    const long=hrs>(P.mph<=1?4:8);
+    rows.push(`<tr${long?' style="background:#fbe5dc"':""}><td>Day ${k+1}</td><td class="n">${mi(e-a)} mi</td><td class="n">${up!=null?"+"+Math.round(up).toLocaleString()+" ft":""}</td><td class="n">${dur(hrs)}</td><td class="n">${water||"–"}</td><td>${end?"⛺ "+esc(end.n||"Camp"):$("#oab").checked?"Back at the trailhead":"Finish"}${long?' <b title="Long day for this group\'s pace">⚠ long day</b>':""}</td></tr>`);
+  }
+  box.innerHTML=`<h3 class="sumh" style="font-size:16px;margin:10px 0 4px">Day by day</h3><table class="tab" style="width:100%;font-size:13.5px;border-collapse:collapse"><tr><th>Day</th><th class="n">Miles</th><th class="n">Climb</th><th class="n">Time with breaks</th><th class="n">Water stops</th><th>Sleep / end</th></tr>${rows.join("")}</table><p class="hint">⚠ marks a day over ${P.mph<=1?4:8} hours at ${esc(P.lab.replace("…",""))} pace. Add a camp to split it.</p>`;
+}
 function refresh(){
   dayLoad=[];computeAutos();packPlan(schedule(),false);computeAutos();const sched=schedule();packPlan(sched,true);
-  drawMarkers(sched);drawLists(sched);
+  drawMarkers(sched);drawLists(sched);drawDays(sched);fillNext();
   const P=pace();
   $("#paceNote").textContent=`${P.mph} mph on flat trail, plus 1 hour for every ${P.up.toLocaleString()} ft of climbing and a little extra on steep downhills. Lunch stops count ${LUNCH_MIN} min.`;
   if(prof&&sched.tot>0){
@@ -1179,14 +1279,15 @@ $("#print").onclick=async()=>{
 // ---------- official Forest Service trails (National Forest System Trails, CC BY 4.0) ----------
 let usfs=[]; // [{name,no,cls,surf,lines:[[[lat,lon]…]…]}]
 const tcase=s=>String(s||"").toLowerCase().replace(/\b([a-z])/g,c=>c.toUpperCase()).replace(/\bNrt\b/,"NRT").replace(/\bMt\b/g,"Mt.").replace(/\bMt\.\./g,"Mt.");
-async function loadOfficial(lat,lon,seq){
+async function loadOfficial(lat,lon,seq,append,cache){
   const dlat=RADIUS_M/111000,dlon=RADIUS_M/(111000*Math.cos(lat*Math.PI/180)),bb=[lon-dlon,lat-dlat,lon+dlon,lat+dlat].map(v=>v.toFixed(4)).join(",");
   const q=new URLSearchParams({where:"1=1",geometry:bb,geometryType:"esriGeometryEnvelope",inSR:"4326",spatialRel:"esriSpatialRelIntersects",outFields:"trail_name,trail_no,trail_class,trail_surface",returnGeometry:"true",geometryPrecision:"5",outSR:"4326",f:"geojson"});
-  let j=areaData&&areaData.u&&Array.isArray(areaData.u.features)?areaData.u:null;if(!j)try{const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),20000);const r=await fetch(USFS_TRAILS+"?"+q,{signal:ac.signal});clearTimeout(tm);if(r.ok)j=await r.json()}catch(e){}
+  const src=append?cache:areaData;let j=src&&src.u&&Array.isArray(src.u.features)?src.u:null;if(!j)try{const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),20000);const r=await fetch(USFS_TRAILS+"?"+q,{signal:ac.signal});clearTimeout(tm);if(r.ok)j=await r.json()}catch(e){}
   if(seq!==loadSeq||!j||!Array.isArray(j.features))return;
-  usfs=j.features.filter(f=>f.geometry&&/LineString/.test(f.geometry.type)).map(f=>{const g=f.geometry,ls=g.type==="LineString"?[g.coordinates]:g.coordinates,p=f.properties||{};
+  const more=j.features.filter(f=>f.geometry&&/LineString/.test(f.geometry.type)).map(f=>{const g=f.geometry,ls=g.type==="LineString"?[g.coordinates]:g.coordinates,p=f.properties||{};
     return{name:tcase(p.trail_name),no:p.trail_no||"",cls:p.trail_class||"",surf:p.trail_surface||"",lines:ls.map(l=>l.map(c=>[c[1],c[0]]))}});
-  usfs.forEach(t=>t.lines.forEach(l=>L.polyline(l,{color:"#7b4fa0",weight:8,opacity:.22,interactive:true}).bindTooltip(`Official: ${esc(t.name||"Forest Service trail")}${t.no?" (USFS "+esc(t.no)+")":""}${TCLASS[t.cls]?", "+TCLASS[t.cls]:""}`,{sticky:true}).addTo(usfsLayer)));
+  usfs=append?usfs.concat(more):more;if(append)confCache.k="";
+  more.forEach(t=>t.lines.forEach(l=>L.polyline(l,{color:"#7b4fa0",weight:8,opacity:.22,interactive:true}).bindTooltip(`Official: ${esc(t.name||"Forest Service trail")}${t.no?" (USFS "+esc(t.no)+")":""}${TCLASS[t.cls]?", "+TCLASS[t.cls]:""}`,{sticky:true}).addTo(usfsLayer)));
   if(usfs.length){$("#offNote").textContent=`${usfs.length} official Forest Service trail sections loaded (purple glow).`;redraw()}
 }
 // nearest official trail within 30 m of a point (distance to each line segment, in local meters)
@@ -1359,6 +1460,7 @@ $("#share").onclick=async()=>{try{await navigator.clipboard.writeText(location.h
   if(r){const pts=dec(r);if(!id&&pts.length)setStart(pts[0],"");
     const nm=h.get("n");if(nm&&!id){$("#ttl").textContent=nm.slice(0,120);if(thMarker)thMarker.setTooltipContent(h.get("sn")||"Start")}
     const wait=async()=>{for(let k=0;k<60&&!graph&&!/Couldn/.test($("#trails").textContent);k++)await new Promise(s=>setTimeout(s,250))};await wait();
+    for(const q of pts)if(graph&&!covered(q))await extendArea(q); // a long trek: load every part of the map it passes through first
     wps=[];legs=[];pts.forEach(addPoint);
     (tp||"").split("|").filter(Boolean).forEach(s=>{const[i,t,...n]=s.split(".");if(wps[+i]){wps[+i].t=TYPES[t]?t:"";wps[+i].n=n.join(".")}});
     pins=(x||"").split("|").filter(Boolean).map(s=>{const[t,a,b,...n]=s.split("~");return{t:TYPES[t]&&t?t:"b",ll:[+a,+b],n:n.join("~")}}).filter(s=>isFinite(s.ll[0])&&isFinite(s.ll[1]));
