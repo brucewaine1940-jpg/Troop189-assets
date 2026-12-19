@@ -1,9 +1,9 @@
 {
- "checked": "2026-12-18T16:14:40.366Z",
+ "checked": "2026-12-19T15:28:14.741Z",
  "counts": {
-  "ok": 326,
-  "blocked": 30,
-  "error": 14,
+  "ok": 330,
+  "blocked": 27,
+  "error": 13,
   "broken": 2
  },
  "links": {
@@ -210,8 +210,8 @@
   },
   "https://www.history.navy.mil/content/history/museums/seabee/visit-us.html": {
    "kind": "error",
-   "code": "UNABLE_TO_VERIFY_LEAF_SIGNATURE",
-   "streak": 40,
+   "code": "UND_ERR_CONNECT_TIMEOUT",
+   "streak": 41,
    "reported": true
   },
   "https://www.independent.com/2026/09/23/overnight-camping-to-resume-on-portions-of-santa-rosa-island-on-october-14/": {
@@ -320,7 +320,7 @@
   "https://lamitopsail.org/about/": {
    "kind": "error",
    "code": 502,
-   "streak": 2,
+   "streak": 3,
    "reported": true
   },
   "https://fieldtrips.oceaninstitute.org/before-the-mast-overnight/": {
@@ -346,7 +346,7 @@
   "https://islandpackers.com/whale-watching-tours": {
    "kind": "broken",
    "code": 404,
-   "streak": 40,
+   "streak": 41,
    "reported": true
   },
   "https://visitmdr.com/?p=5029": {
@@ -401,7 +401,7 @@
   "https://pstramway.com/camping/": {
    "kind": "error",
    "code": 520,
-   "streak": 2,
+   "streak": 3,
    "reported": true
   },
   "https://hikingguy.com/hikes/bridge-to-nowhere/": {
@@ -595,7 +595,7 @@
   "https://mtwilson.edu/": {
    "kind": "error",
    "code": "UND_ERR_SOCKET",
-   "streak": 2,
+   "streak": 3,
    "reported": true
   },
   "https://www.laas.org/activities-1": {
@@ -643,7 +643,7 @@
   "https://adamsforge.org/": {
    "kind": "error",
    "code": "UND_ERR_SOCKET",
-   "streak": 2,
+   "streak": 3,
    "reported": true
   },
   "https://www.ocblacksmith.com/Intro-to-Blacksmithing.html": {
@@ -898,12 +898,13 @@
   "https://www.bigmorongo.org/": {
    "kind": "error",
    "code": "UND_ERR_SOCKET",
-   "streak": 2,
+   "streak": 3,
    "reported": true
   },
   "https://www.getty.edu/visit/center/": {
-   "kind": "blocked",
-   "code": 403,
+   "kind": "ok",
+   "code": 200,
+   "moved": "",
    "streak": 0,
    "reported": false
   },
@@ -966,7 +967,7 @@
   "https://glendorahistoricalsociety.org/Castle.html": {
    "kind": "broken",
    "code": 404,
-   "streak": 8,
+   "streak": 9,
    "reported": true
   },
   "https://www.jmdc.org/dinosaur-dig": {
@@ -1172,7 +1173,7 @@
   "https://lyonairmuseum.org/group-tours/": {
    "kind": "error",
    "code": "UND_ERR_SOCKET",
-   "streak": 2,
+   "streak": 3,
    "reported": true
   },
   "https://palmspringsairmuseum.org/school-and-youth-tours/": {
@@ -1378,9 +1379,10 @@
    "reported": false
   },
   "https://socalcycling.com/?p=84899": {
-   "kind": "error",
-   "code": "AbortError",
-   "streak": 1,
+   "kind": "ok",
+   "code": 200,
+   "moved": "",
+   "streak": 0,
    "reported": false
   },
   "https://www.hikespeak.com/trails/hoegees-camp/": {
@@ -1442,7 +1444,7 @@
   "https://pstramway.com/wp-content/uploads/2026/03/Media-Kit-Campground-Regulations.pdf": {
    "kind": "error",
    "code": 520,
-   "streak": 2,
+   "streak": 3,
    "reported": true
   },
   "https://hikingguy.com/hiking-trails/best-la-hikes/san-gorgonio-hike": {
@@ -1689,7 +1691,7 @@
   "https://uypprod.films.apps.nbcuni.com/programs/student-backlot-tour/": {
    "kind": "error",
    "code": "UND_ERR_CONNECT_TIMEOUT",
-   "streak": 8,
+   "streak": 9,
    "reported": true
   },
   "https://www.lacsd.org/community-outreach/tours-speaker-s-bureau/tours-program": {
@@ -1701,7 +1703,7 @@
   "https://www.gdscc.nasa.gov/index.php/tours": {
    "kind": "error",
    "code": "ERR_TLS_CERT_ALTNAME_INVALID",
-   "streak": 40,
+   "streak": 41,
    "reported": true
   },
   "https://dornsife.usc.edu/hyperbaric/chamber-tours/": {
@@ -1828,7 +1830,7 @@
   "https://flightpathmuseum.com/": {
    "kind": "error",
    "code": "ERR_SSL_TLSV1_ALERT_INTERNAL_ERROR",
-   "streak": 40,
+   "streak": 41,
    "reported": true
   },
   "https://www.museumofflying.com/": {
@@ -2105,7 +2107,7 @@
   "https://scoutcampsnw.org/camps/camp-meriwether/": {
    "kind": "error",
    "code": 526,
-   "streak": 40,
+   "streak": 41,
    "reported": true
   },
   "https://en.wikipedia.org/wiki/Goshen_Scout_Reservation": {
@@ -2382,8 +2384,9 @@
    "reported": false
   },
   "https://www.bobbakermarionettes.com/": {
-   "kind": "blocked",
-   "code": 403,
+   "kind": "ok",
+   "code": 200,
+   "moved": "",
    "streak": 0,
    "reported": false
   },
@@ -2402,8 +2405,9 @@
    "reported": false
   },
   "https://www.getty.edu/visit/villa/": {
-   "kind": "blocked",
-   "code": 403,
+   "kind": "ok",
+   "code": 200,
+   "moved": "",
    "streak": 0,
    "reported": false
   },
@@ -2417,7 +2421,7 @@
   "https://www.mtwilson.edu/": {
    "kind": "error",
    "code": "UND_ERR_SOCKET",
-   "streak": 2,
+   "streak": 3,
    "reported": true
   },
   "https://www.jpl.nasa.gov/events/tours/": {
@@ -2568,6 +2572,13 @@
  },
  "alerts": [
   {
+   "id": "EF614A2C-8A9A-4188-AED2-768723DD55A3",
+   "park": "seki",
+   "category": "Park Closure",
+   "title": "Some Side Roads Closed Due to Winter Conditions",
+   "url": "https://www.nps.gov/seki/planyourvisit/road-conditions.htm"
+  },
+  {
    "id": "B4094FE0-C531-469B-AD73-AE1148127D8C",
    "park": "samo",
    "category": "Park Closure",
@@ -2587,13 +2598,6 @@
    "category": "Park Closure",
    "title": "Kelso Depot Visitor Center closed",
    "url": "https://www.nps.gov/moja/planyourvisit/conditions.htm"
-  },
-  {
-   "id": "EF614A2C-8A9A-4188-AED2-768723DD55A3",
-   "park": "seki",
-   "category": "Park Closure",
-   "title": "Some Side Roads Closed Due to Winter Storm Impacts",
-   "url": "https://www.nps.gov/seki/planyourvisit/road-conditions.htm"
   },
   {
    "id": "FFA5927E-AD2A-441D-AE2F-2ECF76B18D85",
@@ -2715,11 +2719,6 @@
    "title": "Rincon-Redbox Road (2N24) Closure",
    "url": "https://www.fs.usda.gov/r05/angeles/alerts/rincon-redbox-road-2n24-closure"
   },
-  "/r05/angeles/alerts/fire-danger-level-elevated-very-high": {
-   "forest": "angeles",
-   "title": "Fire Danger Level Elevated to &quot;Very High&quot;",
-   "url": "https://www.fs.usda.gov/r05/angeles/alerts/fire-danger-level-elevated-very-high"
-  },
   "/r05/angeles/alerts/san-dimas-experimental-forest-closure": {
    "forest": "angeles",
    "title": "San Dimas Experimental Forest Closure",
@@ -2744,11 +2743,6 @@
    "forest": "angeles",
    "title": "Williamson Rock Area and Trail Closure",
    "url": "https://www.fs.usda.gov/r05/angeles/alerts/williamson-rock-area-and-trail-closure"
-  },
-  "/r05/angeles/alerts/planning-camp-stay-limits-dispersed-camping-restrictions-until-dec-15-2026": {
-   "forest": "angeles",
-   "title": "Planning to Camp? (Stay Limits/Dispersed Camping Restrictions) until Dec. 15, 2026",
-   "url": "https://www.fs.usda.gov/r05/angeles/alerts/planning-camp-stay-limits-dispersed-camping-restrictions-until-dec-15-2026"
   },
   "/r05/lospadres/alerts/santa-barbara-front-country-fire-use-restrictions": {
    "forest": "lospadres",
@@ -3109,6 +3103,11 @@
    "forest": "lospadres",
    "title": "Timber Fire and Plaskett Fire Emergency Closure",
    "url": "https://www.fs.usda.gov/r05/lospadres/alerts/timber-fire-and-plaskett-fire-emergency-closure"
+  },
+  "/r05/angeles/alerts/planning-camp-stay-limits-dispersed-camping-restrictions-until-dec-15-2028": {
+   "forest": "angeles",
+   "title": "Planning to Camp? (Stay Limits/Dispersed Camping Restrictions) until Dec. 15, 2028",
+   "url": "https://www.fs.usda.gov/r05/angeles/alerts/planning-camp-stay-limits-dispersed-camping-restrictions-until-dec-15-2028"
   }
  },
  "staleStatus": [],
