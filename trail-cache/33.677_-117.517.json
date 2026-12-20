@@ -2073,6 +2073,7 @@
 {"type":"node","id":835194745,"lat":33.7134047,"lon":-117.5366329},
 {"type":"node","id":835835687,"lat":33.6528709,"lon":-117.4458821},
 {"type":"node","id":835836153,"lat":33.6483453,"lon":-117.4485904},
+{"type":"node","id":836132508,"lat":33.6108809,"lon":-117.5100984,"tags":{"access":"private","name":"Lazy-W-Ranch Camp","operator":"United Methodist Conference","tourism":"camp_site"}},
 {"type":"node","id":1166156187,"lat":33.6127028,"lon":-117.4272287},
 {"type":"node","id":1166156199,"lat":33.6127787,"lon":-117.4271268},
 {"type":"node","id":1166156409,"lat":33.6126514,"lon":-117.4273065},
