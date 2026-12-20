@@ -1,4 +1,4 @@
-PARK O'Melveny Park | kind reserve | 2918 m across | starts in it 1 | hikes from it 4 | trail points in it 2499
+PARK O'Melveny Park | kind reserve | 2918 m across | starts in it 1 | hikes from it 4 | trail points in it 2506
 PLACE Cahuenga Peak | natural=peak | nearest trail 0 m | in park Griffith Park | hikes to it 2
 PLACE Burbank Peak | natural=peak | nearest trail 0 m | in park Griffith Park | hikes to it 2
 PLACE Mount Lee | natural=peak | nearest trail 12 m | in park Griffith Park | hikes to it 2
