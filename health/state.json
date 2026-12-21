@@ -1,9 +1,9 @@
 {
- "checked": "2026-12-20T15:41:46.193Z",
+ "checked": "2026-12-21T19:49:42.645Z",
  "counts": {
-  "ok": 325,
-  "blocked": 30,
-  "error": 15,
+  "ok": 324,
+  "blocked": 28,
+  "error": 18,
   "broken": 2
  },
  "links": {
@@ -176,8 +176,8 @@
   "https://www.usbr.gov/lc/hooverdam/educate/guidelines.html": {
    "kind": "error",
    "code": "UND_ERR_CONNECT_TIMEOUT",
-   "streak": 1,
-   "reported": false
+   "streak": 2,
+   "reported": true
   },
   "https://hearstcastle.org/reserve/ticket-information/": {
    "kind": "ok",
@@ -210,7 +210,7 @@
   "https://www.history.navy.mil/content/history/museums/seabee/visit-us.html": {
    "kind": "error",
    "code": "UNABLE_TO_VERIFY_LEAF_SIGNATURE",
-   "streak": 42,
+   "streak": 43,
    "reported": true
   },
   "https://www.independent.com/2026/09/23/overnight-camping-to-resume-on-portions-of-santa-rosa-island-on-october-14/": {
@@ -319,7 +319,7 @@
   "https://lamitopsail.org/about/": {
    "kind": "error",
    "code": 502,
-   "streak": 4,
+   "streak": 5,
    "reported": true
   },
   "https://fieldtrips.oceaninstitute.org/before-the-mast-overnight/": {
@@ -345,7 +345,7 @@
   "https://islandpackers.com/whale-watching-tours": {
    "kind": "broken",
    "code": 404,
-   "streak": 42,
+   "streak": 43,
    "reported": true
   },
   "https://visitmdr.com/?p=5029": {
@@ -400,7 +400,7 @@
   "https://pstramway.com/camping/": {
    "kind": "error",
    "code": 520,
-   "streak": 4,
+   "streak": 5,
    "reported": true
   },
   "https://hikingguy.com/hikes/bridge-to-nowhere/": {
@@ -481,10 +481,9 @@
    "reported": false
   },
   "https://www.thetrailmaster.com/hike/mitchell-caverns-natural-preserve/": {
-   "kind": "ok",
-   "code": 200,
-   "moved": "",
-   "streak": 0,
+   "kind": "error",
+   "code": "AbortError",
+   "streak": 1,
    "reported": false
   },
   "https://www.blm.gov/visit/search-details/14854/2": {
@@ -594,7 +593,7 @@
   "https://mtwilson.edu/": {
    "kind": "error",
    "code": "UND_ERR_SOCKET",
-   "streak": 4,
+   "streak": 5,
    "reported": true
   },
   "https://www.laas.org/activities-1": {
@@ -642,14 +641,13 @@
   "https://adamsforge.org/": {
    "kind": "error",
    "code": "UND_ERR_SOCKET",
-   "streak": 4,
+   "streak": 5,
    "reported": true
   },
   "https://www.ocblacksmith.com/Intro-to-Blacksmithing.html": {
-   "kind": "ok",
-   "code": 200,
-   "moved": "",
-   "streak": 0,
+   "kind": "error",
+   "code": 520,
+   "streak": 1,
    "reported": false
   },
   "https://www.timeout.com/los-angeles/things-to-do/free-archery-lessons": {
@@ -897,12 +895,13 @@
   "https://www.bigmorongo.org/": {
    "kind": "error",
    "code": "UND_ERR_SOCKET",
-   "streak": 4,
+   "streak": 5,
    "reported": true
   },
   "https://www.getty.edu/visit/center/": {
-   "kind": "blocked",
-   "code": 403,
+   "kind": "ok",
+   "code": 200,
+   "moved": "",
    "streak": 0,
    "reported": false
   },
@@ -965,7 +964,7 @@
   "https://glendorahistoricalsociety.org/Castle.html": {
    "kind": "broken",
    "code": 404,
-   "streak": 10,
+   "streak": 11,
    "reported": true
   },
   "https://www.jmdc.org/dinosaur-dig": {
@@ -1171,7 +1170,7 @@
   "https://lyonairmuseum.org/group-tours/": {
    "kind": "error",
    "code": "UND_ERR_SOCKET",
-   "streak": 4,
+   "streak": 5,
    "reported": true
   },
   "https://palmspringsairmuseum.org/school-and-youth-tours/": {
@@ -1224,9 +1223,8 @@
    "reported": false
   },
   "https://greatruns.com/ventura-river-ojai-valley-trail/": {
-   "kind": "ok",
-   "code": 200,
-   "moved": "",
+   "kind": "blocked",
+   "code": 403,
    "streak": 0,
    "reported": false
   },
@@ -1442,7 +1440,7 @@
   "https://pstramway.com/wp-content/uploads/2026/03/Media-Kit-Campground-Regulations.pdf": {
    "kind": "error",
    "code": 520,
-   "streak": 4,
+   "streak": 5,
    "reported": true
   },
   "https://hikingguy.com/hiking-trails/best-la-hikes/san-gorgonio-hike": {
@@ -1668,9 +1666,9 @@
   },
   "https://home.nps.gov/grca/planyourvisit/river-concessioners.htm": {
    "kind": "error",
-   "code": 500,
-   "streak": 1,
-   "reported": false
+   "code": "AbortError",
+   "streak": 2,
+   "reported": true
   },
   "https://fs.usda.gov/r05/shasta-trinity/recreation/trinity-alps-wilderness": {
    "kind": "ok",
@@ -1688,7 +1686,7 @@
   "https://uypprod.films.apps.nbcuni.com/programs/student-backlot-tour/": {
    "kind": "error",
    "code": "UND_ERR_CONNECT_TIMEOUT",
-   "streak": 10,
+   "streak": 11,
    "reported": true
   },
   "https://www.lacsd.org/community-outreach/tours-speaker-s-bureau/tours-program": {
@@ -1700,7 +1698,7 @@
   "https://www.gdscc.nasa.gov/index.php/tours": {
    "kind": "error",
    "code": "ERR_TLS_CERT_ALTNAME_INVALID",
-   "streak": 42,
+   "streak": 43,
    "reported": true
   },
   "https://dornsife.usc.edu/hyperbaric/chamber-tours/": {
@@ -1818,16 +1816,15 @@
    "reported": false
   },
   "https://www.neonmona.org/": {
-   "kind": "ok",
-   "code": 200,
-   "moved": "",
-   "streak": 0,
+   "kind": "error",
+   "code": "AbortError",
+   "streak": 1,
    "reported": false
   },
   "https://flightpathmuseum.com/": {
    "kind": "error",
    "code": "ERR_SSL_TLSV1_ALERT_INTERNAL_ERROR",
-   "streak": 42,
+   "streak": 43,
    "reported": true
   },
   "https://www.museumofflying.com/": {
@@ -2104,7 +2101,7 @@
   "https://scoutcampsnw.org/camps/camp-meriwether/": {
    "kind": "error",
    "code": 526,
-   "streak": 42,
+   "streak": 43,
    "reported": true
   },
   "https://en.wikipedia.org/wiki/Goshen_Scout_Reservation": {
@@ -2381,8 +2378,9 @@
    "reported": false
   },
   "https://www.bobbakermarionettes.com/": {
-   "kind": "blocked",
-   "code": 403,
+   "kind": "ok",
+   "code": 200,
+   "moved": "",
    "streak": 0,
    "reported": false
   },
@@ -2401,8 +2399,9 @@
    "reported": false
   },
   "https://www.getty.edu/visit/villa/": {
-   "kind": "blocked",
-   "code": 403,
+   "kind": "ok",
+   "code": 200,
+   "moved": "",
    "streak": 0,
    "reported": false
   },
@@ -2416,7 +2415,7 @@
   "https://www.mtwilson.edu/": {
    "kind": "error",
    "code": "UND_ERR_SOCKET",
-   "streak": 4,
+   "streak": 5,
    "reported": true
   },
   "https://www.jpl.nasa.gov/events/tours/": {
@@ -3110,6 +3109,11 @@
    "forest": "angeles",
    "title": "Planning to Camp? (Stay Limits/Dispersed Camping Restrictions) until Dec. 15, 2028",
    "url": "https://www.fs.usda.gov/r05/angeles/alerts/planning-camp-stay-limits-dispersed-camping-restrictions-until-dec-15-2028"
+  },
+  "/r05/angeles/alerts/fire-danger-level-downgraded-moderate": {
+   "forest": "angeles",
+   "title": "Fire Danger Level Downgraded to &quot;Moderate&quot;",
+   "url": "https://www.fs.usda.gov/r05/angeles/alerts/fire-danger-level-downgraded-moderate"
   }
  },
  "staleStatus": [],
