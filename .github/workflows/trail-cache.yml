@@ -43,7 +43,7 @@ jobs:
 
       - name: Approved trail suggestions (from the published "Approved" tab)
         env:
-          TRAIL_SUGGESTIONS_CSV: ""   # paste the published CSV link of the Trail Suggestions "Approved" tab here
+          TRAIL_SUGGESTIONS_CSV: "https://docs.google.com/spreadsheets/d/e/2PACX-1vRirpGOB5l4b3Eka093EXP9YSQUJ7WZFxWO2Xat9VzyIWF4xipDXSBraaJvhWQljikwPKa5aSrDIrHq/pub?gid=1896472609&single=true&output=csv"   # published "Approved" tab of Hike Master - Trail Suggestions
         run: node tools/trail-suggestions.mjs hikes/suggestions.json || echo "::warning::Trail suggestions not refreshed tonight"
 
       - name: Save
