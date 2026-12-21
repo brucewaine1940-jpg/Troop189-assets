@@ -79,6 +79,9 @@ footer{font-size:12px;color:var(--muted);margin-top:14px}
 .camp{margin-top:6px;background:var(--forest-soft);border-radius:8px;padding:6px 8px}
 .camp img{width:100%;max-height:180px;object-fit:cover;border-radius:6px;margin:4px 0}
 .camp .am span{display:inline-block;margin:2px 8px 2px 0;white-space:nowrap}
+.reports{margin-top:8px;border-top:1px dashed var(--line);padding-top:6px;font-size:14px}
+.rep{background:#fbf6ea;border-radius:8px;padding:6px 8px;margin:4px 0}
+.rep .chips2 span{display:inline-block;margin:1px 8px 1px 0;white-space:nowrap}
 </style>
 </head>
 <body>
@@ -184,6 +187,10 @@ function prep(h){
   if(!o.ver&&q.includes("steep"))o.warnSteep=1;if(!o.ver&&q.includes("start"))o.warnStart=1;
   return o
 }
+// approved leader trip reports (hikes/reports.json, refreshed nightly from the sheet's "Approved" tab)
+let REPORTS={};
+fetch("hikes/reports.json").then(r=>r.ok?r.json():null).then(j=>{if(j&&j.reports){REPORTS=j.reports;render()}}).catch(()=>{});
+const reportsFor=h=>(h.id&&REPORTS[h.id])||(h.tb&&REPORTS[h.tb])||REPORTS["name:"+String(h.full?h.full.n:h.n).toLowerCase()]||[];
 // closures: the agencies' orders (hike-closures.js) and trips the Trailbook lists as closed
 let TBCLOSED={};
 fetch("trailbook-contact.js").then(r=>r.text()).then(t=>{for(const m of t.matchAll(/\b(\w+):\{s:"closed"([^}]*)\}/g)){const why=(m[2].match(/why:"([^"]*)"/)||[])[1]||"",opens=(m[2].match(/opens:"([^"]*)"/)||[])[1]||"";TBCLOSED[m[1]]={why,opens}}
@@ -343,10 +350,11 @@ function card(h,i){
     ${h.cut?`<div class="cut">Turn around after ${fmt(h.rt/2)} mi (the whole hike is ${fmt(h.full.rt)} mi)</div>${h.also.length?`<div class="hint">Same start of the trail as the way to ${esc(h.also.slice(0,3).join(", "))}${h.also.length>3?" and more":""}</div>`:""}`:""}
     <div class="facts"><b>${fmt(h.rt)} mi</b> ${h.lp?"loop":"out and back"}${h.gain!=null?` · <b>${Math.round(h.gain).toLocaleString()} ft</b> climb`:""}
       ${L0?`<span class="pill" style="background:${L0[2]}">${blaze(h.lvl)}${L0[1]}</span>`:'<span class="hint">climb shown in the planner</span>'}
-      ${cubOk?'<span class="pill" style="background:#fbe5dc;color:#8a3a10">👣 Cub-friendly</span>':""}${h.tb?'<span class="pill tb">★ Trailbook</span>':""}${h.ver?`<span class="pill" style="background:#e3ece5;color:#1d4a33" title="${esc(HMVerified.label(h.ver))}">✓ Leader-verified</span>`:""}${reserveTag(h)}</div>
+      ${cubOk?'<span class="pill" style="background:#fbe5dc;color:#8a3a10">👣 Cub-friendly</span>':""}${h.tb?'<span class="pill tb">★ Trailbook</span>':""}${h.ver?`<span class="pill" style="background:#e3ece5;color:#1d4a33" title="${esc(HMVerified.label(h.ver))}">✓ Leader-verified</span>`:""}${reserveTag(h)}${(()=>{const n=reportsFor(h).length;return n?`<span class="pill" style="background:#fbf6ea;color:#6b4a00" title="Approved trip reports from leaders who hiked it">✍ ${n} leader report${n>1?"s":""}</span>`:""})()}</div>
     <div class="time">⏱ About ${est(h)}</div>
     ${h.f||h.a?`<div class="icons">${[...(h.f||"")].filter(c=>FEAT[c]&&!(c==="w"&&h.k==="falls")).map(c=>`<span>${FEAT[c]}</span>`).join("")}${[...(h.a||"")].filter(c=>ACT[c]).map(c=>`<span>${ACT[c]}</span>`).join("")}</div>`:""}
     ${h.via?`<div class="hint">Mostly on ${esc(h.via)}</div>`:""}
+    <div class="reports" hidden></div>
     <div class="expect" hidden></div>
     <div class="events" hidden></div>
     <div class="go"><a href="${plannerLink(h)}">Plan this hike →</a><span class="hint">${h.ver&&!h.cut?"Route checked by a leader.":"Computer-planned route: check it before you go."}</span></div>
@@ -355,7 +363,7 @@ function card(h,i){
 function select(i,scroll){
   const h=cur[i];if(!h)return;document.querySelectorAll(".card.sel").forEach(e=>e.classList.remove("sel"));
   const el=document.querySelector(`.card[data-i="${i}"]`);if(el){el.classList.add("sel");if(scroll)el.scrollIntoView({block:"nearest",behavior:"smooth"})}
-  routeL.clearLayers();if(el){showEvents(h,el.querySelector(".events"));const x=el.querySelector(".expect");if(x){x.innerHTML=expect(h);x.hidden=!x.innerHTML}}
+  routeL.clearLayers();if(el){const rb=el.querySelector(".reports");if(rb){rb.innerHTML=reportsHTML(h);rb.hidden=!rb.innerHTML}showEvents(h,el.querySelector(".events"));const x=el.querySelector(".expect");if(x){x.innerHTML=expect(h);x.hidden=!x.innerHTML}}
   if(!h.p){map.setView(h.sl,14);return}
   const ll=dec(h.p);
   if(h.cut){L.polyline(ll,{color:"#c4561b",weight:3,opacity:.35,dashArray:"4 6"}).bindTooltip("Rest of the trail to "+esc(h.n)).addTo(routeL)}
@@ -363,6 +371,16 @@ function select(i,scroll){
   L.circleMarker(h.sl,{radius:7,color:"#fff",weight:2,fillColor:"#24553f",fillOpacity:1}).bindTooltip("Start: "+esc(h.s)).addTo(routeL);
   if(!h.lp)L.circleMarker(h.dl,{radius:7,color:"#fff",weight:2,fillColor:"#c4561b",fillOpacity:1}).bindTooltip(h.cut?"Turn around here":esc(h.n)).addTo(routeL);
   map.fitBounds(line,{padding:[40,40],maxZoom:16});
+}
+// ---------- leader trip reports (approved), newest first ----------
+function reportsHTML(h){
+  const L=reportsFor(h);if(!L.length)return"";
+  const mon=d=>{const t=Date.parse(d);return isNaN(t)?esc(d||""):new Date(t+43200000).toLocaleDateString([],{month:"short",year:"numeric"})};
+  const one=r=>`<div class="rep"><b>${mon(r.d)}</b>${r.unit?` · a leader from ${esc(r.unit)}`:""}${r.grp?` · ${esc(r.grp)}`:""}
+    <div class="chips2">${[r.good&&`<span>${esc(r.good)} for this group</span>`,r.water&&`<span>💧 Water: ${esc(r.water)}</span>`,r.shade&&`<span>🌳 Shade: ${esc(r.shade)}</span>`,
+      r.rest&&`<span>🚻 Restrooms: ${esc(r.rest)}</span>`,r.park&&`<span>🅿️ ${esc(r.park)}</span>`,r.cell&&`<span>📶 ${esc(r.cell)}${r.car?" ("+esc(r.car)+")":""}</span>`,r.watch&&`<span>⚠ Watch for: ${esc(r.watch)}</span>`].filter(Boolean).join("")}</div>
+    ${r.best?`<div>⭐ Best part: ${esc(r.best)}</div>`:""}${r.know?`<div>📌 Know before you go: ${esc(r.know)}</div>`:""}${r.photo?`<div><a href="${esc(r.photo)}" target="_blank" rel="noopener">Photo</a></div>`:""}</div>`;
+  return `<h4 style="margin:0 0 4px;font:700 15px var(--body)">From leaders who hiked it (${L.length})</h4>${L.slice(0,3).map(one).join("")}${L.length>3?`<div class="hint">${L.length-3} older report${L.length>4?"s":""} not shown.</div>`:""}<div class="hint">Reports are approved before they show. Conditions change: check with the agency before you go.</div>`;
 }
 // ---------- What to expect: a plain-words picture of the hike, from the data ----------
 const FEATW={w:"💧 waterfall",l:"🏞 lake",r:"🌊 creek",b:"🏖 beach",c:"🕳 cave",h:"♨️ hot spring",i:"🏚 historic site",e:"⛺ trail camp",q:"🚰 water source"};
