@@ -82,6 +82,12 @@ footer{font-size:12px;color:var(--muted);margin-top:14px}
 .reports{margin-top:8px;border-top:1px dashed var(--line);padding-top:6px;font-size:14px}
 .rep{background:#fbf6ea;border-radius:8px;padding:6px 8px;margin:4px 0}
 .rep .chips2 span{display:inline-block;margin:1px 8px 1px 0;white-space:nowrap}
+.photos{margin-top:8px;border-top:1px dashed var(--line);padding-top:6px;font-size:13px}
+.photos .strip{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px}
+.photos figure{margin:0;flex:0 0 auto;width:150px}
+.photos img{width:150px;height:110px;object-fit:cover;border-radius:6px;display:block;background:#eee}
+.photos figcaption{font-size:11px;color:#666;line-height:1.25;margin-top:2px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.watch{margin-top:6px;font-size:14px}
 </style>
 </head>
 <body>
@@ -355,6 +361,7 @@ function card(h,i){
     ${h.f||h.a?`<div class="icons">${[...(h.f||"")].filter(c=>FEAT[c]&&!(c==="w"&&h.k==="falls")).map(c=>`<span>${FEAT[c]}</span>`).join("")}${[...(h.a||"")].filter(c=>ACT[c]).map(c=>`<span>${ACT[c]}</span>`).join("")}</div>`:""}
     ${h.via?`<div class="hint">Mostly on ${esc(h.via)}</div>`:""}
     <div class="reports" hidden></div>
+    <div class="photos" hidden></div>
     <div class="expect" hidden></div>
     <div class="events" hidden></div>
     <div class="go"><a href="${plannerLink(h)}">Plan this hike →</a><span class="hint">${h.ver&&!h.cut?"Route checked by a leader.":"Computer-planned route: check it before you go."}</span></div>
@@ -363,7 +370,7 @@ function card(h,i){
 function select(i,scroll){
   const h=cur[i];if(!h)return;document.querySelectorAll(".card.sel").forEach(e=>e.classList.remove("sel"));
   const el=document.querySelector(`.card[data-i="${i}"]`);if(el){el.classList.add("sel");if(scroll)el.scrollIntoView({block:"nearest",behavior:"smooth"})}
-  routeL.clearLayers();if(el){const rb=el.querySelector(".reports");if(rb){rb.innerHTML=reportsHTML(h);rb.hidden=!rb.innerHTML}showEvents(h,el.querySelector(".events"));const x=el.querySelector(".expect");if(x){x.innerHTML=expect(h);x.hidden=!x.innerHTML}}
+  routeL.clearLayers();if(el){const rb=el.querySelector(".reports");if(rb){rb.innerHTML=reportsHTML(h);rb.hidden=!rb.innerHTML}showEvents(h,el.querySelector(".events"));showPhotos(h,el.querySelector(".photos"));const x=el.querySelector(".expect");if(x){x.innerHTML=expect(h);x.hidden=!x.innerHTML}}
   if(!h.p){map.setView(h.sl,14);return}
   const ll=dec(h.p);
   if(h.cut){L.polyline(ll,{color:"#c4561b",weight:3,opacity:.35,dashArray:"4 6"}).bindTooltip("Rest of the trail to "+esc(h.n)).addTo(routeL)}
@@ -436,6 +443,54 @@ function campBox(am,name){
 }
 // Scout events from the Event Finder within 10 mi of the trailhead, next 60 days
 let EVENTS=null;
+// ---------- photos (Wikimedia Commons, openly licensed only) + "Watch for" (iNaturalist research-grade sightings) ----------
+// Both are asked from the browser when a hike is opened; answers kept for this visit only.
+const PHOTO_CACHE=new Map();
+function spotOf(h){ // where the photos should be from: the destination, the turnaround for a cut hike, the middle of a loop
+  const ll=h.p?dec(h.p):null;
+  if(ll&&(h.cut||h.lp))return ll[h.cut?ll.length-1:Math.floor(ll.length/2)];
+  return h.dl||h.sl;
+}
+const OK_LIC=/^(cc0|cc[ -]by(-sa)?[ -]?\d|public domain|pd\b|pd-)/i;
+const strip=s=>String(s||"").replace(/<[^>]*>/g,"").replace(/\s+/g," ").trim();
+async function commonsPhotos(pt){
+  const key=pt.map(v=>v.toFixed(3)).join(",");if(PHOTO_CACHE.has(key))return PHOTO_CACHE.get(key);
+  const u=`https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&generator=geosearch&ggsnamespace=6&ggslimit=30&ggsradius=1000&ggscoord=${pt[0]}|${pt[1]}&prop=imageinfo|coordinates&iiprop=url|mime|extmetadata&iiurlwidth=320`;
+  const p=fetch(u).then(r=>r.json()).then(j=>Object.values(j.query?.pages||{}).map(pg=>{const ii=(pg.imageinfo||[])[0]||{},m=ii.extmetadata||{},c=(pg.coordinates||[])[0];
+      return{title:strip(pg.title).replace(/^File:/,"").replace(/\.[a-z]{3,4}$/i,"").replace(/_/g," "),thumb:ii.thumburl,page:ii.descriptionurl,mime:ii.mime,
+        lic:strip(m.LicenseShortName?.value),by:strip(m.Artist?.value).slice(0,60),d:c?hav(pt,[c.lat,c.lon]):9e9,desc:strip(m.ImageDescription?.value)}})
+    .filter(x=>x.thumb&&/jpeg|png|webp/.test(x.mime||"")&&OK_LIC.test(x.lic)&&!/\b(map|diagram|logo|sign(?:age)?|plaque|chart|locator)\b/i.test(x.title+" "+x.desc))
+    .sort((a,b)=>a.d-b.d).slice(0,8)).catch(()=>[]);
+  PHOTO_CACHE.set(key,p);return p;
+}
+// things worth knowing about: matched on scientific names in nearby research-grade sightings
+const WATCH=[[/^Crotalus\b/,"🐍 Rattlesnakes"],[/^Toxicodendron diversilobum/,"🍃 Poison oak"],[/^Puma concolor/,"🐆 Mountain lions"],[/^Ursus americanus/,"🐻 Black bears"],
+  [/^(Dermacentor|Ixodes)\b/,"🕷 Ticks"],[/^Latrodectus\b/,"🕷 Black widows"],[/^Urtica\b/,"🌿 Stinging nettle"],[/^Datura\b/,"⚠ Jimsonweed (poisonous)"],[/^Conium maculatum/,"⚠ Poison hemlock"]];
+async function watchFor(pt){
+  const key="w"+pt.map(v=>v.toFixed(2)).join(",");if(PHOTO_CACHE.has(key))return PHOTO_CACHE.get(key);
+  const u=`https://api.inaturalist.org/v1/observations/species_counts?lat=${pt[0]}&lng=${pt[1]}&radius=2&quality_grade=research&per_page=500&d1=${new Date(Date.now()-5*365*864e5).toISOString().slice(0,10)}`;
+  const p=fetch(u).then(r=>r.json()).then(j=>{const out=new Map();for(const r of j.results||[]){const n=r.taxon?.name||"";for(const [rx,label] of WATCH)if(rx.test(n))out.set(label,(out.get(label)||0)+r.count)}
+    return [...out].sort((a,b)=>b[1]-a[1])}).catch(()=>null);
+  PHOTO_CACHE.set(key,p);return p;
+}
+// what's blooming: plants seen flowering within ~2 mi this month and next, any year (iNaturalist "Flowering" annotation: term 12, value 13)
+async function blooming(pt){
+  const now=new Date(),m1=now.getMonth()+1,m2=m1%12+1,key="b"+m1+pt.map(v=>v.toFixed(2)).join(",");if(PHOTO_CACHE.has(key))return PHOTO_CACHE.get(key);
+  const u=`https://api.inaturalist.org/v1/observations/species_counts?lat=${pt[0]}&lng=${pt[1]}&radius=3&iconic_taxa=Plantae&term_id=12&term_value_id=13&month=${m1},${m2}&quality_grade=research&per_page=8&locale=en`;
+  const p=fetch(u).then(r=>r.json()).then(j=>(j.results||[]).filter(r=>r.count>=2).slice(0,6).map(r=>{const n=r.taxon?.preferred_common_name||r.taxon?.name||"";return n.charAt(0).toUpperCase()+n.slice(1)})).catch(()=>null);
+  PHOTO_CACHE.set(key,p);return p;
+}
+async function showPhotos(h,box){
+  if(!box)return;const pt=spotOf(h);if(!pt){box.hidden=true;return}
+  box.hidden=false;box.innerHTML=`<span class="hint">Looking for photos…</span>`;
+  const [ph,wf,bl]=await Promise.all([commonsPhotos(pt),watchFor(pt),blooming(pt)]);
+  const where=h.cut?"the turnaround":h.lp?"the loop":esc(h.n);
+  const pics=ph.length?`<b>Photos near ${where}</b><div class="strip">${ph.map(x=>`<figure><a href="${esc(x.page)}" target="_blank" rel="noopener"><img loading="lazy" src="${esc(x.thumb)}" alt="${esc(x.title)}"></a><figcaption>${esc(x.title)}<br>${x.by?esc(x.by)+" · ":""}${esc(x.lic)}</figcaption></figure>`).join("")}</div><div class="hint">Photos from Wikimedia Commons, shared by their photographers under open licenses. Tap one for the full credit. Not always taken on this trail.</div>`:"";
+  const w=wf&&wf.length?`<div class="watch"><b>Watch for</b> (seen within about a mile in the last 5 years, iNaturalist): ${wf.map(([l,n])=>`${l} <span class="hint">(${n})</span>`).join(" · ")}</div>`:wf?`<div class="watch hint">No rattlesnake, poison oak, bear or mountain lion sightings logged within about a mile on iNaturalist. That doesn't mean there are none.</div>`:"";
+  const mon=new Date().toLocaleDateString([],{month:"long"});
+  const b=bl&&bl.length?`<div class="watch"><b>🌼 Usually blooming nearby in ${mon}</b> (iNaturalist sightings from past years): ${bl.map(esc).join(" · ")}</div>`:"";
+  box.innerHTML=pics+w+b;box.hidden=!box.innerHTML;
+}
 async function showEvents(h,box){
   if(!box)return;
   if(!EVENTS){try{EVENTS=(await fetch("https://brucewaine1940-jpg.github.io/scout-event-finder/data/events.json").then(r=>r.json())).events||[]}catch(e){EVENTS=[]}}
