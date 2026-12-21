@@ -332,7 +332,7 @@ function render(fit){
 }
 const fmt=v=>(Math.round(v*10)/10).toFixed(1);
 // ---------- Suggest a trail: Google Form "Hike Master - Trail Suggestions"; approved ones (hikes/suggestions.json, nightly) show as ★ on the map ----------
-const SUGGEST_FORM="";      // the form's link (…/viewform); the link stays hidden until this is filled in
+const SUGGEST_FORM="https://forms.gle/uWqn4aUwi6M4tUB29";      // the form's link (…/viewform); the link stays hidden until this is filled in
 let SUGGEST=[];const sgL=L.layerGroup().addTo(map);
 fetch("hikes/suggestions.json").then(r=>r.ok?r.json():null).then(j=>{if(j&&j.list){SUGGEST=j.list;render()}}).catch(()=>{});
 const suggestLink=()=>SUGGEST_FORM;
