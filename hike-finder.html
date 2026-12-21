@@ -88,6 +88,10 @@ footer{font-size:12px;color:var(--muted);margin-top:14px}
 .photos img{width:150px;height:110px;object-fit:cover;border-radius:6px;display:block;background:#eee}
 .photos figcaption{font-size:11px;color:#666;line-height:1.25;margin-top:2px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 .watch{margin-top:6px;font-size:14px}
+.sg-star{color:#b8860b;font-size:22px;line-height:22px;text-shadow:0 0 3px #fff,0 0 3px #fff;text-align:center}
+.suggest{margin:10px 0;padding:8px 10px;border:1px dashed var(--line);border-radius:8px;font-size:14px}
+.suggest .sg{margin:6px 0;padding-top:6px;border-top:1px dotted var(--line)}
+.suggest .sg:first-of-type{border-top:0}
 </style>
 </head>
 <body>
@@ -141,6 +145,7 @@ footer{font-size:12px;color:var(--muted);margin-top:14px}
   <label class="showclosed" id="closedWrap" hidden><input type="checkbox" id="showClosed"> <span id="closedLab"></span></label>
   <div id="list"></div>
   <button class="more" id="more" hidden>Show more</button>
+  <div class="suggest" id="suggestBox" hidden></div>
   <footer id="credit"></footer>
 </div>
 <div id="map"></div>
@@ -287,7 +292,7 @@ function render(fit){
   [["pDiff",diffs.length],["pLen",lmin||lmax<1e9],["pClimb",cmax<1e9],["pAct",acts.length],["pFeat",feats.length]].forEach(([p,on])=>document.querySelector(`[data-p=${p}]`).classList.toggle("act",!!on));
   const anyFilter=nf||onlyLoop||cub;
   const range=w>0?{lo:w*0.75,hi:w*1.25,target:w}:cub?{lo:0.5,hi:CUB_MAX_MI,target:1.5}:null;
-  if(!center){$("#count").innerHTML="Type a ZIP code, city or park, or tap <b>Near me</b>.";$("#list").innerHTML="";$("#more").hidden=true;dots.clearLayers();return}
+  if(!center){$("#count").innerHTML="Type a ZIP code, city or park, or tap <b>Near me</b>.";$("#list").innerHTML="";$("#more").hidden=true;dots.clearLayers();showSuggestions(0);return}
   const pool=variants(range).concat(TRIPS);
   let nClosed=0;const showClosed=$("#showClosed").checked;
   cur=pool.filter(h=>{
@@ -316,6 +321,7 @@ function render(fit){
   $("#count").innerHTML=`<b>${cur.length.toLocaleString()}</b> hike${cur.length===1?"":"s"} within ${$("#radius").value} mi of ${esc(placeName)}${range?` · about ${range.lo===0.5?"0.5–2.5":(+range.target).toFixed(2).replace(/\.?0+$/,"")} mi`:""}`;
   $("#list").innerHTML=cur.slice(0,shown).map((h,i)=>card(h,i)).join("")||'<p class="hint">No hikes match. Try a bigger distance, another length or fewer filters.</p>';
   $("#more").hidden=cur.length<=shown;
+  showSuggestions(rad);
   dots.clearLayers();
   if(here)map.removeLayer(here);here=L.circleMarker(center,{radius:7,color:"#fff",weight:2,fillColor:"#2f6fa3",fillOpacity:1}).bindTooltip(placeName).addTo(map);
   const starts=new Map();for(const h of (fromStart?cur:pool.filter(h=>h.d<=rad)))if(!starts.has(h.sl.join()))starts.set(h.sl.join(),h);
@@ -325,6 +331,26 @@ function render(fit){
   document.querySelectorAll(".card").forEach(el=>{el.onclick=e=>{if(e.target.closest("a"))return;select(+el.dataset.i)}});
 }
 const fmt=v=>(Math.round(v*10)/10).toFixed(1);
+// ---------- Suggest a trail: Google Form "Hike Master - Trail Suggestions"; approved ones (hikes/suggestions.json, nightly) show as ★ on the map ----------
+const SUGGEST_FORM="";      // the form's link (…/viewform); the link stays hidden until this is filled in
+let SUGGEST=[];const sgL=L.layerGroup().addTo(map);
+fetch("hikes/suggestions.json").then(r=>r.ok?r.json():null).then(j=>{if(j&&j.list){SUGGEST=j.list;render()}}).catch(()=>{});
+const suggestLink=()=>SUGGEST_FORM;
+function planSuggestion(sg){const p=new URLSearchParams();p.set("r",enc([sg.ll]));p.set("n",sg.n);p.set("sn",sg.n);return "hike-master.html#"+p.toString()}
+function sgHTML(sg){return `<div class="sg"><b>★ ${esc(sg.n)}</b>${sg.to?` → ${esc(sg.to)}`:""}${sg.mi?` · about ${fmt(sg.mi)} mi`:""}${sg.kind&&!/not sure/i.test(sg.kind)?` · ${esc(sg.kind.toLowerCase())}`:""}
+  <div class="hint">Suggested by ${sg.unit?"a leader from "+esc(sg.unit):"a leader"} · route not checked yet${sg.good?` · good for ${esc(sg.good)}`:""}${sg.season?` · ${esc(sg.season)}`:""}</div>
+  ${sg.why?`<div>${esc(sg.why)}</div>`:""}
+  ${sg.dup?`<div class="hint">Might already be in the list: ${sg.dup.map(d=>esc(d.n)+" from "+esc(d.s)).join("; ")}</div>`:""}
+  <div><a href="${planSuggestion(sg)}">Plan it from this trailhead →</a>${sg.url?` · <a href="${esc(sg.url)}" target="_blank" rel="noopener">Official page</a>`:""}</div></div>`}
+function showSuggestions(rad){
+  sgL.clearLayers();const box=$("#suggestBox");if(!box)return;
+  const near=center?SUGGEST.filter(sg=>hav(center,sg.ll)<=rad).sort((a,b)=>hav(center,a.ll)-hav(center,b.ll)):[];
+  for(const sg of near)L.marker(sg.ll,{icon:L.divIcon({className:"sg-star",html:"★",iconSize:[22,22]})}).bindPopup(sgHTML(sg),{maxWidth:280}).bindTooltip("Suggested by a leader: "+esc(sg.n)).addTo(sgL);
+  const link=suggestLink();
+  box.innerHTML=(near.length?`<b>Suggested by leaders nearby (${near.length})</b>${near.slice(0,5).map(sgHTML).join("")}`:"")+
+    (link?`<div${near.length?' style="margin-top:6px"':""}>Know a good hike that's missing? <a href="${link}" target="_blank" rel="noopener" style="color:var(--forest);font-weight:600">Suggest a trail</a></div>`:"");
+  box.hidden=!box.innerHTML||!center;
+}
 // Report a problem: Google Form (sheet "Hike Master - Problem Reports") with the hike filled in
 function reportLink(h){const u=new URL("https://docs.google.com/forms/d/e/1FAIpQLSf9hTFsrAJInKZhhXEdY86Wg8Vl4a8EmXGq_gETXcsBTRFn9g/viewform");u.searchParams.set("usp","pp_url");
   u.searchParams.set("entry.1572972777",`${h.cut?"Toward ":""}${h.n} from ${h.s} (${fmt(h.rt)} mi${h.lp?" loop":""})`);u.searchParams.set("entry.592410759",hidOf(h));return u.href}
