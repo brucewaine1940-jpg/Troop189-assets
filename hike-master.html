@@ -386,7 +386,7 @@ const roadLayer=L.layerGroup().addTo(map), trailLayer=L.layerGroup().addTo(map),
 let thMarker=null, hiLite=null;
 
 // ---------- state ----------
-let tripId="", graph=null;   // graph: {nodes:Map(id->[lat,lon]), adj:Map(id->[[id,m]]), names:Map(name->[[latlng...]...])}
+let tripId="", hikeId="", hikeR="", graph=null; // hikeId: the Find a hike ID this plan was opened from; hikeR: its route as opened, to tell if it was changed   // graph: {nodes:Map(id->[lat,lon]), adj:Map(id->[[id,m]]), names:Map(name->[[latlng...]...])}
 let wps=[];                   // route points: {ll:[lat,lon], node:id|null, t:type, n:name}
 let legs=[];                  // legs[i] = [lat,lon]… from wps[i] to wps[i+1]
 let pins=[];                  // stops placed along the route but not shaping it: {ll, t, n} (moved or edited auto breaks)
@@ -1126,7 +1126,7 @@ function setStart(ll,id){
   $("#status").innerHTML=s&&s.s==="closed"?`<div class="msg warn">This trip is marked closed${s.opens?" until "+s.opens:""}. You can still plan it for later.</div>`:"";
   addPoint(ll);
 }
-$("#trip").onchange=e=>{const id=e.target.value;if(id)setStart(COORDS[id].ll,id)};
+$("#trip").onchange=e=>{const id=e.target.value;hikeId="";hikeR="";if(id)setStart(COORDS[id].ll,id)};
 
 // ---------- parking near the start ----------
 function parkNotes(r){const out=new Set(),walk=v=>{if(typeof v==="string")v.split(/(?<=[.!?])\s+/).forEach(s=>{if(/\bpark(ing|ed)?\b|adventure pass|carpool|\blots?\b|gate/i.test(s)&&!/national park|state park|park service|regional park|county park|\bpark (and|&)/i.test(s))out.add(s.trim())});else if(Array.isArray(v))v.forEach(walk);else if(v&&typeof v==="object")Object.values(v).forEach(walk)};walk(r);return[...out].slice(0,3)}
@@ -1441,16 +1441,24 @@ function saveHash(){const h=new URLSearchParams();if(tripId)h.set("trip",tripId)
   if(pins.length)h.set("x",pins.map(s=>`${s.t}~${s.ll[0].toFixed(5)}~${s.ll[1].toFixed(5)}~${s.n}`).join("|"));
   if(noAuto.length)h.set("na",enc(noAuto));
   if($("#mode").value!=="trails")h.set("m",$("#mode").value);h.set("g",$("#group").value);if($("#group").value==="custom")h.set("mph",$("#mph").value);h.set("ev",$("#every").value);h.set("bl",$("#blen").value);h.set("t0",$("#t0").value);
+  if(hikeId)h.set("hid",hikeId);
   history.replaceState(null,"","#"+h.toString());checkVerified()}
+// the ID that goes on the forms: the Find a hike ID (marked "changed" if the route was edited), else the Trailbook trip ID; a route drawn from scratch has no ID, so its link goes instead
+function formId(){const r=new URLSearchParams(location.hash.slice(1)).get("r")||"";
+  const same=(a,b)=>{try{const A=dec(a),B=dec(b);return A.length===B.length&&A.every((p,i)=>hav(p,B[i])<300)}catch(e){return false}}; // the planner snaps points onto the trail, so allow ~1,000 ft
+  if(hikeId)return hikeId+(hikeR&&!same(r,hikeR)?" (route changed: "+location.href.slice(0,1500)+")":"");
+  if(tripId)return tripId+(r&&window.startVer&&!(window.HMVerified&&HMVerified.matching(location.hash.slice(1)))?" (own route: "+location.href.slice(0,1500)+")":"");
+  return "Own route: "+location.href.slice(0,1700)}
 // Report a problem: Google Form (sheet "Hike Master - Problem Reports"), hike name and this plan's link filled in
-$("#report").onclick=()=>{const u=new URL("https://docs.google.com/forms/d/e/1FAIpQLSf9hTFsrAJInKZhhXEdY86Wg8Vl4a8EmXGq_gETXcsBTRFn9g/viewform");u.searchParams.set("usp","pp_url");u.searchParams.set("entry.1572972777",($("#ttl").textContent||"Planner route").slice(0,200));u.searchParams.set("entry.592410759",location.href.slice(0,1800));window.open(u.href,"_blank","noopener")};
+$("#report").onclick=()=>{const u=new URL("https://docs.google.com/forms/d/e/1FAIpQLSf9hTFsrAJInKZhhXEdY86Wg8Vl4a8EmXGq_gETXcsBTRFn9g/viewform");u.searchParams.set("usp","pp_url");u.searchParams.set("entry.1572972777",($("#ttl").textContent||"Planner route").slice(0,200));u.searchParams.set("entry.592410759",formId());window.open(u.href,"_blank","noopener")};
 // Leader trip report: Google Form (sheet "Hike Master - Trip Reports"), this plan's name and link filled in
-$("#tripReport").onclick=()=>{const u=new URL("https://docs.google.com/forms/d/e/1FAIpQLSeTwwDVZL5DGrP3QKxViCpi2qtScwVKIMdfXdsdfOfOK7yKaA/viewform");u.searchParams.set("usp","pp_url");u.searchParams.set("entry.1656565763",($("#ttl").textContent||"Planner route").slice(0,200));u.searchParams.set("entry.584922420",location.href.slice(0,1800));window.open(u.href,"_blank","noopener")};
+$("#tripReport").onclick=()=>{const u=new URL("https://docs.google.com/forms/d/e/1FAIpQLSeTwwDVZL5DGrP3QKxViCpi2qtScwVKIMdfXdsdfOfOK7yKaA/viewform");u.searchParams.set("usp","pp_url");u.searchParams.set("entry.1656565763",($("#ttl").textContent||"Planner route").slice(0,200));u.searchParams.set("entry.584922420",formId());window.open(u.href,"_blank","noopener")};
 $("#share").onclick=async()=>{try{await navigator.clipboard.writeText(location.href);$("#share").textContent="Link copied"}catch(e){prompt("Copy this link:",location.href)}setTimeout(()=>$("#share").textContent="Copy share link",2000)};
 
 // open a shared link or a trip from the Trailbook (#trip=id)
 (async function(){
   const h=new URLSearchParams(location.hash.slice(1)),id=h.get("trip");
+  hikeId=(h.get("hid")||"").replace(/[^\w .-]/g,"").slice(0,40);hikeR=hikeId?h.get("r")||"":"";
   const ver=window.HMVerified&&id&&!h.get("r")?HMVerified.forTrip(id):null;
   if(ver)for(const[k,v]of new URLSearchParams(ver.hash))if(!h.has(k))h.set(k,v);
   window.startVer=ver||(window.HMVerified?HMVerified.matching(h.toString()):null);
