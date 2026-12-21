@@ -82,6 +82,25 @@ jobs:
           HM_DEBUG: "Melveny|Bronson|Mount Lee|Burbank Peak|Cahuenga Peak|Wonder View"
         run: node --max-old-space-size=12000 tools/hike-index.mjs --geojsonseq hiking.geojsonseq
 
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Keep the shade and cell downloads between runs
+        uses: actions/cache@v4
+        with:
+          path: extras-cache
+          key: hike-extras-v1-${{ github.run_id }}
+          restore-keys: hike-extras-v1-
+
+      - name: Shade (ESA WorldCover) and cell coverage (FCC; needs FCC_USERNAME and FCC_API_TOKEN secrets)
+        env:
+          FCC_USERNAME: ${{ secrets.FCC_USERNAME }}
+          FCC_API_TOKEN: ${{ secrets.FCC_API_TOKEN }}
+        run: |
+          pip install -q rasterio h3 numpy
+          python3 tools/hike-extras.py || echo "::warning::Shade and cell coverage not refreshed this week"
+
       - name: Save
         run: |
           git config user.name "hike-master-hikes"

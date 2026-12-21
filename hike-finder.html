@@ -136,6 +136,7 @@ footer{font-size:12px;color:var(--muted);margin-top:14px}
       <label><input type="checkbox" value="l"> 🏞 Lakes</label><label><input type="checkbox" value="r"> 🌊 Rivers and creeks</label>
       <label><input type="checkbox" value="o"> 🌲 Forests</label><label><input type="checkbox" value="x"> 🦌 Wildlife areas</label>
       <label><input type="checkbox" value="b"> 🏖 Beaches</label><label><input type="checkbox" value="c"> 🕳 Caves</label>
+      <label><input type="checkbox" value="_shade"> 🌳 Mostly shaded</label><label><input type="checkbox" value="_cell"> 📶 Cell signal most of the way</label>
       <label><input type="checkbox" value="h"> ♨️ Hot springs</label><label><input type="checkbox" value="i"> 🏚 Historic sites</label>
       <label><input type="checkbox" value="e"> ⛺ Trail camps</label><label><input type="checkbox" value="y"> 🏙 City parks</label></div><button class="done">Done</button></div>
     <p class="hint" style="margin:8px 0 0">Tap a dot on the map to see only the hikes from that trailhead. Tap a hike to see its route and Scout events nearby.</p>
@@ -308,7 +309,7 @@ function render(fit){
     if(cmax<1e9&&(h.gain==null||h.gain>cmax))return false;
     const a=h.a||"",f=h.f||"";
     for(const x of acts){if(x==="e"?!f.includes("e"):!a.includes(x))return false}
-    for(const x of feats)if(!f.includes(x))return false;
+    for(const x of feats){if(x==="_shade"){const e=ext(h);if(!e||e.shade==null||e.shade<0.5)return false}else if(x==="_cell"){const e=ext(h);if(!e||!e.best||e.best<0.8)return false}else if(!f.includes(x))return false}
     return true});
   $("#closedWrap").hidden=!nClosed&&!showClosed;$("#closedLab").textContent=showClosed?"Showing closed hikes (marked ⛔)":`Show ${nClosed} closed hike${nClosed===1?"":"s"} (fire closures and other closure orders)`;
   const tgt=range?range.target:0;
@@ -418,6 +419,29 @@ function reportsHTML(h){
   return `<h4 style="margin:0 0 4px;font:700 15px var(--body)">From leaders who hiked it (${L.length})</h4>${L.slice(0,3).map(one).join("")}${L.length>3?`<div class="hint">${L.length-3} older report${L.length>4?"s":""} not shown.</div>`:""}<div class="hint">Reports are approved before they show. Conditions change: check with the agency before you go.</div>`;
 }
 // ---------- What to expect: a plain-words picture of the hike, from the data ----------
+// ---------- shade and cell coverage (hikes/extras.json explains them; per hike: sd and cv, one letter per 100 m) ----------
+let EXTRAS={},EXV=0;fetch("hikes/extras.json").then(r=>r.ok?r.json():null).then(j=>{if(j){EXTRAS=j;EXV++;render()}}).catch(()=>{});
+function ext(h){
+  if(h._ext!==undefined&&h._exv===EXV)return h._ext;h._exv=EXV;
+  const full=h.full||h,sd=full.sd||"",cv=full.cv||"",n=Math.max(1,Math.round((h.cut?h.rt/2:h.mi)*MI/100));
+  if(!sd&&!cv)return h._ext=null;
+  const e={};
+  if(sd){const d=[...sd.slice(0,n)].map(Number);e.shade=d.reduce((a,b)=>a+b,0)/(9*d.length);
+    let run=0,best=0,at=0;d.forEach((v,i)=>{run=v<=2?run+1:0;if(run>best){best=run;at=i-run+1}});e.sunMi=best*100/MI;e.sunAt=at*100/MI}
+  const C=(EXTRAS.cv&&EXTRAS.cv.carriers)||[];
+  if(cv&&C.length){const d=[...cv.slice(0,n)].map(Number);e.carriers=C.map(([bit,l])=>[l,d.filter(v=>v&bit).length/d.length]);e.best=Math.max(...e.carriers.map(x=>x[1]));e.th=C.filter(([bit])=>(+cv[0])&bit).map(x=>x[1])}
+  return h._ext=e;
+}
+function shadeCellHTML(h){
+  const e=ext(h);if(!e)return"";const out=[];
+  if(e.shade!=null){const p=Math.round(e.shade*100);
+    out.push(p>=60?`🌳 Mostly shaded: trees along about ${p}% of the trail.`:p>=25?`🌳 Some shade: trees along about ${p}% of the trail.${e.sunMi>=0.5?` Longest stretch in the sun: about ${fmt(e.sunMi)} mi, from mile ${fmt(e.sunAt)}.`:""}`:
+      `☀️ Little shade: trees along only about ${p}% of the trail. Hats, sunscreen and an early start on warm days.`)}
+  if(e.carriers){const none=e.best<0.05;
+    out.push(none?`📶 No carrier reports cell coverage along this trail. Plan to be out of touch: leave your plan and back-by time with someone at home.`:
+      `📶 Cell coverage the carriers report (4G LTE): ${e.carriers.map(([l,f])=>`${esc(l)} ${Math.round(f*100)}%`).join(" · ")} of the way${e.th&&e.th.length?`; at the trailhead: ${e.th.map(esc).join(", ")}`:"; none at the trailhead"}. Carrier maps are often too hopeful in canyons.`)}
+  return out.length?`<li>${out.join("</li><li>")}</li>`:"";
+}
 const FEATW={w:"💧 waterfall",l:"🏞 lake",r:"🌊 creek",b:"🏖 beach",c:"🕳 cave",h:"♨️ hot spring",i:"🏚 historic site",e:"⛺ trail camp",q:"🚰 water source"};
 function expect(h){
   if(h.type==="trip")return"";
@@ -438,7 +462,7 @@ function expect(h){
   }
   // kind of trail
   const fr=full.fr||0;
-  out.push((h.a||"").includes("s")?"Smooth, paved or packed path (stroller or wheelchair OK).":fr>=70?"Mostly wide fire road: easy to walk side by side, little shade.":fr>=25?"A mix of fire road and narrow trail.":"Mostly narrow trail: hike in single file.");
+  out.push((h.a||"").includes("s")?"Smooth, paved or packed path (stroller or wheelchair OK).":fr>=70?`Mostly wide fire road: easy to walk side by side${ext(h)&&ext(h).shade!=null?"":", little shade"}.`:fr>=25?"A mix of fire road and narrow trail.":"Mostly narrow trail: hike in single file.");
   // along the way, by mile (only what's within this hike's length)
   const fm=full.fm||{},lim=oneM/MI+0.05,names=full.fn||{};
   const along=Object.entries(fm).filter(([k,m])=>m<=lim&&FEATW[k]).sort((a,b)=>a[1]-b[1]).map(([k,m])=>`${FEATW[k]}${k==="q"&&names.q?" ("+esc(names.q)+")":k==="w"&&names.w?" ("+esc(names.w)+")":""} at mile ${fmt(m)}`);
@@ -447,9 +471,10 @@ function expect(h){
   const water=fm.q!=null&&fm.q<=lim?`Water source mapped at mile ${fmt(fm.q)}; treat or filter it, and still carry at least ${liters} L each.`:`No water sources mapped along the way: carry about ${liters} L per person${h.rt>=6?" (more on hot days)":""}.`;
   const th=full.th||{};
   const trailhead=th.t&&th.q?"Restrooms and drinking water at the trailhead.":th.t?"Restrooms at the trailhead (no drinking water mapped).":th.q?"Drinking water at the trailhead (no restrooms mapped).":"No restrooms mapped at the trailhead.";
-  let html=`<h4>What to expect</h4><ul><li>${out.join("</li><li>")}</li>${along.length?`<li>Along the way: ${along.join(", ")}.</li>`:""}<li>${water}</li><li>${trailhead}</li></ul>`;
+  let html=`<h4>What to expect</h4><ul><li>${out.join("</li><li>")}</li>${along.length?`<li>Along the way: ${along.join(", ")}.</li>`:""}${shadeCellHTML(h)}<li>${water}</li><li>${trailhead}</li></ul>`;
   if(!h.cut&&h.am)html+=campBox(h.am,h.n);
-  html+='<p class="hint" style="margin:4px 0 0">Built from map data (OpenStreetMap, USGS elevation). Conditions change: check with the managing agency before you go.</p>';
+  const xs=[ext(h)&&ext(h).shade!=null?"tree cover © ESA WorldCover project / contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium":"",ext(h)&&ext(h).carriers?`cell coverage reported by carriers to the FCC${EXTRAS.cv&&EXTRAS.cv.asof?" (as of "+esc(EXTRAS.cv.asof)+")":""}, not measured`:""].filter(Boolean).join("; ");
+  html+=`<p class="hint" style="margin:4px 0 0">Built from map data (OpenStreetMap, USGS elevation${xs?"; "+xs:""}). Conditions change: check with the managing agency before you go.</p>`;
   return html;
 }
 // campgrounds that take (or require) reservations: a tag on the card, linked to the booking page

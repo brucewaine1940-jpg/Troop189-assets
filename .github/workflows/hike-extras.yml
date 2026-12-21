@@ -1,0 +1,52 @@
+# Shade and cell coverage for every hike in Find a hike, without rebuilding the hike list.
+# Shade: tree cover along each trail from ESA WorldCover 10 m (free, CC BY 4.0).
+# Cell: 4G LTE coverage that AT&T, Verizon and T-Mobile report to the FCC (free FCC account;
+# add the FCC_USERNAME and FCC_API_TOKEN secrets). The weekly hike list job runs the same step,
+# so this one is only needed to refresh now ("Run workflow").
+name: Hike Master shade and cell coverage
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write   # to save hikes/
+
+concurrency:
+  group: hike-index   # never at the same time as the weekly hike list
+  cancel-in-progress: false
+
+jobs:
+  extras:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Keep the shade and cell downloads between runs
+        uses: actions/cache@v4
+        with:
+          path: extras-cache
+          key: hike-extras-v1-${{ github.run_id }}
+          restore-keys: hike-extras-v1-
+
+      - name: Shade and cell coverage
+        env:
+          FCC_USERNAME: ${{ secrets.FCC_USERNAME }}
+          FCC_API_TOKEN: ${{ secrets.FCC_API_TOKEN }}
+        run: |
+          pip install -q rasterio h3 numpy
+          python3 tools/hike-extras.py
+
+      - name: Save
+        run: |
+          git config user.name "hike-master-hikes"
+          git config user.email "actions@users.noreply.github.com"
+          git add -A hikes
+          if git diff --cached --quiet; then echo "No changes."; exit 0; fi
+          git commit -m "Hike Master shade and cell coverage $(date -u +%F)"
+          for i in 1 2 3; do git pull --rebase --quiet && git push && exit 0; sleep 10; done
+          exit 1
