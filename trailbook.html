@@ -43,7 +43,8 @@ header.top{background:var(--forest);color:#fff}
 header.top .wrap{padding-block:20px 0}
 .brand{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 16px}
 h1{font-family:var(--display);font-weight:700;font-size:clamp(28px,5vw,40px);letter-spacing:.01em;margin:0;line-height:1.05;color:#fff;text-wrap:balance}
-.tag{font-size:14px;color:#d5e6db;max-width:60ch}
+.tag{font-size:16.5px;line-height:1.4;color:#e6f0e9;max-width:62ch}
+.tag b{color:#fff;font-size:19px;display:block;font-family:var(--display);letter-spacing:.01em}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]) header.top{background:#1d3a2c}}
 :root[data-theme="dark"] header.top{background:#1d3a2c}
 .stats{display:flex;flex-wrap:wrap;gap:18px;margin-top:12px;font-family:var(--mono);font-size:12px;color:#d5e6db}
@@ -88,6 +89,7 @@ input[type=search],select{min-height:42px}
 .fcard .fm{font-size:12.5px;color:var(--muted);font-family:var(--mono)}
 .fcard span.fw{font-size:14px}
 .allh{font-family:var(--display);font-size:24px;margin:6px 0 10px}
+.hint2{color:var(--muted);font-size:13px}
 .allh,#count,#grid .card{scroll-margin-top:84px}
 .resultbar select{width:auto;min-height:34px;padding:4px 8px;font-size:14px}
 /* motion: gentle, and off for people who ask for less motion */
@@ -109,6 +111,13 @@ input[type=search],select{width:100%;font:inherit;padding:8px 10px;border:1px so
 input[type=range]{width:100%;accent-color:var(--blaze)}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 .chip{font-size:13px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:3px 10px;cursor:pointer}
+nav.tabs button:hover:not([aria-selected="true"]){background:rgba(255,255,255,.1);color:#fff}
+nav.tabs a.navlink:hover{color:#fff;text-decoration:underline;text-underline-offset:4px}
+input[type=search]:hover,select:hover{border-color:var(--muted)}
+input[type=search]:focus,select:focus{border-color:var(--forest);box-shadow:0 0 0 3px var(--forest-soft);outline:none}
+.chip:hover:not([aria-pressed="true"]),.seg button:hover:not([aria-pressed="true"]){border-color:var(--forest)}
+.cardfoot a.more{display:inline-flex;align-items:center;min-height:34px;padding:4px 12px;border:1px solid var(--sky);border-radius:999px;text-decoration:none}
+.cardfoot a.more:hover{background:var(--sky);color:var(--surface)}
 .chip[aria-pressed="true"]{background:var(--forest);border-color:var(--forest);color:var(--bg)}
 .chip:focus-visible,button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(--blaze);outline-offset:2px}
 #moreF{display:none}
@@ -229,7 +238,9 @@ details.sample summary{cursor:pointer;font-weight:700}
 .hdr-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px;margin-top:12px;padding-bottom:12px}
 .hdr-row .stats{margin-top:0}
 .cta{font-family:var(--display);font-size:18px;font-weight:700;letter-spacing:.03em;text-transform:uppercase;background:#f3c14b;color:#1d2a22;border:0;border-radius:999px;padding:9px 20px;cursor:pointer;box-shadow:0 2px 0 rgba(0,0,0,.25);white-space:nowrap}
-.cta:hover{background:#f7d27a}
+.cta{background:transparent;color:#f3c14b;box-shadow:none;border:2px solid #f3c14b;font-size:16px;padding:7px 16px}
+.cta:hover{background:#f3c14b;color:#1d2a22}
+@media (prefers-reduced-motion:no-preference){.cta{transition:background .15s,color .15s,transform .1s}.cta:active{transform:scale(.97)}}
 .cta:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .cta[aria-selected="true"]{background:#fff}
 </style>
@@ -241,7 +252,7 @@ details.sample summary{cursor:pointer;font-weight:700}
   <div class="wrap">
     <div class="brand">
       <h1>SoCal Troop Trailbook</h1>
-      <span class="tag">Researched outings for San Fernando Valley troops and packs: hikes, campouts and skill days, filtered by season, drive time and merit badge.</span>
+      <span class="tag"><b>Find your next troop adventure.</b> <span class="nT">240+</span> researched hikes, campouts and skill days around Southern California, sorted by season, drive time and merit badge.</span>
     </div>
     <div class="hdr-row"><div class="stats" id="stats"></div><button type="button" class="cta" id="t-suggest" aria-selected="false">＋ Suggest a Trip</button></div>
   </div>
@@ -291,9 +302,188 @@ details.sample summary{cursor:pointer;font-weight:700}
       <button type="button" id="showRes" class="fx">Show trips</button>
     </aside>
     <div>
-      <div id="feat"></div>
-      <div class="resultbar"><span id="count"></span><label class="row" style="margin:0;gap:6px">Sort <select id="sort"><option value="season">Best this month</option><option value="drive">Drive time</option><option value="cost">Cost</option><option value="name">Name A–Z</option></select></label><span>Tap “Done” to mark a trip. Marks are saved in this browser.</span></div>
-      <div class="grid" id="grid"></div>
+      <div id="feat"><section class="feat" aria-label="Good picks this month"><h2>Good picks for December</h2><p class="sub2">In season, open and within 1½ hours. Tap one to jump to its details, or use the filters to narrow all 246 trips.</p><div class="fgrid"><button type="button" class="fcard" data-go="jpl"><span class="fm">Sky &amp; space · 30 min · Free</span><b>NASA JPL tour</b><span class="fw">See where Mars rovers and deep-space probes are built and flown. </span></button><button type="button" class="fcard" data-go="bearcanyon"><span class="fm">Backpacking · 40 min · Free</span><b>Bear Canyon Trail Camp</b><span class="fw">A shady canyon camp with picnic tables and a fire ring, reached from Switzer Picnic Area past Switzer Falls. </span></button><button type="button" class="fcard" data-go="vasquez"><span class="fm">Rocks &amp; peaks · 45 min · Free · troop + pack</span><b>Vasquez Rocks</b><span class="fw">Giant tilted sandstone slabs, a stretch of the Pacific Crest Trail through a tunnel under Hwy 14, and Tataviam rock art.</span></button><button type="button" class="fcard" data-go="windwolves"><span class="fm">Base camps · 1.5 hr · Free · troop + pack</span><b>Wind Wolves Preserve</b><span class="fw">Free group camping on a 93,000-acre preserve with a tule elk herd of 400+, condors and staff-led programs on request.</span></button><button type="button" class="fcard" data-go="chulavista"><span class="fm">Snow &amp; winter · 1.5 hr · Free</span><b>Mount Pinos snow camping</b><span class="fw">Walk-in camp at 8,300 ft with snowshoeing, sledding, Nordic ski trails and very dark skies. </span></button><button type="button" class="fcard" data-go="sepbirds"><span class="fm">Wildlife &amp; nature · 10 min · Free · troop + pack</span><b>Sepulveda Basin bird walk (SFV Audubon)</b><span class="fw">San Fernando Valley Audubon leads a free bird walk at the Sepulveda Basin Wildlife Area on the first Sunday of each month, 8–11 am, from the Woodley Park amphitheater. </span></button></div></section><h2 class="allh">All trips</h2><!--/snap--></div>
+      <div class="resultbar"><span id="count"><b>246</b> of 246 trips <span class="hint2">· tick “Done” on trips you’ve been on (saved in this browser)</span></span><label class="row" style="margin:0;gap:6px">Sort <select id="sort"><option value="season">Best this month</option><option value="drive">Drive time</option><option value="cost">Cost</option><option value="name">Name A–Z</option></select></label></div>
+      <div class="grid" id="grid"><article class="card" data-trip="sepbirds" data-byg="1">
+    <div class="meta"><span class="pill p-cat">Wildlife &amp; nature</span><span class="pill p-drive">10 min</span><span class="pill p-fit">Troop + pack</span><span class="pill p-stay">Day</span><span class="pill p-cost">Free</span></div>
+    <h3>Sepulveda Basin bird walk (SFV Audubon)</h3>
+    <div class="months" aria-label="Best months"><span class="on" title="Jan">J</span><span class="on" title="Feb">F</span><span class="on" title="Mar">M</span><span class="on" title="Apr">A</span><span class="on" title="May">M</span><span class="on" title="Jun">J</span><span class="on" title="Jul">J</span><span class="on" title="Aug">A</span><span class="on" title="Sep">S</span><span class="on" title="Oct">O</span><span class="on" title="Nov">N</span><span class="on" title="Dec">D</span></div>
+    <p>San Fernando Valley Audubon leads a free bird walk at the Sepulveda Basin Wildlife Area on the first Sunday of each month, 8–11 am, from the Woodley Park amphitheater. Mostly flat and wheelchair accessible.</p>
+    <p class="know">Canceled in rain or flooding; call 747-237-3720 to check. Free parking. They also run free beginner bird walks on the second Sunday of each month (8 am April–August, 9 am the rest of the year).</p>
+    
+    
+    
+    <div class="badges"><span class="badge">Bird Study</span><span class="badge">Environmental Science</span></div>
+    <p class="noa">National Outdoor Badges: Conservation</p>
+    
+    <div class="cardfoot"><a href="https://sfvaudubon.org/venue/sepulveda-basin-wildlife-area/" target="_blank" rel="noopener" class="more">More info ↗</a><button type="button" class="starbtn" data-star="sepbirds" aria-pressed="false">☆ Shortlist</button>
+      <label class="row" style="margin:0"><input type="checkbox" data-done="sepbirds"> Done</label></div>
+  </article>
+<article class="card" data-trip="lafddac" data-byg="1">
+    <div class="meta"><span class="pill p-cat">Craft &amp; skills</span><span class="pill p-drive">10 min</span><span class="pill p-fit">Troop + pack</span><span class="pill p-stay">Day</span><span class="pill p-cost">Free</span></div>
+    <h3>LAFD disaster preparedness class (they come to you)</h3>
+    <div class="months" aria-label="Best months"><span class="on" title="Jan">J</span><span class="on" title="Feb">F</span><span class="on" title="Mar">M</span><span class="on" title="Apr">A</span><span class="on" title="May">M</span><span class="on" title="Jun">J</span><span class="on" title="Jul">J</span><span class="on" title="Aug">A</span><span class="on" title="Sep">S</span><span class="on" title="Oct">O</span><span class="on" title="Nov">N</span><span class="on" title="Dec">D</span></div>
+    <p>The LA Fire Department teaches its Disaster Awareness Course free to any group, covering earthquake and fire safety, extinguishers and emergency kits. A strong start on Emergency Preparedness for the troop and a safety night for the pack.</p>
+    <p class="know">Request at lafd.dac@lacity.org or (213) 978-3579; other presentations at LAFDrequest@lacity.org. Leaders 18+ can take free CERT training (17½ hours over 7 weeks). Teens 14–21: ask about the LAFD Cadet Program.</p>
+    
+    
+    
+    <div class="badges"><span class="badge">Emergency Preparedness</span></div>
+    
+    
+    <div class="cardfoot"><a href="https://lafd.org/safety/education/public-education" target="_blank" rel="noopener" class="more">More info ↗</a><button type="button" class="starbtn" data-star="lafddac" aria-pressed="false">☆ Shortlist</button>
+      <label class="row" style="margin:0"><input type="checkbox" data-done="lafddac"> Done</label></div>
+  </article>
+<article class="card" data-trip="sfvarc" data-byg="1">
+    <div class="meta"><span class="pill p-cat">Craft &amp; skills</span><span class="pill p-drive">10 min</span><span class="pill p-fit">Troop</span><span class="pill p-stay">Day</span><span class="pill p-cost">Free</span></div>
+    <h3>San Fernando Valley Amateur Radio Club</h3>
+    <div class="months" aria-label="Best months"><span class="on" title="Jan">J</span><span class="on" title="Feb">F</span><span class="on" title="Mar">M</span><span class="on" title="Apr">A</span><span class="on" title="May">M</span><span class="on" title="Jun">J</span><span class="on" title="Jul">J</span><span class="on" title="Aug">A</span><span class="on" title="Sep">S</span><span class="on" title="Oct">O</span><span class="on" title="Nov">N</span><span class="on" title="Dec">D</span></div>
+    <p>The Valley's ham radio club (W6SD) meets the third Friday of the month at 7:30 pm in the LAPD West Valley Station community room in Reseda, with a Zoom option. Ask about a Radio merit badge demo or help getting licensed.</p>
+    <p class="know">Contact the club before visiting. Their ARRL listing says they have offered license classes and exams. License exams also run the last Saturday of each month in Redondo Beach ($15).</p>
+    
+    
+    
+    <div class="badges"><span class="badge">Radio</span></div>
+    
+    
+    <div class="cardfoot"><a href="http://www.w6sd.com" target="_blank" rel="noopener" class="more">More info ↗</a><button type="button" class="starbtn" data-star="sfvarc" aria-pressed="false">☆ Shortlist</button>
+      <label class="row" style="margin:0"><input type="checkbox" data-done="sfvarc"> Done</label></div>
+  </article>
+<article class="card" data-trip="skywarn" data-byg="1">
+    <div class="meta"><span class="pill p-cat">Sky &amp; space</span><span class="pill p-drive">10 min</span><span class="pill p-fit">Troop</span><span class="pill p-stay">Day</span><span class="pill p-cost">Free</span></div>
+    <h3>SKYWARN weather spotter training</h3>
+    <div class="months" aria-label="Best months"><span class="on" title="Jan">J</span><span class="on" title="Feb">F</span><span class="on" title="Mar">M</span><span class="on" title="Apr">A</span><span class="on" title="May">M</span><span class="on" title="Jun">J</span><span class="on" title="Jul">J</span><span class="on" title="Aug">A</span><span class="on" title="Sep">S</span><span class="on" title="Oct">O</span><span class="on" title="Nov">N</span><span class="on" title="Dec">D</span></div>
+    <p>The National Weather Service's official storm spotter course is online, and anyone can become a volunteer spotter. A natural fit for the Weather merit badge.</p>
+    <p class="know">Take the SKYWARN course on MetEd (account needed). NWS Los Angeles is revising its local classes; email lox.spotter@noaa.gov to ask about a group session.</p>
+    
+    
+    
+    <div class="badges"><span class="badge">Weather</span></div>
+    
+    
+    <div class="cardfoot"><a href="https://www.weather.gov/lox/spotter" target="_blank" rel="noopener" class="more">More info ↗</a><button type="button" class="starbtn" data-star="skywarn" aria-pressed="false">☆ Shortlist</button>
+      <label class="row" style="margin:0"><input type="checkbox" data-done="skywarn"> Done</label></div>
+  </article>
+<article class="card" data-trip="wildlifelc" data-byg="1">
+    <div class="meta"><span class="pill p-cat">Wildlife &amp; nature</span><span class="pill p-ter">City</span><span class="pill p-drive">15 min</span><span class="pill p-fit">Troop + pack</span><span class="pill p-stay">Day</span><span class="pill p-cost">$$ · $15–60/person</span></div>
+    <h3>Wildlife Learning Center (Sylmar)</h3>
+    <div class="months" aria-label="Best months"><span class="on" title="Jan">J</span><span class="on" title="Feb">F</span><span class="on" title="Mar">M</span><span class="on" title="Apr">A</span><span class="on" title="May">M</span><span class="on" title="Jun">J</span><span class="on" title="Jul">J</span><span class="on" title="Aug">A</span><span class="on" title="Sep">S</span><span class="on" title="Oct">O</span><span class="on" title="Nov">N</span><span class="on" title="Dec">D</span></div>
+    <p>Rescued exotic animals, from sloths and porcupines to armadillos and monkeys, 15 minutes from Van Nuys.</p>
+    <p class="know">Daily 10–5; $17, kids 15 and under $15. Private tours and up-close encounters cost more; book ahead.</p>
+    
+    
+    
+    <div class="badges"><span class="badge">Mammal Study</span></div>
+    <p class="noa">National Outdoor Badges: Conservation</p>
+    
+    <div class="cardfoot"><a href="https://www.timeout.com/los-angeles/attractions/wildlife-learning-center" target="_blank" rel="noopener" class="more">More info ↗</a><button type="button" class="starbtn" data-star="wildlifelc" aria-pressed="false">☆ Shortlist</button>
+      <label class="row" style="margin:0"><input type="checkbox" data-done="wildlifelc"> Done</label></div>
+  </article>
+<article class="card" data-trip="archery" data-byg="1">
+    <div class="meta"><span class="pill p-cat">Craft &amp; skills</span><span class="pill p-ter">City</span><span class="pill p-drive">15 min</span><span class="pill p-fit">Troop + pack</span><span class="pill p-stay">Day</span><span class="pill p-cost">Free</span></div>
+    <h3>Free beginner archery</h3>
+    <div class="months" aria-label="Best months"><span class="on" title="Jan">J</span><span class="on" title="Feb">F</span><span class="on" title="Mar">M</span><span class="on" title="Apr">A</span><span class="on" title="May">M</span><span class="on" title="Jun">J</span><span class="on" title="Jul">J</span><span class="on" title="Aug">A</span><span class="on" title="Sep">S</span><span class="on" title="Oct">O</span><span class="on" title="Nov">N</span><span class="on" title="Dec">D</span></div>
+    <p>Volunteer clubs teach free beginner classes: Woodley Park in the Valley, Rancho Park, and Pasadena's Lower Arroyo range.</p>
+    <p class="know">Classes are first-come; arrive early. Ages 8+.</p>
+    
+    
+    
+    <div class="badges"><span class="badge">Archery</span></div>
+    
+    <span class="combo-tag">Part of: Valley staycation</span>
+    <div class="cardfoot"><a href="https://www.timeout.com/los-angeles/things-to-do/free-archery-lessons" target="_blank" rel="noopener" class="more">More info ↗</a><button type="button" class="starbtn" data-star="archery" aria-pressed="false">☆ Shortlist</button>
+      <label class="row" style="margin:0"><input type="checkbox" data-done="archery"> Done</label></div>
+  </article>
+<article class="card" data-trip="ifly" data-byg="1">
+    <div class="meta"><span class="pill p-cat">Sky &amp; space</span><span class="pill p-ter">City</span><span class="pill p-drive">15 min</span><span class="pill p-fit">Troop</span><span class="pill p-stay">Day</span><span class="pill p-cost">$$$ · over $60/person</span></div>
+    <h3>Indoor skydiving</h3>
+    <div class="months" aria-label="Best months"><span class="on" title="Jan">J</span><span class="on" title="Feb">F</span><span class="on" title="Mar">M</span><span class="on" title="Apr">A</span><span class="on" title="May">M</span><span class="on" title="Jun">J</span><span class="on" title="Jul">J</span><span class="on" title="Aug">A</span><span class="on" title="Sep">S</span><span class="on" title="Oct">O</span><span class="on" title="Nov">N</span><span class="on" title="Dec">D</span></div>
+    <p>Fly in a vertical wind tunnel at Universal CityWalk, minutes from the Valley.</p>
+    <p class="know">Age and weight rules apply; group packages available.</p>
+    
+    
+    
+    <div class="badges"><span class="badge">Aviation</span><span class="badge">Weather</span></div>
+    
+    
+    <div class="cardfoot"><a href="https://www.iflyworld.com/" target="_blank" rel="noopener" class="more">More info ↗</a><button type="button" class="starbtn" data-star="ifly" aria-pressed="false">☆ Shortlist</button>
+      <label class="row" style="margin:0"><input type="checkbox" data-done="ifly"> Done</label></div>
+  </article>
+<article class="card" data-trip="r_gline" data-byg="1">
+    <div class="meta"><span class="pill p-cat">Urban treks</span><span class="pill p-ter">City</span><span class="pill p-drive">15 min</span><span class="pill p-fit">Troop + pack</span><span class="pill p-stay">Day</span><span class="pill p-cost">Free</span><span class="pill p-miles">20 mi</span></div>
+    <h3>G Line Bikeway (Chatsworth to Sepulveda)</h3>
+    <div class="months" aria-label="Best months"><span class="on" title="Jan">J</span><span class="on" title="Feb">F</span><span class="on" title="Mar">M</span><span class="on" title="Apr">A</span><span class="on" title="May">M</span><span class="on" title="Jun">J</span><span class="on" title="Jul">J</span><span class="on" title="Aug">A</span><span class="on" title="Sep">S</span><span class="on" title="Oct">O</span><span class="on" title="Nov">N</span><span class="on" title="Dec">D</span></div>
+    <p>A dedicated bike path along the Valley's busway, right in your backyard.</p>
+    <p class="know">The 1.4-mile section between Sepulveda Blvd and Tyrone Ave is closed for station construction until about Dec 2027, so turn around at Sepulveda to stay on paths. Watch for street crossings.</p>
+    <p class="route"><b>Ride:</b> Chatsworth station → Canoga → Reseda → Balboa / Sepulveda Basin paths → Turn around at Sepulveda Blvd</p><p class="phone"><b>Getting there:</b> Start at Chatsworth station (Browns Creek path connects there)</p>
+    
+    
+    <div class="badges"><span class="badge">Cycling</span></div>
+    <p class="noa">National Outdoor Badges: Hiking · Riding</p>
+    
+    <div class="cardfoot"><a href="https://en.wikipedia.org/wiki/G_Line_Bikeway" target="_blank" rel="noopener" class="more">More info ↗</a><button type="button" class="starbtn" data-star="r_gline" aria-pressed="false">☆ Shortlist</button>
+      <label class="row" style="margin:0"><input type="checkbox" data-done="r_gline"> Done</label></div>
+  </article>
+<article class="card" data-trip="reinav" data-byg="1">
+    <div class="meta"><span class="pill p-cat">Craft &amp; skills</span><span class="pill p-drive">15 min</span><span class="pill p-fit">Troop</span><span class="pill p-stay">Day</span><span class="pill p-cost">$$ · $15–60/person</span></div>
+    <h3>REI Map &amp; Compass Navigation Workshop</h3>
+    <div class="months" aria-label="Best months"><span class="on" title="Jan">J</span><span class="on" title="Feb">F</span><span class="on" title="Mar">M</span><span class="on" title="Apr">A</span><span class="on" title="May">M</span><span class="on" title="Jun">J</span><span class="on" title="Jul">J</span><span class="on" title="Aug">A</span><span class="on" title="Sep">S</span><span class="on" title="Oct">O</span><span class="on" title="Nov">N</span><span class="on" title="Dec">D</span></div>
+    <p>A two-hour indoor map and compass class at REI Northridge.</p>
+    <p class="know">From $30 per person. Check the class page for dates and minimum age.</p>
+    
+    
+    
+    <div class="badges"><span class="badge">Orienteering</span></div>
+    <p class="noa">National Outdoor Badges: Hiking</p>
+    
+    <div class="cardfoot"><a href="https://www.rei.com/events/p/us-ca-northridge/a/outdoor-skills" target="_blank" rel="noopener" class="more">More info ↗</a><button type="button" class="starbtn" data-star="reinav" aria-pressed="false">☆ Shortlist</button>
+      <label class="row" style="margin:0"><input type="checkbox" data-done="reinav"> Done</label></div>
+  </article>
+<article class="card" data-trip="stoney" data-byg="1">
+    <div class="meta"><span class="pill p-cat">Rocks &amp; peaks</span><span class="pill p-ter">Mountain</span><span class="pill p-drive">20 min</span><span class="pill p-fit">Troop</span><span class="pill p-stay">Day</span><span class="pill p-cost">Free</span></div>
+    <h3>Stoney Point climbing</h3>
+    <div class="months" aria-label="Best months"><span class="on" title="Jan">J</span><span class="on" title="Feb">F</span><span class="on" title="Mar">M</span><span class="on" title="Apr">A</span><span class="on" title="May">M</span><span class="" title="Jun">J</span><span class="" title="Jul">J</span><span class="" title="Aug">A</span><span class="" title="Sep">S</span><span class="on" title="Oct">O</span><span class="on" title="Nov">N</span><span class="on" title="Dec">D</span></div>
+    <p>LA's free outdoor climbing area for 80+ years, where Royal Robbins and Yvon Chouinard learned. Bouldering and top-rope.</p>
+    <p class="know">Soft sandstone: stay off for several days after rain. Needs trained climbing supervision.</p>
+    
+    
+    
+    <div class="badges"><span class="badge">Climbing</span></div>
+    
+    <span class="combo-tag">Part of: Valley staycation</span>
+    <div class="cardfoot"><a href="https://www.climbing.com/places/portrait-of-an-american-crag/?scope=anon" target="_blank" rel="noopener" class="more">More info ↗</a><button type="button" class="starbtn" data-star="stoney" aria-pressed="false">☆ Shortlist</button>
+      <label class="row" style="margin:0"><input type="checkbox" data-done="stoney"> Done</label></div>
+  </article>
+<article class="card" data-trip="eagles" data-byg="1">
+    <div class="meta"><span class="pill p-cat">Sky &amp; space</span><span class="pill p-ter">City</span><span class="pill p-drive">20 min</span><span class="pill p-fit">Troop + pack</span><span class="pill p-stay">Day</span><span class="pill p-cost">Free</span></div>
+    <h3>EAA Young Eagles flights</h3>
+    <div class="months" aria-label="Best months"><span class="on" title="Jan">J</span><span class="on" title="Feb">F</span><span class="on" title="Mar">M</span><span class="on" title="Apr">A</span><span class="on" title="May">M</span><span class="on" title="Jun">J</span><span class="on" title="Jul">J</span><span class="on" title="Aug">A</span><span class="on" title="Sep">S</span><span class="on" title="Oct">O</span><span class="on" title="Nov">N</span><span class="on" title="Dec">D</span></div>
+    <p>Free airplane rides for ages 8–17 with volunteer pilots at Whiteman Airport in Pacoima.</p>
+    <p class="know">4th Saturday of the month, weather permitting. Contact Chapter 40 ahead for a group.</p>
+    
+    
+    
+    <div class="badges"><span class="badge">Aviation</span></div>
+    
+    <span class="combo-tag">Part of: Valley staycation</span>
+    <div class="cardfoot"><a href="https://www.flyingmag.com/?p=162869" target="_blank" rel="noopener" class="more">More info ↗</a><button type="button" class="starbtn" data-star="eagles" aria-pressed="false">☆ Shortlist</button>
+      <label class="row" style="margin:0"><input type="checkbox" data-done="eagles"> Done</label></div>
+  </article>
+<article class="card" data-trip="traveltown" data-byg="1">
+    <div class="meta"><span class="pill p-cat">Rails &amp; machines</span><span class="pill p-ter">City</span><span class="pill p-drive">20 min</span><span class="pill p-fit">Troop + pack</span><span class="pill p-stay">Day</span><span class="pill p-cost">Free</span></div>
+    <h3>Travel Town Museum</h3>
+    <div class="months" aria-label="Best months"><span class="on" title="Jan">J</span><span class="on" title="Feb">F</span><span class="on" title="Mar">M</span><span class="on" title="Apr">A</span><span class="on" title="May">M</span><span class="on" title="Jun">J</span><span class="on" title="Jul">J</span><span class="on" title="Aug">A</span><span class="on" title="Sep">S</span><span class="on" title="Oct">O</span><span class="on" title="Nov">N</span><span class="on" title="Dec">D</span></div>
+    <p>Steam locomotives and railcars to climb on in Griffith Park, plus a miniature train ride.</p>
+    <p class="know">Great for the pack; free entry.</p>
+    
+    
+    
+    <div class="badges"><span class="badge">Railroading</span></div>
+    
+    
+    <div class="cardfoot"><a href="https://www.traveltown.org/" target="_blank" rel="noopener" class="more">More info ↗</a><button type="button" class="starbtn" data-star="traveltown" aria-pressed="false">☆ Shortlist</button>
+      <label class="row" style="margin:0"><input type="checkbox" data-done="traveltown"> Done</label></div>
+  </article><!--/snap--></div>
     </div>
   </div>
 </section>
@@ -533,7 +723,7 @@ function featured(){
     .sort((a,b)=>COSTR[a.cost]-COSTR[b.cost]||(b.badges.length-a.badges.length)||a.drive-b.drive)
     .forEach(i=>{if(out.length<6&&!seen.has(i.cat)){seen.add(i.cat);out.push(i)}});
   return out}
-function fcard(i){return `<button type="button" class="fcard" data-go="${i.id}"><span class="fm">${i.cat} · ${fmtDrive(i.drive)} · ${i.cost}${i.fit==="Both"?" · troop + pack":""}</span><b>${i.name}</b><span class="fw">${i.what.split(/(?<=\.)\s/)[0]}</span></button>`}
+function fcard(i){return `<button type="button" class="fcard" data-go="${i.id}"><span class="fm">${i.cat} · ${fmtDrive(i.drive)} · ${i.cost}${i.fit==="Both"?" · troop + pack":""}</span><b>${i.name}</b><span class="fw">${(i.what.match(/^.*?\.(\s|$)/)||[i.what])[0]}</span></button>`}
 function fitOk(i,f){if(!f)return true;if(f==="Troop")return i.fit!=="PackOnly";return i.fit==="Both"}
 function card(i){
   const lw=i.drive>180, stretch=i.drive>150;
@@ -550,7 +740,7 @@ function card(i){
     <div class="badges">${i.badges.map(b=>`<span class="badge">${b}</span>`).join("")}</div>
     ${i.noa.length?`<p class="noa">National Outdoor Badges: ${i.noa.join(" · ")}</p>`:""}
     ${i.comboName?`<span class="combo-tag">Part of: ${i.comboName}</span>`:""}
-    <div class="cardfoot"><a href="${i.link}" target="_blank" rel="noopener">Source ↗</a>${starBtn(i)}
+    <div class="cardfoot"><a href="${i.link}" target="_blank" rel="noopener" class="more">More info ↗</a>${starBtn(i)}
       <label class="row" style="margin:0"><input type="checkbox" data-done="${i.id}" ${done.has(i.id)?"checked":""}> Done</label></div>
   </article>`}
 function render(){
@@ -564,7 +754,8 @@ function render(){
       :(a,b)=>(isOpen(b)&&b.months.includes(NOW_M))-(isOpen(a)&&a.months.includes(NOW_M))||a.drive-b.drive);
   const F=filtersOn()?[]:featured();
   $("#feat").innerHTML=F.length?`<section class="feat" aria-label="Good picks this month"><h2>Good picks for ${MONTHN[NOW_M-1]}</h2><p class="sub2">In season, open and within 1½ hours. Tap one to jump to its details, or use the filters to narrow all ${items.length} trips.</p><div class="fgrid">${F.map(fcard).join("")}</div></section><h2 class="allh">All trips</h2>`:"";
-  $("#count").innerHTML=`<b>${list.length}</b> of ${items.length} trips`;
+  $("#count").innerHTML=`<b>${list.length}</b> of ${items.length} trips <span class="hint2">· tick “Done” on trips you’ve been on (saved in this browser)</span>`;
+  document.querySelectorAll(".nT").forEach(x=>x.textContent=items.length);
   const sr=$("#showRes");if(sr){sr.textContent=list.length?`Show ${list.length} trip${list.length>1?"s":""}`:"No trips match";sr.disabled=!list.length}
   $("#grid").innerHTML=list.length?list.map(card).join(""):`<div class="empty">No trips match these filters. Try a longer drive time or clear a filter.</div>`;
   $("#stats").innerHTML=`<span><b>${items.length}</b> trips</span><span><b>${COMBOS.length}</b> weekend combos</span><span><b>${allBadges.length}</b> merit badges</span><span><b>${done.size}</b> done</span>`;

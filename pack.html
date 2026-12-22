@@ -43,7 +43,8 @@ header.top{background:var(--forest);color:#fff}
 header.top .wrap{padding-block:20px 0}
 .brand{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 16px}
 h1{font-family:var(--display);font-weight:700;font-size:clamp(28px,5vw,40px);letter-spacing:.01em;margin:0;line-height:1.05;color:#fff;text-wrap:balance}
-.tag{font-size:14px;color:#d5e6db;max-width:60ch}
+.tag{font-size:16.5px;line-height:1.4;color:#e6f0e9;max-width:62ch}
+.tag b{color:#fff;font-size:19px;display:block;font-family:var(--display);letter-spacing:.01em}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]) header.top{background:#1d3a2c}}
 :root[data-theme="dark"] header.top{background:#1d3a2c}
 .stats{display:flex;flex-wrap:wrap;gap:18px;margin-top:12px;font-family:var(--mono);font-size:12px;color:#d5e6db}
@@ -108,6 +109,13 @@ input[type=search],select{width:100%;font:inherit;padding:8px 10px;border:1px so
 input[type=range]{width:100%;accent-color:var(--blaze)}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 .chip{font-size:13px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:3px 10px;cursor:pointer}
+nav.tabs button:hover:not([aria-selected="true"]){background:rgba(255,255,255,.1);color:#fff}
+nav.tabs a.navlink:hover{color:#fff;text-decoration:underline;text-underline-offset:4px}
+input[type=search]:hover,select:hover{border-color:var(--muted)}
+input[type=search]:focus,select:focus{border-color:var(--forest);box-shadow:0 0 0 3px var(--forest-soft);outline:none}
+.chip:hover:not([aria-pressed="true"]),.seg button:hover:not([aria-pressed="true"]){border-color:var(--forest)}
+.cardfoot a.more{display:inline-flex;align-items:center;min-height:34px;padding:4px 12px;border:1px solid var(--sky);border-radius:999px;text-decoration:none}
+.cardfoot a.more:hover{background:var(--sky);color:var(--surface)}
 .chip[aria-pressed="true"]{background:var(--forest);border-color:var(--forest);color:var(--bg)}
 .chip:focus-visible,button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(--blaze);outline-offset:2px}
 #moreF{display:none}
@@ -257,7 +265,9 @@ details.sample summary{cursor:pointer;font-weight:700}
 .hdr-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px;margin-top:12px;padding-bottom:12px}
 .hdr-row .stats{margin-top:0}
 .cta{font-family:var(--display);font-size:18px;font-weight:700;letter-spacing:.03em;text-transform:uppercase;background:#f3c14b;color:#1d2a22;border:0;border-radius:999px;padding:9px 20px;cursor:pointer;box-shadow:0 2px 0 rgba(0,0,0,.25);white-space:nowrap}
-.cta:hover{background:#f7d27a}
+.cta{background:transparent;color:#f3c14b;box-shadow:none;border:2px solid #f3c14b;font-size:16px;padding:7px 16px}
+.cta:hover{background:#f3c14b;color:#1d2a22}
+@media (prefers-reduced-motion:no-preference){.cta{transition:background .15s,color .15s,transform .1s}.cta:active{transform:scale(.97)}}
 .cta:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .cta[aria-selected="true"]{background:#fff}
 nav.tabs a.navlink{font-family:var(--display);font-size:18px;font-weight:600;letter-spacing:.03em;text-transform:uppercase;color:#f3d48a;text-decoration:none;padding:8px 14px 10px;white-space:nowrap;align-self:center}
@@ -268,7 +278,7 @@ nav.tabs a.navlink{font-family:var(--display);font-size:18px;font-weight:600;let
   <div class="wrap">
     <div class="brand">
       <h1>SoCal Pack Trailbook</h1>
-      <span class="tag">Outings, overnights and short adventures picked for Cub Scouts ages 5–10 and their families. Same trip list as the Troop Trailbook, minus the long hikes and backpacking.</span>
+      <span class="tag"><b>Find your next pack adventure.</b> <span class="nT">110+</span> outings, overnights and short adventures for Cub Scouts ages 5–10 and their families.</span>
     </div>
     <div class="hdr-row"><div class="stats" id="stats"></div><button type="button" class="cta" id="t-suggest" aria-selected="false">＋ Suggest a Trip</button></div>
   </div>
@@ -306,9 +316,128 @@ nav.tabs a.navlink{font-family:var(--display);font-size:18px;font-weight:600;let
       <button type="button" id="showRes" class="fx">Show trips</button>
     </aside>
     <div>
-      <div id="feat"></div>
-      <div class="resultbar"><span id="count"></span><label class="row" style="margin:0;gap:6px">Sort <select id="sort"><option value="season">Best this month</option><option value="drive">Drive time</option><option value="cost">Cost</option><option value="name">Name A–Z</option></select></label><span>Cost: Free · $ under $15/person · $$ $15–60 · $$$ over $60</span></div>
-      <div class="grid" id="grid"></div>
+      <div id="feat"><section class="feat" aria-label="Good picks this month"><h2>Good picks for December</h2><p class="sub2">In season, open and within about an hour. Tap one to jump to its details.</p><div class="fgrid"><button type="button" class="fcard" data-go="homedepot"><span class="fm">Craft &amp; skills · 10 min · Free</span><b>Home Depot Kids Workshop</b><span class="fw">Free build-it projects with real hammers (a dump truck, a holiday train), the first Saturday of each month at most stores. </span></button><button type="button" class="fcard" data-go="sepbirds"><span class="fm">Wildlife &amp; nature · 10 min · Free</span><b>Sepulveda Basin bird walk (SFV Audubon)</b><span class="fw">San Fernando Valley Audubon leads a free bird walk at the Sepulveda Basin Wildlife Area on the first Sunday of each month, 8–11 am, from the Woodley Park amphitheater. </span></button><button type="button" class="fcard" data-go="eagles"><span class="fm">Sky &amp; space · 20 min · Free</span><b>EAA Young Eagles flights</b><span class="fw">Free airplane rides for ages 8–17 with volunteer pilots at Whiteman Airport in Pacoima.</span></button><button type="button" class="fcard" data-go="traveltown"><span class="fm">Rails &amp; machines · 20 min · Free</span><b>Travel Town Museum</b><span class="fw">Steam locomotives and railcars to climb on in Griffith Park, plus a miniature train ride.</span></button><button type="button" class="fcard" data-go="leonis"><span class="fm">History · 20 min · Free</span><b>Leonis Adobe ranch museum</b><span class="fw">An 1870s ranch house in Calabasas with sheep, goats and chickens, a windmill, a barn and a wagon collection. </span></button><button type="button" class="fcard" data-go="paradise"><span class="fm">Hikes · 35 min · Free</span><b>Paradise Falls &amp; Indian Cave (Wildwood Park)</b><span class="fw">A waterfall pool in a volcanic canyon, a small rock tunnel cave the Chumash may have used, and a replica tepee overlook. </span></button></div></section><h2 class="allh">All trips</h2><!--/snap--></div>
+      <div class="resultbar"><span id="count"><b>112</b> of 112 trips</span><label class="row" style="margin:0;gap:6px">Sort <select id="sort"><option value="season">Best this month</option><option value="drive">Drive time</option><option value="cost">Cost</option><option value="name">Name A–Z</option></select></label><span>Cost: Free · $ under $15/person · $$ $15–60 · $$$ over $60</span></div>
+      <div class="grid" id="grid"><article class="card" data-trip="homedepot" data-byg="1">
+    <div class="meta"><span class="pill p-cat">Craft &amp; skills</span><span class="pill p-drive">10 min</span><span class="pill p-stay">Day trip</span><span class="pill p-cost">Free</span><span class="pill p-age all">All Cubs</span></div>
+    <h3>Home Depot Kids Workshop</h3>
+    <div class="months" aria-label="Best months"><span class="on" title="Jan">J</span><span class="on" title="Feb">F</span><span class="on" title="Mar">M</span><span class="on" title="Apr">A</span><span class="on" title="May">M</span><span class="on" title="Jun">J</span><span class="on" title="Jul">J</span><span class="on" title="Aug">A</span><span class="on" title="Sep">S</span><span class="on" title="Oct">O</span><span class="on" title="Nov">N</span><span class="on" title="Dec">D</span></div>
+    <p>Free build-it projects with real hammers (a dump truck, a holiday train), the first Saturday of each month at most stores. A perfect den outing.</p>
+    <p class="know">9 am–noon; best for ages 5–12. Register online to guarantee a kit.</p>
+    
+    <div class="cardfoot"><a href="https://passionatepennypincher.com/home-depot-kids-workshop/" target="_blank" rel="noopener" class="more">More info ↗</a><button type="button" class="starbtn" data-star="homedepot" aria-pressed="false">☆ Shortlist</button>
+      <label class="row" style="margin:0"><input type="checkbox" data-done="homedepot"> Done</label></div>
+  </article>
+<article class="card" data-trip="sepbirds" data-byg="1">
+    <div class="meta"><span class="pill p-cat">Wildlife &amp; nature</span><span class="pill p-drive">10 min</span><span class="pill p-stay">Day trip</span><span class="pill p-cost">Free</span><span class="pill p-age all">All Cubs</span></div>
+    <h3>Sepulveda Basin bird walk (SFV Audubon)</h3>
+    <div class="months" aria-label="Best months"><span class="on" title="Jan">J</span><span class="on" title="Feb">F</span><span class="on" title="Mar">M</span><span class="on" title="Apr">A</span><span class="on" title="May">M</span><span class="on" title="Jun">J</span><span class="on" title="Jul">J</span><span class="on" title="Aug">A</span><span class="on" title="Sep">S</span><span class="on" title="Oct">O</span><span class="on" title="Nov">N</span><span class="on" title="Dec">D</span></div>
+    <p>San Fernando Valley Audubon leads a free bird walk at the Sepulveda Basin Wildlife Area on the first Sunday of each month, 8–11 am, from the Woodley Park amphitheater. Mostly flat and wheelchair accessible.</p>
+    <p class="know">Canceled in rain or flooding; call 747-237-3720 to check. Free parking. They also run free beginner bird walks on the second Sunday of each month (8 am April–August, 9 am the rest of the year).</p>
+    
+    <div class="cardfoot"><a href="https://sfvaudubon.org/venue/sepulveda-basin-wildlife-area/" target="_blank" rel="noopener" class="more">More info ↗</a><button type="button" class="starbtn" data-star="sepbirds" aria-pressed="false">☆ Shortlist</button>
+      <label class="row" style="margin:0"><input type="checkbox" data-done="sepbirds"> Done</label></div>
+  </article>
+<article class="card" data-trip="lafddac" data-byg="1">
+    <div class="meta"><span class="pill p-cat">Craft &amp; skills</span><span class="pill p-drive">10 min</span><span class="pill p-stay">Day trip</span><span class="pill p-cost">Free</span><span class="pill p-age all">All Cubs</span></div>
+    <h3>LAFD disaster preparedness class (they come to you)</h3>
+    <div class="months" aria-label="Best months"><span class="on" title="Jan">J</span><span class="on" title="Feb">F</span><span class="on" title="Mar">M</span><span class="on" title="Apr">A</span><span class="on" title="May">M</span><span class="on" title="Jun">J</span><span class="on" title="Jul">J</span><span class="on" title="Aug">A</span><span class="on" title="Sep">S</span><span class="on" title="Oct">O</span><span class="on" title="Nov">N</span><span class="on" title="Dec">D</span></div>
+    <p>The LA Fire Department teaches its Disaster Awareness Course free to any group, covering earthquake and fire safety, extinguishers and emergency kits. A strong start on Emergency Preparedness for the troop and a safety night for the pack.</p>
+    <p class="know">Request at lafd.dac@lacity.org or (213) 978-3579; other presentations at LAFDrequest@lacity.org. Leaders 18+ can take free CERT training (17½ hours over 7 weeks). Teens 14–21: ask about the LAFD Cadet Program.</p>
+    
+    <div class="cardfoot"><a href="https://lafd.org/safety/education/public-education" target="_blank" rel="noopener" class="more">More info ↗</a><button type="button" class="starbtn" data-star="lafddac" aria-pressed="false">☆ Shortlist</button>
+      <label class="row" style="margin:0"><input type="checkbox" data-done="lafddac"> Done</label></div>
+  </article>
+<article class="card" data-trip="wildlifelc" data-byg="1">
+    <div class="meta"><span class="pill p-cat">Wildlife &amp; nature</span><span class="pill p-drive">15 min</span><span class="pill p-stay">Day trip</span><span class="pill p-cost">$$</span><span class="pill p-age all">All Cubs</span></div>
+    <h3>Wildlife Learning Center (Sylmar)</h3>
+    <div class="months" aria-label="Best months"><span class="on" title="Jan">J</span><span class="on" title="Feb">F</span><span class="on" title="Mar">M</span><span class="on" title="Apr">A</span><span class="on" title="May">M</span><span class="on" title="Jun">J</span><span class="on" title="Jul">J</span><span class="on" title="Aug">A</span><span class="on" title="Sep">S</span><span class="on" title="Oct">O</span><span class="on" title="Nov">N</span><span class="on" title="Dec">D</span></div>
+    <p>Rescued exotic animals, from sloths and porcupines to armadillos and monkeys, 15 minutes from Van Nuys.</p>
+    <p class="know">Daily 10–5; $17, kids 15 and under $15. Private tours and up-close encounters cost more; book ahead.</p>
+    
+    <div class="cardfoot"><a href="https://www.timeout.com/los-angeles/attractions/wildlife-learning-center" target="_blank" rel="noopener" class="more">More info ↗</a><button type="button" class="starbtn" data-star="wildlifelc" aria-pressed="false">☆ Shortlist</button>
+      <label class="row" style="margin:0"><input type="checkbox" data-done="wildlifelc"> Done</label></div>
+  </article>
+<article class="card" data-trip="archery" data-byg="1">
+    <div class="meta"><span class="pill p-cat">Craft &amp; skills</span><span class="pill p-drive">15 min</span><span class="pill p-stay">Day trip</span><span class="pill p-cost">Free</span><span class="pill p-age">Older Cubs (8+)</span></div>
+    <h3>Free beginner archery</h3>
+    <div class="months" aria-label="Best months"><span class="on" title="Jan">J</span><span class="on" title="Feb">F</span><span class="on" title="Mar">M</span><span class="on" title="Apr">A</span><span class="on" title="May">M</span><span class="on" title="Jun">J</span><span class="on" title="Jul">J</span><span class="on" title="Aug">A</span><span class="on" title="Sep">S</span><span class="on" title="Oct">O</span><span class="on" title="Nov">N</span><span class="on" title="Dec">D</span></div>
+    <p>Volunteer clubs teach free beginner classes: Woodley Park in the Valley, Rancho Park, and Pasadena's Lower Arroyo range.</p>
+    <p class="know">Classes are first-come; arrive early. Ages 8+.</p>
+    
+    <div class="cardfoot"><a href="https://www.timeout.com/los-angeles/things-to-do/free-archery-lessons" target="_blank" rel="noopener" class="more">More info ↗</a><button type="button" class="starbtn" data-star="archery" aria-pressed="false">☆ Shortlist</button>
+      <label class="row" style="margin:0"><input type="checkbox" data-done="archery"> Done</label></div>
+  </article>
+<article class="card" data-trip="eagles" data-byg="1">
+    <div class="meta"><span class="pill p-cat">Sky &amp; space</span><span class="pill p-drive">20 min</span><span class="pill p-stay">Day trip</span><span class="pill p-cost">Free</span><span class="pill p-age all">All Cubs</span></div>
+    <h3>EAA Young Eagles flights</h3>
+    <div class="months" aria-label="Best months"><span class="on" title="Jan">J</span><span class="on" title="Feb">F</span><span class="on" title="Mar">M</span><span class="on" title="Apr">A</span><span class="on" title="May">M</span><span class="on" title="Jun">J</span><span class="on" title="Jul">J</span><span class="on" title="Aug">A</span><span class="on" title="Sep">S</span><span class="on" title="Oct">O</span><span class="on" title="Nov">N</span><span class="on" title="Dec">D</span></div>
+    <p>Free airplane rides for ages 8–17 with volunteer pilots at Whiteman Airport in Pacoima.</p>
+    <p class="know">4th Saturday of the month, weather permitting. Contact Chapter 40 ahead for a group.</p>
+    
+    <div class="cardfoot"><a href="https://www.flyingmag.com/?p=162869" target="_blank" rel="noopener" class="more">More info ↗</a><button type="button" class="starbtn" data-star="eagles" aria-pressed="false">☆ Shortlist</button>
+      <label class="row" style="margin:0"><input type="checkbox" data-done="eagles"> Done</label></div>
+  </article>
+<article class="card" data-trip="traveltown" data-byg="1">
+    <div class="meta"><span class="pill p-cat">Rails &amp; machines</span><span class="pill p-drive">20 min</span><span class="pill p-stay">Day trip</span><span class="pill p-cost">Free</span><span class="pill p-age all">All Cubs</span></div>
+    <h3>Travel Town Museum</h3>
+    <div class="months" aria-label="Best months"><span class="on" title="Jan">J</span><span class="on" title="Feb">F</span><span class="on" title="Mar">M</span><span class="on" title="Apr">A</span><span class="on" title="May">M</span><span class="on" title="Jun">J</span><span class="on" title="Jul">J</span><span class="on" title="Aug">A</span><span class="on" title="Sep">S</span><span class="on" title="Oct">O</span><span class="on" title="Nov">N</span><span class="on" title="Dec">D</span></div>
+    <p>Steam locomotives and railcars to climb on in Griffith Park, plus a miniature train ride.</p>
+    <p class="know">Great for the pack; free entry.</p>
+    
+    <div class="cardfoot"><a href="https://www.traveltown.org/" target="_blank" rel="noopener" class="more">More info ↗</a><button type="button" class="starbtn" data-star="traveltown" aria-pressed="false">☆ Shortlist</button>
+      <label class="row" style="margin:0"><input type="checkbox" data-done="traveltown"> Done</label></div>
+  </article>
+<article class="card" data-trip="leonis" data-byg="1">
+    <div class="meta"><span class="pill p-cat">History</span><span class="pill p-drive">20 min</span><span class="pill p-stay">Day trip</span><span class="pill p-cost">Free</span><span class="pill p-age all">All Cubs</span></div>
+    <h3>Leonis Adobe ranch museum</h3>
+    <div class="months" aria-label="Best months"><span class="on" title="Jan">J</span><span class="on" title="Feb">F</span><span class="on" title="Mar">M</span><span class="on" title="Apr">A</span><span class="on" title="May">M</span><span class="on" title="Jun">J</span><span class="on" title="Jul">J</span><span class="on" title="Aug">A</span><span class="on" title="Sep">S</span><span class="on" title="Oct">O</span><span class="on" title="Nov">N</span><span class="on" title="Dec">D</span></div>
+    <p>An 1870s ranch house in Calabasas with sheep, goats and chickens, a windmill, a barn and a wagon collection. A great short Cub outing.</p>
+    <p class="know">Free; Sat 10–4 and Sun 1–4. The house is by 30-minute guided tour only; ask about a private group tour (818-222-6511).</p>
+    
+    <div class="cardfoot"><a href="https://www.leonisadobemuseum.org/visit" target="_blank" rel="noopener" class="more">More info ↗</a><button type="button" class="starbtn" data-star="leonis" aria-pressed="false">☆ Shortlist</button>
+      <label class="row" style="margin:0"><input type="checkbox" data-done="leonis"> Done</label></div>
+  </article>
+<article class="card" data-trip="munits" data-byg="1">
+    <div class="meta"><span class="pill p-cat">Hikes</span><span class="pill p-drive">20 min</span><span class="pill p-stay">Day trip</span><span class="pill p-cost">Free</span><span class="pill p-miles">2.1 mi</span><span class="pill p-age">Older Cubs (8+)</span></div>
+    <h3>Cave of Munits &amp; Castle Peak</h3>
+    <div class="months" aria-label="Best months"><span class="on" title="Jan">J</span><span class="on" title="Feb">F</span><span class="on" title="Mar">M</span><span class="on" title="Apr">A</span><span class="on" title="May">M</span><span class="" title="Jun">J</span><span class="" title="Jul">J</span><span class="" title="Aug">A</span><span class="" title="Sep">S</span><span class="on" title="Oct">O</span><span class="on" title="Nov">N</span><span class="on" title="Dec">D</span></div>
+    <p>A huge volcanic cave in the West Hills: climb in, then out through a skylight 25 ft up, cross the cave roof and scramble to Castle Peak for views over the Valley.</p>
+    <p class="know">The out-and-back to the cave (1.9 mi) is fine for older Cubs. The skylight climb, roof walk and scramble up Castle Peak are steep, exposed and off-trail: troop only, with spotters. Street parking on Vanowen St.</p>
+    
+    <div class="cardfoot"><a href="https://www.hikespeak.com/trails/cave-of-munits-castle-peak-hike/" target="_blank" rel="noopener" class="more">More info ↗</a><button type="button" class="starbtn" data-star="munits" aria-pressed="false">☆ Shortlist</button>
+      <label class="row" style="margin:0"><input type="checkbox" data-done="munits"> Done</label></div>
+  </article>
+<article class="card" data-trip="placeritacamp" data-byg="1">
+    <div class="meta"><span class="pill p-cat">Base camps</span><span class="pill p-drive">25 min</span><span class="pill p-stay">Pack campout</span><span class="pill p-cost">$</span><span class="pill p-age all">All Cubs</span></div>
+    <h3>Placerita Canyon group camp</h3>
+    <div class="months" aria-label="Best months"><span class="on" title="Jan">J</span><span class="on" title="Feb">F</span><span class="on" title="Mar">M</span><span class="on" title="Apr">A</span><span class="on" title="May">M</span><span class="" title="Jun">J</span><span class="" title="Jul">J</span><span class="" title="Aug">A</span><span class="" title="Sep">S</span><span class="on" title="Oct">O</span><span class="on" title="Nov">N</span><span class="on" title="Dec">D</span></div>
+    <p>A group campground at the Walker Ranch end of Placerita Canyon, 25 minutes away, next to a nature center with live animals, a Junior Ranger program and the Oak of the Golden Dream.</p>
+    <p class="know">Book group camping by phone with the park office (661-259-7832) and ask about capacity, fees and water. Nature center open Tue–Sun 9–5.</p>
+    
+    <div class="cardfoot"><a href="https://locator.lacounty.gov/lac/Location/3054386/placerita-canyon-state-park" target="_blank" rel="noopener" class="more">More info ↗</a><button type="button" class="starbtn" data-star="placeritacamp" aria-pressed="false">☆ Shortlist</button>
+      <label class="row" style="margin:0"><input type="checkbox" data-done="placeritacamp"> Done</label></div>
+  </article>
+<article class="card" data-trip="placerita" data-byg="1">
+    <div class="meta"><span class="pill p-cat">History</span><span class="pill p-drive">25 min</span><span class="pill p-stay">Day trip</span><span class="pill p-cost">Free</span><span class="pill p-age all">All Cubs</span></div>
+    <h3>Oak of the Golden Dream</h3>
+    <div class="months" aria-label="Best months"><span class="on" title="Jan">J</span><span class="on" title="Feb">F</span><span class="on" title="Mar">M</span><span class="on" title="Apr">A</span><span class="" title="May">M</span><span class="" title="Jun">J</span><span class="" title="Jul">J</span><span class="" title="Aug">A</span><span class="" title="Sep">S</span><span class="on" title="Oct">O</span><span class="on" title="Nov">N</span><span class="on" title="Dec">D</span></div>
+    <p>Site of California's first documented gold discovery (1842), with a nature center and trails.</p>
+    <p class="know">No prospecting allowed. Easy add-on to any Santa Clarita outing.</p>
+    
+    <div class="cardfoot"><a href="https://ohp.parks.ca.gov/listedresources/Detail/168" target="_blank" rel="noopener" class="more">More info ↗</a><button type="button" class="starbtn" data-star="placerita" aria-pressed="false">☆ Shortlist</button>
+      <label class="row" style="margin:0"><input type="checkbox" data-done="placerita"> Done</label></div>
+  </article>
+<article class="card" data-trip="griffith" data-byg="1">
+    <div class="meta"><span class="pill p-cat">Sky &amp; space</span><span class="pill p-drive">25 min</span><span class="pill p-stay">Day trip</span><span class="pill p-cost">Free</span><span class="pill p-age all">All Cubs</span></div>
+    <h3>Griffith Observatory</h3>
+    <div class="months" aria-label="Best months"><span class="on" title="Jan">J</span><span class="on" title="Feb">F</span><span class="on" title="Mar">M</span><span class="on" title="Apr">A</span><span class="on" title="May">M</span><span class="on" title="Jun">J</span><span class="on" title="Jul">J</span><span class="on" title="Aug">A</span><span class="on" title="Sep">S</span><span class="on" title="Oct">O</span><span class="on" title="Nov">N</span><span class="on" title="Dec">D</span></div>
+    <p>Free museum and telescopes with a planetarium show; hike up from the Fern Dell side.</p>
+    <p class="know">Weekends crowd early. Free public telescope viewing on clear nights.</p>
+    
+    <div class="cardfoot"><a href="https://griffithobservatory.org/" target="_blank" rel="noopener" class="more">More info ↗</a><button type="button" class="starbtn" data-star="griffith" aria-pressed="false">☆ Shortlist</button>
+      <label class="row" style="margin:0"><input type="checkbox" data-done="griffith"> Done</label></div>
+  </article><!--/snap--></div>
     </div>
   </div>
 </section>
@@ -472,7 +601,7 @@ function card(i){
     <p>${i.what}</p>
     <p class="know">${i.know}</p>
     ${i.phone?`<p class="phone">Call: <span class="num">${i.phone}</span></p>`:""}
-    <div class="cardfoot"><a href="${i.link}" target="_blank" rel="noopener">Source ↗</a>${starBtn(i)}
+    <div class="cardfoot"><a href="${i.link}" target="_blank" rel="noopener" class="more">More info ↗</a>${starBtn(i)}
       <label class="row" style="margin:0"><input type="checkbox" data-done="${i.id}" ${done.has(i.id)?"checked":""}> Done</label></div>
   </article>`}
 document.addEventListener("change",e=>{const id=e.target.dataset&&e.target.dataset.done;if(!id)return;e.target.checked?done.add(id):done.delete(id);store.set("tb-done",[...done]);renderAll();renderMenu()});
@@ -491,7 +620,7 @@ function featured(){const seen=new Set(),out=[];
   PACK.filter(i=>i.months.includes(NOW_M)&&isOpen(i)&&i.drive<=75&&!done.has(i.id)&&!OLDER8.has(i.id))
     .sort((a,b)=>COSTR[a.cost]-COSTR[b.cost]||a.drive-b.drive)
     .forEach(i=>{if(out.length<6&&!seen.has(i.cat)){seen.add(i.cat);out.push(i)}});return out}
-function fcard(i){return `<button type="button" class="fcard" data-go="${i.id}"><span class="fm">${i.cat} · ${fmtDrive(i.drive)} · ${i.cost}</span><b>${i.name}</b><span class="fw">${i.what.split(/(?<=\.)\s/)[0]}</span></button>`}
+function fcard(i){return `<button type="button" class="fcard" data-go="${i.id}"><span class="fm">${i.cat} · ${fmtDrive(i.drive)} · ${i.cost}</span><b>${i.name}</b><span class="fw">${(i.what.match(/^.*?\.(\s|$)/)||[i.what])[0]}</span></button>`}
 const cats=[...new Set(PACK.map(i=>i.cat))];
 $("#catChips").innerHTML=cats.map(c=>`<button type="button" class="chip" data-cat="${c}" aria-pressed="false">${c}</button>`).join("");
 $("#month").innerHTML+=M.map((m,k)=>`<option value="${k+1}">${m}</option>`).join("");
@@ -516,6 +645,7 @@ function render(){
   const F=filtersOn()?[]:featured();
   $("#feat").innerHTML=F.length?`<section class="feat" aria-label="Good picks this month"><h2>Good picks for ${MONTHN[NOW_M-1]}</h2><p class="sub2">In season, open and within about an hour. Tap one to jump to its details.</p><div class="fgrid">${F.map(fcard).join("")}</div></section><h2 class="allh">All trips</h2>`:"";
   $("#count").innerHTML=`<b>${list.length}</b> of ${PACK.length} trips`;
+  document.querySelectorAll(".nT").forEach(x=>x.textContent=PACK.length);
   const sr=$("#showRes");if(sr){sr.textContent=list.length?`Show ${list.length} trip${list.length>1?"s":""}`:"No trips match";sr.disabled=!list.length}
   $("#grid").innerHTML=list.length?list.map(card).join(""):`<p class="empty">No trips match. Try clearing a filter.</p>`;
 }
