@@ -164,6 +164,7 @@ h3.sh{font:700 14px/1.2 var(--display);text-transform:uppercase;letter-spacing:.
   <div id="closures" aria-live="polite"></div>
   <div id="alerts" aria-live="polite"></div>
   <div id="forecast" aria-live="polite"></div>
+  <div id="night" aria-live="polite"></div>
   <div id="byg"></div>
 
   <details class="sec noprint" id="secRoute" open><summary><span class="n">1</span>Plan the route</summary>
@@ -329,6 +330,7 @@ h3.sh{font:700 14px/1.2 var(--display);text-transform:uppercase;letter-spacing:.
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="hike-alerts.js"></script>
 <script src="hike-forecast.js"></script>
+<script src="hike-night.js"></script>
 <script src="hike-closures.js"></script>
 <script src="verified-routes.js"></script>
 <script src="trailbook-data.js"></script>
@@ -1029,7 +1031,13 @@ function refresh(){
 // forecast for the trip date at the start and the high point, for the hours the group is out (hike-forecast.js)
 let fcT=null,fcKey="";
 function groupKind(P){const l=(P&&P.lab)||"";return /cub|lion|tiger|wolf|bear|webelos|arrow of light/i.test(l)?"cub":/scout/i.test(l)?"scout":"adult"}
-function scheduleForecast(sched,P){clearTimeout(fcT);fcT=setTimeout(()=>{const p=fullPath(),box=$("#forecast");
+let ntKey="";
+function addDays(d,n){const t=new Date(d+"T12:00:00Z");t.setUTCDate(t.getUTCDate()+n);return t.toISOString().slice(0,10)}
+function scheduleNight(sched){const box=$("#night");if(!box||!window.HMNight)return;
+  const camps=$("#tripDate").value?sched.list.filter(s=>s.t==="c"&&sched.tot-s.d>150):[];
+  const list=camps.map(s=>({ll:s.ll,date:addDays($("#tripDate").value,(s.day||1)-1),name:s.n||"camp"}));
+  const k=JSON.stringify(list.map(c=>[c.ll.map(v=>v.toFixed(2)),c.date]));if(k===ntKey)return;ntKey=k;HMNight.run(list,box)}
+function scheduleForecast(sched,P){scheduleNight(sched);clearTimeout(fcT);fcT=setTimeout(()=>{const p=fullPath(),box=$("#forecast");
   if(!window.HMForecast||p.length<2||!$("#tripDate").value){box.innerHTML="";fcKey="";return}
   const pts=[[p[0][0],p[0][1],"the start"]];
   if(prof&&elev&&elev.pts){const z=prof.z,i=z.indexOf(Math.max(...z));if(z[i]-z[0]>150)pts.push([elev.pts[i][0],elev.pts[i][1],"the high point"])}

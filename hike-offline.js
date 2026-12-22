@@ -38,7 +38,7 @@
       const dLat = r / 111320, dLon = r / (111320 * Math.cos(p[0] * Math.PI / 180));
       for (let x = tx(p[1] - dLon, z); x <= tx(p[1] + dLon, z); x++) for (let y = ty(p[0] + dLat, z); y <= ty(p[0] - dLat, z); y++) dem.push(`https://s3.amazonaws.com/elevation-tiles-prod/terrarium/${z}/${x}/${y}.png`);
     }
-    const pages = [o.go, o.family, "hike-master-go.html", "hike-master-family.html", "hike-master-peaks.html", "hikes/peaks.json", "hike-offline.js", "hike-alerts.js", "hike-forecast.js",
+    const pages = [o.go, o.family, "hike-master-go.html", "hike-master-family.html", "hike-master-peaks.html", "hikes/peaks.json", "hike-offline.js", "hike-alerts.js", "hike-forecast.js", "hike-night.js",
       "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css", "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"].filter(Boolean);
     const shell = await caches.open("hm-shell-hm-v1"), tc = await caches.open("hm-tiles");
     for (const u of pages) { try { const r = await fetch(u.split("#")[0], { cache: "reload" }); if (r.ok) await shell.put(u.split("#")[0], r); } catch (e) { } }
