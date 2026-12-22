@@ -148,6 +148,7 @@ h3.sh{font:700 14px/1.2 var(--display);text-transform:uppercase;letter-spacing:.
 #days th,#days td{border-bottom:1px solid var(--line);padding:4px 6px;text-align:left}#days .n{text-align:right}
 .chk{display:flex;gap:8px;align-items:flex-start;margin:10px 0 4px;font-size:15px}
 .chk input{margin-top:4px}
+#trails [data-n].hov{background:#fbf1d3;border-radius:4px}
 </style>
 </head>
 <body>
@@ -620,7 +621,7 @@ function addWays(els){
     for(let i=1;i<w.nodes.length;i++)link(w.nodes[i-1],w.nodes[i],k,nm);
     const ll=w.nodes.map(n=>nodes.get(n)).filter(Boolean);
     const st=k==="t"?{color:"#24553f",weight:3,opacity:.75}:k==="f"?{color:"#8a6a2c",weight:3,opacity:.75,dashArray:"6 4"}:{color:"#6b6b6b",weight:2.5,opacity:.6};
-    L.polyline(ll,st).bindTooltip(nm||("Unnamed "+KIND[k]),{sticky:true}).addTo(k==="r"?roadLayer:trailLayer);
+    L.polyline(ll,st).bindTooltip(nm||("Unnamed "+KIND[k]),{sticky:true}).on("mouseover",()=>nm&&hoverTrail(nm)).on("mouseout",()=>hoverTrail(null)).addTo(k==="r"?roadLayer:trailLayer);
     if(nm&&k!=="r")(names.get(nm)||names.set(nm,[]).get(nm)).push(ll);
   });
 }
@@ -658,6 +659,17 @@ function makePois(elements,append){
   pois.slice(before).forEach(p=>L.circleMarker(p.ll,{radius:6,color:"#fff",weight:2,fillColor:TYPES[p.t][1],fillOpacity:1,bubblingMouseEvents:false})
     .bindTooltip(`${esc(p.n)} (${p.kind}${p.ele?", "+p.ele.toLocaleString()+" ft":""}) · click to route here`).on("click",()=>routeTo(p)).addTo(poiLayer));
 }
+// hover: light up the whole named trail (every mapped piece of it) on the map and in the list
+let hoverLine=null;
+function hoverTrail(name){
+  if(hoverLine){map.removeLayer(hoverLine);hoverLine=null}
+  document.querySelectorAll("#trails [data-n].hov").forEach(x=>x.classList.remove("hov"));
+  if(!name||!graph||!graph.names.get(name))return;
+  hoverLine=L.polyline(graph.names.get(name),{color:"#f3c14b",weight:9,opacity:.75,interactive:false}).addTo(map);
+  const row=[...document.querySelectorAll("#trails [data-n]")].find(x=>x.dataset.n===name);if(row)row.classList.add("hov");
+}
+$("#trails").addEventListener("mouseover",e=>{const d=e.target.closest("[data-n]");if(d)hoverTrail(d.dataset.n)});
+$("#trails").addEventListener("mouseleave",()=>hoverTrail(null));
 $("#trails").onclick=e=>{const d=e.target.closest("[data-n]");if(!d||!graph)return;if(hiLite)map.removeLayer(hiLite);hiLite=L.polyline(graph.names.get(d.dataset.n),{color:"#2d5e86",weight:7,opacity:.6}).addTo(map);map.fitBounds(hiLite.getBounds(),{padding:[30,30]})};
 
 // nearest point on the network; a road point counts as farther away, so clicks next to a trail land on the trail
