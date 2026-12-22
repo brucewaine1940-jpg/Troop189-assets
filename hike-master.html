@@ -294,7 +294,7 @@ h3.sh{font:700 14px/1.2 var(--display);text-transform:uppercase;letter-spacing:.
       </div>
       <label class="fld">Notes for families (optional)<textarea id="fNotes" maxlength="400" rows="3" placeholder="Pickup spot, what to pack, phone signal…"></textarea></label>
       <p class="hint">"Back by" starts at the planned finish plus 30 minutes, and "call if not back by" one hour after that; change them as you like. Names and numbers are remembered in this browser for next time. Adults only, never Scouts' names.</p>
-      <div class="row"><button class="primary" id="famOpen">Open family page</button><button id="famCopy">Copy family link</button></div>
+      <div class="row"><button class="primary" id="famOpen">Open family page</button><button id="famCopy">Copy family link</button><button id="goOpen" title="GPS on the route, wrong-turn and turnaround alerts, and saving the trip for no-signal trailheads">On the trail (GPS, offline)</button></div>
       <p class="hint" id="famMsg"></p>
     </div>
     <div class="help" id="h3d" hidden><p><b>The 3D view</b> shows your route on real mountains you can tilt and turn. You can fly along the trail, add or move break and camp pins, and see sun and shade for your trip date and time.</p></div>
@@ -1236,6 +1236,7 @@ async function famLink(){
 }
 $("#famBtn").onclick=()=>{const b=$("#famBox");b.hidden=!b.hidden;if(!b.hidden){famDefaults();b.scrollIntoView({block:"nearest",behavior:"smooth"})}};
 $("#famOpen").onclick=async()=>{const u=await famLink();if(u)window.open(u,"_blank","noopener")};
+$("#goOpen").onclick=async()=>{const u=await famLink();if(u)window.open(u.replace("hike-master-family.html","hike-master-go.html"),"_blank","noopener")};
 $("#famCopy").onclick=async()=>{const u=await famLink();if(!u)return;try{await navigator.clipboard.writeText(u);$("#famMsg").textContent=`Copied (${u.length.toLocaleString()} characters). Paste it in a text or email to families.`}catch(e){prompt("Copy this family link:",u)}};
 // ? buttons: open one explanation at a time
 document.querySelectorAll(".q").forEach(b=>b.onclick=()=>{const open=b.getAttribute("aria-expanded")!=="true";
