@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#24553f">
+<link rel="manifest" href="hike-manifest.webmanifest">
+<title>Name the peaks · Hike Master</title>
+<style>
+:root{--ink:#1d2a22;--muted:#5d6b62;--line:#d9dfd9;--forest:#24553f;--forest-soft:#e3ece5;--blaze:#c4561b;--body:system-ui,-apple-system,"Segoe UI",sans-serif}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#0f1d16;color:#fff;font:15px/1.4 var(--body);overflow:hidden}
+header{position:absolute;top:0;left:0;right:0;z-index:5;padding:8px 12px;padding-top:max(8px,env(safe-area-inset-top));background:linear-gradient(#0f1d16e0,#0f1d1600);pointer-events:none}
+header h1{margin:0;font-size:17px}
+header .sub{font-size:13px;opacity:.85}
+#pano,#cam,#over{position:absolute;inset:0;width:100%;height:100%}
+#cam{object-fit:cover;display:none}
+#over{display:none;pointer-events:auto;touch-action:none}
+#pano{touch-action:none;cursor:grab}
+#bar{position:absolute;left:0;right:0;bottom:0;z-index:5;padding:8px 10px;padding-bottom:max(10px,env(safe-area-inset-bottom));background:linear-gradient(#0f1d1600,#0f1d16e8);display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+#bar button,#bar a{border:1px solid #fff8;background:#ffffff18;color:#fff;border-radius:8px;padding:8px 12px;font:600 14px var(--body);text-decoration:none;cursor:pointer}
+#bar .on{background:#fff;color:#0f1d16}
+#msg{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);z-index:6;background:#0f1d16e8;border:1px solid #fff4;border-radius:10px;padding:12px 16px;max-width:86%;text-align:center}
+.hint{font-size:12px;opacity:.8;flex-basis:100%}
+</style>
+</head>
+<body>
+<header><h1 id="h">Name the peaks</h1><div class="sub" id="sub">Finding where you are…</div></header>
+<canvas id="pano"></canvas>
+<video id="cam" playsinline muted autoplay></video>
+<canvas id="over"></canvas>
+<div id="msg">Loading the terrain…</div>
+<div id="bar">
+  <button id="bPano" class="on">Panorama</button>
+  <button id="bCam" hidden>Camera</button>
+  <button id="bHere" hidden>Use my location</button>
+  <a id="bBack" href="#" hidden>Back</a>
+  <span class="hint" id="hint">Drag to look around. Peaks are labelled only where the ridges in front don't hide them.</span>
+</div>
+<script>
+// Peak names on the skyline. Terrain: AWS Terrain Tiles (terrarium; USGS 3DEP and SRTM). Peaks: hikes/peaks.json (OpenStreetMap, ODbL), with an
+// Overpass lookup when that file has few peaks nearby. Everything is worked out in this browser; nothing is sent anywhere.
+// Link: hike-master-peaks.html#ll=34.2196,-118.1391&n=Name (no ll: uses this device's location)
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const R=6371008.8,RAD=Math.PI/180,FT=3.28084,MI=1609.344,RANGE=40000,EYE=1.7;
+const DEM=(z,x,y)=>`https://s3.amazonaws.com/elevation-tiles-prod/terrarium/${z}/${x}/${y}.png`;
+const hash=new URLSearchParams(location.hash.slice(1));
+const msg=t=>{$("#msg").style.display=t?"block":"none";if(t)$("#msg").innerHTML=t};
+
+// ---------- terrain tiles ----------
+const tiles=new Map();
+const tx=(lon,z)=>(lon+180)/360*2**z, ty=(lat,z)=>{const r=lat*RAD;return(1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2*2**z};
+function loadTile(z,x,y){const k=`${z}/${x}/${y}`;if(tiles.has(k))return tiles.get(k);
+  const p=new Promise(res=>{const im=new Image();im.crossOrigin="anonymous";im.onload=()=>{try{const c=document.createElement("canvas");c.width=c.height=256;const g=c.getContext("2d",{willReadFrequently:true});g.drawImage(im,0,0);
+      const d=g.getImageData(0,0,256,256).data,a=new Float32Array(65536);for(let i=0;i<65536;i++)a[i]=d[i*4]*256+d[i*4+1]+d[i*4+2]/256-32768;tiles.set(k,a);res(a)}catch(e){tiles.set(k,null);res(null)}};
+    im.onerror=()=>{tiles.set(k,null);res(null)};im.src=DEM(z,x,y)});
+  tiles.set(k,p);return p}
+async function loadArea(lat,lon,z,radius){
+  const dLat=radius/111320,dLon=radius/(111320*Math.cos(lat*RAD)),x0=Math.floor(tx(lon-dLon,z)),x1=Math.floor(tx(lon+dLon,z)),y0=Math.floor(ty(lat+dLat,z)),y1=Math.floor(ty(lat-dLat,z)),jobs=[];
+  for(let x=x0;x<=x1;x++)for(let y=y0;y<=y1;y++)jobs.push(loadTile(z,x,y));
+  let done=0;jobs.forEach(j=>j.then(()=>{done++;if(z===11)msg(`Loading the terrain… ${Math.round(done/jobs.length*100)}%`)}));
+  await Promise.all(jobs)}
+function elevZ(lat,lon,z){const fx=tx(lon,z),fy=ty(lat,z),X=Math.floor(fx),Y=Math.floor(fy),a=tiles.get(`${z}/${X}/${Y}`);if(!a||a instanceof Promise)return null;
+  const px=Math.min(254.999,(fx-X)*256-.5),py=Math.min(254.999,(fy-Y)*256-.5),ix=Math.max(0,Math.floor(px)),iy=Math.max(0,Math.floor(py)),u=px-ix,v=py-iy,i=iy*256+ix;
+  return a[i]*(1-u)*(1-v)+a[i+1]*u*(1-v)+a[i+256]*(1-u)*v+a[i+257]*u*v}
+const elev=(lat,lon,d)=>(d<3500?elevZ(lat,lon,13):null)??elevZ(lat,lon,11);
+const dest=(lat,lon,brg,d)=>{const a=d/R,b=brg*RAD,p1=lat*RAD,l1=lon*RAD,p2=Math.asin(Math.sin(p1)*Math.cos(a)+Math.cos(p1)*Math.sin(a)*Math.cos(b));
+  return[p2/RAD,(l1+Math.atan2(Math.sin(b)*Math.sin(a)*Math.cos(p1),Math.cos(a)-Math.sin(p1)*Math.sin(p2)))/RAD]};
+const hav=(a,b)=>{const dl=(b[0]-a[0])*RAD,dn=(b[1]-a[1])*RAD,x=Math.sin(dl/2)**2+Math.cos(a[0]*RAD)*Math.cos(b[0]*RAD)*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(x))};
+const brgOf=(a,b)=>{const y=Math.sin((b[1]-a[1])*RAD)*Math.cos(b[0]*RAD),x=Math.cos(a[0]*RAD)*Math.sin(b[0]*RAD)-Math.sin(a[0]*RAD)*Math.cos(b[0]*RAD)*Math.cos((b[1]-a[1])*RAD);return(Math.atan2(y,x)/RAD+360)%360};
+const drop=d=>d*d/(2*R)*.87; // earth curve, less 13% for refraction
+const angleTo=(h0,h,d)=>Math.atan2(h-h0-drop(d),d)/RAD;
+
+// ---------- the skyline: for each half degree, the highest angle at each distance band ----------
+const STEP=.5,NAZ=720,BANDS=[1500,5000,12000,RANGE];
+let O=null,H0=0,sky=null,peaks=[];
+function skyline(){
+  sky=BANDS.map(()=>new Float32Array(NAZ).fill(-90));
+  for(let k=0;k<NAZ;k++){const az=k*STEP;let best=-90,b=0;
+    for(let d=40;d<=RANGE;d+=Math.max(25,d*.015)){while(d>BANDS[b])sky[b++][k]=best;const p=dest(O[0],O[1],az,d),h=elev(p[0],p[1],d);if(h==null)continue;const a=angleTo(H0,h,d);if(a>best)best=a}
+    while(b<BANDS.length)sky[b++][k]=best}
+}
+function visiblePeaks(list){
+  const out=[];
+  for(const p of list){const ll=[p[1],p[2]],d=hav(O,ll);if(d<250||d>RANGE)continue;
+    const az=brgOf(O,ll),z=p[3]??elev(ll[0],ll[1],d);if(z==null)continue;const a=angleTo(H0,z,d);
+    let hide=-90;for(let s=40;s<d-200;s+=Math.max(25,s*.015)){const q=dest(O[0],O[1],az,s),h=elev(q[0],q[1],s);if(h!=null)hide=Math.max(hide,angleTo(H0,h,s))}
+    if(a>=hide-.08)out.push({n:p[0],az,a,d,z})}
+  return out.sort((x,y)=>x.d-y.d);
+}
+async function loadPeaks(){
+  let list=[];try{const j=await(await fetch("hikes/peaks.json")).json();list=j.peaks||[]}catch(e){}
+  const near=list.filter(p=>hav(O,[p[1],p[2]])<=RANGE);
+  if(near.length>=5||!navigator.onLine)return near;
+  // few in the file here: ask OpenStreetMap (Overpass) directly
+  const q=`[out:json][timeout:25];node(around:${RANGE},${O[0]},${O[1]})["natural"="peak"]["name"];out;`;
+  for(const s of["https://overpass-api.de/api/interpreter","https://overpass.kumi.systems/api/interpreter"]){
+    try{const j=await(await fetch(s,{method:"POST",body:"data="+encodeURIComponent(q)})).json();
+      return(j.elements||[]).map(e=>[String(e.tags.name).replace(/\bJohn Wayne Peak\b/,"Santiago Peak"),e.lat,e.lon,isFinite(parseFloat(e.tags.ele))?Math.round(parseFloat(e.tags.ele)):null])}catch(e){}}
+  return near;
+}
+
+// ---------- drawing ----------
+const pano=$("#pano"),pg=pano.getContext("2d");
+let view={az:0,ppd:14,pitch:3};   // centre bearing, pixels per degree, angle at the middle of the screen
+const COLORS=["#20352a","#3b5a48","#6d8a78","#a9bcae"];
+function size(c){const r=devicePixelRatio||1;c.width=c.clientWidth*r;c.height=c.clientHeight*r;return r}
+function compassName(a){return["N","NE","E","SE","S","SW","W","NW"][Math.round(a/45)%8]}
+function draw(ctx,W,Hh,az,ppd,pitch,r,overCamera){
+  ctx.clearRect(0,0,W,Hh);
+  const xOf=b=>{let d=((b-az+540)%360)-180;return W/2+d*ppd*r},yOf=a=>Hh/2-(a-pitch)*ppd*r;
+  if(!overCamera){const g=ctx.createLinearGradient(0,0,0,Hh);g.addColorStop(0,"#5d88b8");g.addColorStop(.55,"#c9dbe9");g.addColorStop(1,"#e9eef0");ctx.fillStyle=g;ctx.fillRect(0,0,W,Hh)}
+  const half=W/2/(ppd*r)+1;
+  // ridges: far (light) to near (dark)
+  for(let b=BANDS.length-1;b>=0;b--){
+    ctx.beginPath();let first=true;
+    for(let d=-half;d<=half;d+=STEP){const bb=((az+d)%360+360)%360,k=Math.round(bb/STEP)%NAZ,x=W/2+d*ppd*r,y=yOf(sky[b][k]);if(first){ctx.moveTo(x,y);first=false}else ctx.lineTo(x,y)}
+    if(overCamera){if(b===BANDS.length-1){ctx.strokeStyle="#ffffffd0";ctx.lineWidth=2*r;ctx.stroke()}}
+    else{ctx.lineTo(W,Hh);ctx.lineTo(0,Hh);ctx.closePath();ctx.fillStyle=COLORS[b];ctx.fill()}
+  }
+  // compass ticks
+  ctx.fillStyle="#fff";ctx.textAlign="center";
+  for(let b=Math.ceil((az-half)/5)*5;b<=az+half;b+=5){const bb=(b%360+360)%360,x=xOf(bb);const top=(document.querySelector("header").offsetHeight+4)*r;ctx.globalAlpha=bb%45===0?1:.55;ctx.fillRect(x-.5*r,top,1*r,(bb%45===0?10:5)*r);if(bb%45===0){ctx.font=`700 ${13*r}px system-ui`;ctx.fillText(compassName(bb),x,top+24*r)}else if(bb%15===0){ctx.font=`${11*r}px system-ui`;ctx.fillText(bb+"°",x,top+20*r)}}
+  ctx.globalAlpha=1;
+  // peak labels, nearest first, stacked so they don't overlap
+  const rows=[];ctx.font=`600 ${13*r}px system-ui`;
+  for(const p of peaks){const x=xOf(p.az);if(x<-50*r||x>W+50*r)continue;const y=yOf(p.a);
+    const t1=p.n,t2=`${Math.round(p.z*FT).toLocaleString()} ft · ${(p.d/MI).toFixed(p.d<16000?1:0)} mi`,w=Math.max(ctx.measureText(t1).width,ctx.measureText(t2).width)+10*r;
+    let row=0;while(rows[row]&&rows[row].some(([a,b])=>x-w/2<b&&x+w/2>a))row++;if(row>5)continue;(rows[row]=rows[row]||[]).push([x-w/2,x+w/2]);
+    const ly=Math.max(18*r,y-40*r-row*34*r);
+    ctx.strokeStyle=overCamera?"#fff":"#0f1d16";ctx.lineWidth=1*r;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x,ly+6*r);ctx.stroke();
+    ctx.fillStyle=overCamera?"#0f1d16c0":"#ffffffe0";ctx.fillRect(x-w/2,ly-26*r,w,32*r);
+    ctx.fillStyle=overCamera?"#fff":"#0f1d16";ctx.textAlign="center";ctx.font=`600 ${13*r}px system-ui`;ctx.fillText(t1,x,ly-12*r);ctx.font=`${11*r}px system-ui`;ctx.fillText(t2,x,ly+2*r);ctx.font=`600 ${13*r}px system-ui`}
+}
+function drawPano(){const r=size(pano);draw(pg,pano.width,pano.height,view.az,view.ppd,view.pitch,r,false)}
+// drag to turn, pinch or wheel to zoom
+let drag=null;
+pano.addEventListener("pointerdown",e=>{drag={x:e.clientX,y:e.clientY,az:view.az,p:view.pitch};pano.setPointerCapture(e.pointerId)});
+pano.addEventListener("pointermove",e=>{if(!drag)return;view.az=((drag.az-(e.clientX-drag.x)/view.ppd)%360+360)%360;view.pitch=Math.max(-15,Math.min(30,drag.p+(e.clientY-drag.y)/view.ppd));drawPano()});
+pano.addEventListener("pointerup",()=>{drag=null});
+pano.addEventListener("wheel",e=>{e.preventDefault();view.ppd=Math.max(4,Math.min(60,view.ppd*(e.deltaY<0?1.15:1/1.15)));drawPano()},{passive:false});
+window.addEventListener("resize",()=>{if(sky)drawPano()});
+
+// ---------- camera view: the skyline over the live camera, turned by the compass ----------
+let heading=null,pitchDev=0,offset=+(localStorage.getItem("hm-peaks-offset")||0),FOV=+(localStorage.getItem("hm-peaks-fov")||58),stream=null,raf=null;
+function onOrient(e){let h=e.webkitCompassHeading!=null?e.webkitCompassHeading:(e.absolute||e.type==="deviceorientationabsolute")&&e.alpha!=null?(360-e.alpha)%360:null;
+  if(h==null)return;const sa=(screen.orientation&&screen.orientation.angle)||window.orientation||0;heading=(h+sa+360)%360;
+  if(e.beta!=null)pitchDev=sa?((e.gamma||0)*(sa>0?-1:1)):(e.beta-90)}
+async function startCam(){
+  try{if(window.DeviceOrientationEvent&&typeof DeviceOrientationEvent.requestPermission==="function"){const p=await DeviceOrientationEvent.requestPermission();if(p!=="granted")throw new Error("compass")}
+    window.addEventListener("deviceorientationabsolute",onOrient);window.addEventListener("deviceorientation",onOrient);
+    stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:"environment"},audio:false});
+  }catch(e){msg(e.message==="compass"?"The compass wasn't allowed. Use the panorama instead.":"The camera wasn't allowed or isn't available. Use the panorama instead.");setTimeout(()=>msg(""),3500);return}
+  $("#cam").srcObject=stream;$("#cam").style.display="block";$("#over").style.display="block";pano.style.display="none";
+  $("#bCam").classList.add("on");$("#bPano").classList.remove("on");
+  $("#hint").textContent="Point the phone at the mountains. If the names are off to one side, drag sideways to line them up (compasses are often a few degrees off).";
+  const ov=$("#over"),oc=ov.getContext("2d");
+  const loop=()=>{const r=size(ov);if(heading==null){oc.clearRect(0,0,ov.width,ov.height);oc.fillStyle="#fff";oc.font=`${15*r}px system-ui`;oc.textAlign="center";oc.fillText("Waiting for the compass… move the phone in a figure 8",ov.width/2,ov.height/2)}
+    else draw(oc,ov.width,ov.height,(heading+offset+360)%360,ov.width/r/FOV,pitchDev,r,true);raf=requestAnimationFrame(loop)};loop();
+}
+function stopCam(){if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;cancelAnimationFrame(raf);$("#cam").style.display="none";$("#over").style.display="none";pano.style.display="block";
+  $("#bCam").classList.remove("on");$("#bPano").classList.add("on");$("#hint").textContent="Drag to look around. Peaks are labelled only where the ridges in front don't hide them.";drawPano()}
+let od=null;const ov=$("#over");
+ov.addEventListener("pointerdown",e=>{od={x:e.clientX,o:offset}});
+ov.addEventListener("pointermove",e=>{if(!od)return;offset=od.o-(e.clientX-od.x)/(ov.clientWidth/FOV)});
+ov.addEventListener("pointerup",()=>{od=null;localStorage.setItem("hm-peaks-offset",offset.toFixed(1))});
+$("#bPano").onclick=stopCam;$("#bCam").onclick=()=>{if(!stream)startCam()};
+
+// ---------- start ----------
+async function at(ll,name){
+  O=ll;msg("Loading the terrain… 0%");
+  await loadArea(O[0],O[1],11,RANGE+2000);await loadArea(O[0],O[1],13,3600);
+  const g=elev(O[0],O[1],0);if(g==null){msg("Couldn't load the terrain here. Check the signal and try again.");return}
+  H0=g+EYE;msg("Working out the skyline…");await new Promise(r=>setTimeout(r,30));
+  skyline();
+  const list=await loadPeaks();peaks=visiblePeaks(list);
+  $("#h").textContent=name?`Peaks from ${name}`:"Peaks you can see";
+  $("#sub").textContent=`${O[0].toFixed(4)}, ${O[1].toFixed(4)} · ground ${Math.round(g*FT).toLocaleString()} ft · ${peaks.length} named peak${peaks.length===1?"":"s"} in view within ${Math.round(RANGE/MI)} mi`;
+  // face the highest visible peak to start
+  const top=peaks.slice().sort((a,b)=>b.z-a.z)[0];if(top)view.az=top.az;
+  msg(peaks.length?"":"No named peaks are in view from here. Drag to look around.");if(!peaks.length)setTimeout(()=>msg(""),3000);
+  drawPano();
+  if(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia&&("ondeviceorientationabsolute" in window||"ondeviceorientation" in window)&&matchMedia("(pointer:coarse)").matches)$("#bCam").hidden=false;
+}
+function here(){if(!navigator.geolocation){msg("This device can't share its location. Open this from a hike instead.");return}
+  msg("Finding where you are…");navigator.geolocation.getCurrentPosition(p=>at([p.coords.latitude,p.coords.longitude],""),()=>msg("Location wasn't allowed. Open this from a hike, or allow location and try again."),{enableHighAccuracy:true,timeout:20000})}
+$("#bHere").onclick=here;
+if(document.referrer&&new URL(document.referrer).origin===location.origin){$("#bBack").hidden=false;$("#bBack").onclick=e=>{e.preventDefault();history.back()}}
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
+const m=(hash.get("ll")||"").match(/^(-?\d+\.\d+),(-?\d+\.\d+)$/);
+if(m){at([+m[1],+m[2]],hash.get("n")||"");$("#bHere").hidden=false}else here();
+</script>
+</body>
+</html>

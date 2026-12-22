@@ -75,6 +75,7 @@ progress{width:100%}
       <button id="gpx" hidden>Download my track</button>
       <button id="snd">Alert sound: on</button>
       <a id="txt" href="#">Text the plan</a>
+      <a id="peaks" href="#">Name the peaks</a>
     </div>
     <p class="hint" id="note">Uses this phone's GPS only while this page is open; your position isn't sent anywhere. Keep a paper map too.</p>
     <progress id="prog" hidden max="1" value="0"></progress>
@@ -225,10 +226,13 @@ function showList(){
     const g=`<?xml version="1.0" encoding="UTF-8"?><gpx version="1.1" creator="Hike Master" xmlns="http://www.topografix.com/GPX/1/1"><trk><name>${esc(P.n)}</name><trkseg>${pts}</trkseg></trk></gpx>`;
     const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([g],{type:"application/gpx+xml"}));a.download=(P.n||"track").replace(/[^\w -]/g,"").slice(0,60)+".gpx";a.click();
   };
+  const farLL=path.reduce((b,p)=>hav(p,path[0])>hav(b,path[0])?p:b,path[0]);
+  $("#peaks").onclick=e=>{e.preventDefault();const p=me?[me.getLatLng().lat,me.getLatLng().lng]:farLL;
+    location.href=`hike-master-peaks.html#ll=${p[0].toFixed(5)},${p[1].toFixed(5)}&n=${encodeURIComponent(me?"here":(P.oab?"the turnaround":"the finish"))}`};
   $("#save").onclick=async()=>{
     if(!window.HMOffline||!HMOffline.supported){alertNow("amber","This browser can't save pages for offline use. Print the trip packet instead.");return}
     const b=$("#save"),pg=$("#prog");b.disabled=true;pg.hidden=false;
-    try{const r=await HMOffline.save({name:P.n,date:P.date,path,stops:stops.map(s=>s.ll),family:famUrl,go:location.href},(d,n)=>{pg.value=d/n;b.textContent=`Saving map ${Math.round(d/n*100)}%`});
+    try{const r=await HMOffline.save({name:P.n,date:P.date,path,stops:stops.map(s=>s.ll),peakSpots:[farLL],family:famUrl,go:location.href},(d,n)=>{pg.value=d/n;b.textContent=`Saving map ${Math.round(d/n*100)}%`});
       b.textContent=r.failed?`Saved (${r.failed} map pieces missing)`:"Saved for offline ✓";
       $("#note").textContent=`Saved on this phone: this page, the family page and ${r.tiles} map tiles. With no signal, open Hike Master's trip list (scoutactivitytracker.com/hike-master-go.html) or this same link. Add it to your home screen for one-tap access.`;
     }catch(e){b.textContent="Save for offline";alertNow("amber","Couldn't save for offline: "+e.message)}
