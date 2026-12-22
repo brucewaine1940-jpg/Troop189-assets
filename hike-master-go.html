@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#24553f">
+<link rel="manifest" href="hike-manifest.webmanifest">
+<link rel="apple-touch-icon" href="hm-icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>On the trail · Hike Master</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" crossorigin="anonymous">
+<style>
+:root{--ink:#1d2a22;--muted:#5d6b62;--line:#d9dfd9;--bg:#f4f4ef;--forest:#24553f;--forest-soft:#e3ece5;--blaze:#c4561b;--blaze-soft:#f7e6db;--red:#b8321f;--amber:#b07a12;
+  --body:system-ui,-apple-system,"Segoe UI",sans-serif}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.4 var(--body);display:flex;flex-direction:column}
+header{background:var(--forest);color:#fff;padding:8px 12px calc(8px) 12px;padding-top:max(8px,env(safe-area-inset-top))}
+header h1{margin:0;font-size:18px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+header .sub{font-size:13px;opacity:.9}
+#map{flex:1;min-height:200px}
+#panel{background:#fff;border-top:1px solid var(--line);padding:8px 12px;padding-bottom:max(10px,env(safe-area-inset-bottom))}
+.nums{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.nums div{background:var(--forest-soft);border-radius:8px;padding:6px 8px}
+.nums b{display:block;font-size:22px;line-height:1.1}
+.nums span{font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+.line{margin:6px 0 0;font-size:15px}
+.btns{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.btns button,.btns a{border:1px solid var(--forest);background:#fff;color:var(--forest);border-radius:8px;padding:9px 12px;font:600 15px var(--body);text-decoration:none;cursor:pointer}
+.btns .primary{background:var(--forest);color:#fff}
+#sos{background:#fff5f3;border:1px solid #f0c9c1;border-radius:8px;padding:6px 8px;font-size:14px}
+#sos b{font-size:16px}
+.btns .stop{background:var(--red);border-color:var(--red);color:#fff}
+#banner{display:none;padding:10px 12px;font-weight:700;font-size:16px}
+#banner.red{display:block;background:var(--red);color:#fff}
+#banner.amber{display:block;background:#fff3d6;color:#6b4a00;border-bottom:1px solid #e6cf91}
+#banner.green{display:block;background:var(--forest-soft);color:var(--forest)}
+.hint{font-size:13px;color:var(--muted)}
+.wpm{width:22px;height:22px;border-radius:50%;border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.4);color:#fff;font:700 11px/18px var(--body);text-align:center}
+.me{width:18px;height:18px;border-radius:50%;background:#1a73e8;border:3px solid #fff;box-shadow:0 0 0 2px rgba(26,115,232,.35),0 1px 4px rgba(0,0,0,.4)}
+#tripView:not([hidden]){display:contents}
+#list{max-width:640px;margin:0 auto;padding:12px}
+#list .trip{background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:8px 0}
+#list .trip a{font-weight:700;color:var(--forest)}
+progress{width:100%}
+</style>
+</head>
+<body>
+<header><h1 id="h">On the trail</h1><div class="sub" id="sub">Hike Master</div></header>
+<div id="banner" role="alert"></div>
+<div id="tripView" hidden>
+  <div id="map"></div>
+  <div id="panel">
+    <div class="nums">
+      <div><span>Hiked</span><b id="done">–</b></div>
+      <div><span>To go</span><b id="left">–</b></div>
+      <div><span>Back about</span><b id="eta">–</b></div>
+    </div>
+    <p class="line" id="next"></p>
+    <p class="line" id="pacechk"></p>
+    <p class="line" id="sos" hidden></p>
+    <div class="btns">
+      <button class="primary" id="go">Start GPS</button>
+      <button id="follow" hidden>Center on me</button>
+      <button id="save">Save for offline</button>
+      <a id="fam" href="#">Family page</a>
+      <button id="gpx" hidden>Download my track</button>
+      <button id="snd">Alert sound: on</button>
+      <a id="txt" href="#">Text the plan</a>
+    </div>
+    <p class="hint" id="note">Uses this phone's GPS only while this page is open; your position isn't sent anywhere. Keep a paper map too.</p>
+    <progress id="prog" hidden max="1" value="0"></progress>
+  </div>
+</div>
+<div id="list" hidden></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" crossorigin="anonymous"></script>
+<script src="hike-offline.js"></script>
+<script>
+// The plan travels in the link (after #), packed by the planner, the same as the family page. Nothing is stored on a server.
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const TYPES={b:["Break","#2f6fa3"],l:["Lunch","#b07a12"],w:["Water","#1a8fb5"],c:["Camp","#24553f"],v:["Viewpoint","#7b4fa0"],r:["Resupply","#8a5a2b"],"":["Stop","#c4561b"]};
+const MI=1609.344,FT=3.28084;
+function dec(s){const pts=[];let i=0,la=0,lo=0;const one=()=>{let r=0,sh=0,b;do{b=s.charCodeAt(i++)-63;r|=(b&31)<<sh;sh+=5}while(b>=32);return r&1?~(r>>1):r>>1};while(i<s.length){la+=one();lo+=one();pts.push([la/1e5,lo/1e5])}return pts}
+async function unpack(h){
+  const kind=h[0],b=h.slice(1).replace(/-/g,"+").replace(/_/g,"/"),bin=atob(b+"===".slice((b.length+3)%4)),u=Uint8Array.from(bin,c=>c.charCodeAt(0));
+  if(kind==="z"){const st=new Blob([u]).stream().pipeThrough(new DecompressionStream("deflate-raw"));return JSON.parse(await new Response(st).text())}
+  return JSON.parse(new TextDecoder().decode(u));
+}
+const hav=(a,b)=>{const R=6371008.8,t=Math.PI/180,dl=(b[0]-a[0])*t,dn=(b[1]-a[1])*t,x=Math.sin(dl/2)**2+Math.cos(a[0]*t)*Math.cos(b[0]*t)*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(x))};
+const toMin=s=>{const m=String(s||"").match(/(\d{1,2}):(\d\d)\s*(AM|PM)?/i);if(!m)return null;let h=+m[1];if(m[3]){h%=12;if(/pm/i.test(m[3]))h+=12}return h*60+ +m[2]};
+const clock=m=>{m=((Math.round(m)%1440)+1440)%1440;const h=Math.floor(m/60);return`${(h+11)%12+1}:${String(m%60).padStart(2,"0")} ${h<12?"AM":"PM"}`};
+const nowMin=()=>{const d=new Date();return d.getHours()*60+d.getMinutes()+d.getSeconds()/60};
+const fmtMi=m=>(m/MI<10?(Math.round(m/MI*10)/10).toFixed(1):Math.round(m/MI))+" mi";
+const fmtFt=m=>Math.round(m*FT/10)*10>=1000?(Math.round(m/MI*10)/10).toFixed(1)+" mi":Math.round(m*FT/10)*10+" ft";
+const bearing=(a,b)=>{const t=Math.PI/180,y=Math.sin((b[1]-a[1])*t)*Math.cos(b[0]*t),x=Math.cos(a[0]*t)*Math.sin(b[0]*t)-Math.sin(a[0]*t)*Math.cos(b[0]*t)*Math.cos((b[1]-a[1])*t);return(Math.atan2(y,x)/t+360)%360};
+const compass=d=>["north","northeast","east","southeast","south","southwest","west","northwest"][Math.round(d/45)%8];
+
+// ---------- saved trips (no plan in the link) ----------
+function showList(){
+  $("#list").hidden=false;$("#h").textContent="Trips saved on this phone";$("#sub").textContent="Hike Master · open one to use it on the trail, even with no signal";
+  const L=window.HMOffline?HMOffline.list():[];
+  $("#list").innerHTML=L.length?L.map(t=>`<div class="trip"><a href="${esc(t.go)}">${esc(t.n)}</a><div class="hint">${t.date?esc(new Date(t.date+"T12:00:00").toLocaleDateString(undefined,{weekday:"short",month:"short",day:"numeric"}))+" · ":""}saved ${esc(new Date(t.saved).toLocaleDateString())}, ${t.tiles} map tiles${t.failed?` (${t.failed} didn't download)`:""} · <a href="${esc(t.family)}">family page</a> · <a href="#" data-x="${esc(t.go)}">remove</a></div></div>`).join(""):
+    `<p>No trips saved yet. In the planner, open <b>4 · Take it with you</b> and tap <b>On the trail</b>, then <b>Save for offline</b> while you still have signal.</p>`;
+  $("#list").querySelectorAll("[data-x]").forEach(a=>a.onclick=e=>{e.preventDefault();HMOffline.forget(a.dataset.x);showList()});
+}
+
+(async()=>{
+  if(window.HMOffline)HMOffline.register();
+  const hash=location.hash.slice(1);
+  if(!hash){showList();return}
+  let P=null;try{P=await unpack(hash)}catch(e){}
+  if(!P||P.v!==1||!P.p){showList();$("#banner").className="amber";$("#banner").textContent="This trip link is incomplete. Open the trip from the planner again.";return}
+  $("#tripView").hidden=false;
+  document.title=`${P.n} · on the trail`;$("#h").textContent=P.n||"On the trail";
+  const path=dec(P.p),cum=[0];for(let i=1;i<path.length;i++)cum.push(cum[i-1]+hav(path[i-1],path[i]));const TOT=cum[cum.length-1];
+  $("#sub").textContent=[P.date&&new Date(P.date+"T12:00:00").toLocaleDateString(undefined,{weekday:"short",month:"short",day:"numeric"}),`${P.mi} mi`,P.t0&&"start "+P.t0,P.back&&"back by "+P.back].filter(Boolean).join(" · ");
+  const famUrl=new URL("hike-master-family.html#"+hash,location.href).href;$("#fam").href=famUrl;
+  // the plan's clock: [metres along the route, minutes] from the start, each stop and the finish (single-day plans)
+  const T0=toMin(P.t0),FIN=toMin(P.fin),TURN=toMin(P.turn),BACK=toMin(P.back);
+  const plan=[[0,T0]];(P.stops||[]).forEach(s=>{const d=parseFloat(s[2])*MI,t=toMin(s[3]);if(isFinite(d)&&t!=null&&(s[4]||1)===1)plan.push([d,t])});if(FIN!=null)plan.push([TOT,FIN]);
+  plan.sort((a,b)=>a[0]-b[0]);
+  const plannedAt=d=>{if(P.days>1||plan.length<2||T0==null)return null;for(let i=1;i<plan.length;i++)if(d<=plan[i][0]){const[a,ta]=plan[i-1],[b,tb]=plan[i];return ta+(tb-ta)*(b>a?(d-a)/(b-a):0)}return plan[plan.length-1][1]};
+  // the far point of an out-and-back (where the turnaround is)
+  const far=P.oab?cum[path.reduce((bi,p,i)=>hav(p,path[0])>hav(path[bi],path[0])?i:bi,0)]:null;
+
+  // ---------- map ----------
+  const map=L.map("map",{zoomControl:true,attributionControl:true});
+  L.tileLayer("https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/{z}/{y}/{x}",{maxZoom:18,maxNativeZoom:16,crossOrigin:true,attribution:"USGS The National Map"}).addTo(map);
+  const line=L.polyline(path,{color:"#c4561b",weight:5,opacity:.95}).addTo(map);map.fitBounds(line.getBounds(),{padding:[20,20]});
+  const pin=(ll,c,txt,title)=>L.marker(ll,{icon:L.divIcon({className:"",iconSize:[22,22],html:`<div class="wpm" style="background:${c}">${txt}</div>`}),title}).addTo(map).bindTooltip(esc(title));
+  pin(path[0],"#24553f","S","Start: "+(P.at||"trailhead"));
+  const stops=(P.stops||[]).filter(s=>isFinite(s[5])&&isFinite(s[6])).map(s=>({t:s[0],n:s[1]||TYPES[s[0]||""][0],d:parseFloat(s[2])*MI,clk:s[3],ll:[s[5],s[6]]}));
+  stops.forEach(s=>pin(s.ll,(TYPES[s.t]||TYPES[""])[1],(TYPES[s.t]||TYPES[""])[0][0],`${s.n} · mile ${(s.d/MI).toFixed(1)} · ${s.clk}`));
+  if(!P.oab)pin(path[path.length-1],"#5d2a0c","F","Finish");
+
+  // ---------- where am I on the route ----------
+  // nearest point on the route, preferring the stretch just ahead of the last fix (out-and-backs pass the same ground twice)
+  let prog=0;
+  function locate(p){
+    const kx=Math.cos(p[0]*Math.PI/180)*111320,ky=110540;
+    let best=null;
+    const look=(lo,hi)=>{for(let i=1;i<path.length;i++){if(cum[i]<lo||cum[i-1]>hi)continue;const a=path[i-1],b=path[i];
+      const ax=(a[1]-p[1])*kx,ay=(a[0]-p[0])*ky,bx=(b[1]-p[1])*kx,by=(b[0]-p[0])*ky,dx=bx-ax,dy=by-ay,L2=dx*dx+dy*dy;let t=L2?-(ax*dx+ay*dy)/L2:0;t=Math.max(0,Math.min(1,t));
+      const x=ax+dx*t,y=ay+dy*t,off=Math.hypot(x,y);if(!best||off<best.off)best={off,d:cum[i-1]+(cum[i]-cum[i-1])*t,ll:[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t]}}};
+    look(prog-300,prog+2500);
+    if(!best||best.off>120){const keep=best;best=null;look(-1,Infinity);if(keep&&best&&keep.off<=best.off+40)best=keep}
+    return best;
+  }
+
+  // ---------- alerts ----------
+  let sound=true;$("#snd").onclick=()=>{sound=!sound;$("#snd").textContent="Alert sound: "+(sound?"on":"off")};
+  let actx=null;function beep(n){if(!sound)return;try{actx=actx||new(window.AudioContext||window.webkitAudioContext)();for(let k=0;k<n;k++){const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=880;o.connect(g);g.connect(actx.destination);const t=actx.currentTime+k*.35;g.gain.setValueAtTime(.25,t);g.gain.exponentialRampToValueAtTime(.001,t+.25);o.start(t);o.stop(t+.26)}}catch(e){}}
+  const RANK={"":0,green:1,amber:2,red:3};let gpsMsg=false;
+  function gpsTrouble(text){const b=$("#banner");if(RANK[b.className]>=2&&!gpsMsg)return;gpsMsg=true;b.className="amber";b.textContent=text}
+  function alertNow(kind,text,n){const b=$("#banner");gpsMsg=false;b.className=kind;b.textContent=text;if(kind==="red"){beep(n||3);navigator.vibrate&&navigator.vibrate([300,150,300,150,300])}else if(kind==="amber"){beep(1);navigator.vibrate&&navigator.vibrate(250)}}
+  const said=new Set();const once=(k,f)=>{if(!said.has(k)){said.add(k);f()}};
+
+  // ---------- GPS ----------
+  let watch=null,me=null,acc=null,follow=true,offCount=0,offRoute=false,track=[],wake=null;
+  const TKEY="hm-track-"+(P.n||"")+(P.date||"");
+  try{track=JSON.parse(sessionStorage.getItem(TKEY)||"[]")}catch(e){}
+  async function keepAwake(){try{if("wakeLock" in navigator)wake=await navigator.wakeLock.request("screen")}catch(e){}}
+  document.addEventListener("visibilitychange",()=>{if(watch!=null&&document.visibilityState==="visible")keepAwake()});
+  let lastFix=0;
+  function onFix(pos){
+    const p=[pos.coords.latitude,pos.coords.longitude],a=pos.coords.accuracy||50;lastFix=Date.now();
+    if(gpsMsg){gpsMsg=false;$("#banner").className=""}
+    if(!me){me=L.marker(p,{icon:L.divIcon({className:"",iconSize:[18,18],html:'<div class="me"></div>'}),zIndexOffset:1000}).addTo(map);acc=L.circle(p,{radius:a,color:"#1a73e8",weight:1,fillOpacity:.08}).addTo(map)}
+    else{me.setLatLng(p);acc.setLatLng(p).setRadius(a)}
+    if(follow)map.panTo(p,{animate:true});
+    if(!track.length||hav(track[track.length-1],p)>8){track.push([+p[0].toFixed(6),+p[1].toFixed(6),Date.now()]);try{sessionStorage.setItem(TKEY,JSON.stringify(track.slice(-5000)))}catch(e){}$("#gpx").hidden=false}
+    if(a>150){$("#next").textContent=`Weak GPS (±${fmtFt(a)}). Waiting for a better fix…`;return}
+    const hit=locate(p);if(!hit)return;
+    // off route: farther than 45 m (or the GPS error) for three fixes in a row
+    const lim=Math.max(45,a*1.2);
+    if(hit.off>lim){offCount++;if(offCount>=3&&!offRoute){offRoute=true;alertNow("red",`Off the route: about ${fmtFt(hit.off)} away. The route is to the ${compass(bearing(p,hit.ll))}.`,3)}
+      else if(offRoute)$("#banner").textContent=`Off the route: about ${fmtFt(hit.off)} away. The route is to the ${compass(bearing(p,hit.ll))}.`}
+    else{offCount=0;if(offRoute){offRoute=false;alertNow("green","Back on the route.");beep(1);setTimeout(()=>{if($("#banner").className==="green")$("#banner").className=""},6000)}}
+    if(hit.off<=lim*2)prog=Math.max(prog-150,hit.d);
+    const near=stops.concat([{n:P.at||"the trailhead",ll:path[0]}]).map(s=>({s,d:hav(p,s.ll)})).sort((x,y)=>x.d-y.d)[0];
+    const ll=`${p[0].toFixed(5)}, ${p[1].toFixed(5)}`;
+    $("#sos").hidden=false;$("#sos").innerHTML=`For 911: <b>${ll}</b> (±${fmtFt(a)})${hit.off<=lim?`, mile ${(hit.d/MI).toFixed(1)} of the route`:", off the route"}${near?`, ${fmtFt(near.d)} from ${esc(near.s.n)}`:""}. <a href="#" id="copyLL">Copy</a>`;
+    $("#copyLL").onclick=e=>{e.preventDefault();navigator.clipboard&&navigator.clipboard.writeText(`${ll} (${P.n||"hike"}, mile ${(hit.d/MI).toFixed(1)})`).then(()=>{$("#copyLL").textContent="Copied"}).catch(()=>{})};
+    update(hit.off<=lim);
+  }
+  function update(on){
+    $("#done").textContent=fmtMi(prog);$("#left").textContent=fmtMi(Math.max(0,TOT-prog));
+    const nx=stops.find(s=>s.d>prog+30);
+    $("#next").innerHTML=nx?`Next: <b>${esc(nx.n)}</b> in ${fmtMi(nx.d-prog)} (planned ${esc(nx.clk)})`:prog<TOT-60?`Next: <b>${P.oab?"back at the trailhead":"the finish"}</b> in ${fmtMi(TOT-prog)}`:`<b>${P.oab?"Back at the trailhead":"At the finish"}.</b> Nice work.`;
+    const pl=plannedAt(prog),now=nowMin();
+    if(pl!=null&&FIN!=null){
+      const late=Math.round(now-pl),eta=FIN+Math.max(-30,late);
+      $("#eta").textContent=clock(eta);
+      $("#pacechk").innerHTML=Math.abs(late)<=10?"On plan.":late>0?`<b>${late} min behind plan.</b>`:`${-late} min ahead of plan.`;
+      if(BACK!=null&&eta>BACK&&late>10)once("backby",()=>alertNow("amber",`At this pace you'll be back about ${clock(eta)}, after the back-by time (${P.back}). Shorten the hike or call home.`));
+    }else $("#eta").textContent=P.fin||"–";
+    // turnaround time: on an out-and-back, before reaching the far point
+    if(TURN!=null&&(far==null||prog<far-100)){
+      if(now>=TURN)once("turn",()=>alertNow("red",`Turnaround time (${P.turn}). Head back now to be at the trailhead by ${P.back||P.fin}.`,4));
+      else if(now>=TURN-15)once("turn15",()=>alertNow("amber",`Turnaround in ${Math.round(TURN-now)} minutes (${P.turn}).`));
+    }
+  }
+  function startGps(){
+    if(!navigator.geolocation){alertNow("amber","This phone or browser has no GPS access.");return}
+    watch=navigator.geolocation.watchPosition(onFix,e=>{if(e.code===1)alertNow("amber","Location is turned off for this page. Allow location in the browser settings to use the GPS.");else if(Date.now()-lastFix>60000)gpsTrouble("Can't get a GPS fix right now. Stay under open sky for a minute.")},{enableHighAccuracy:true,maximumAge:5000,timeout:30000});
+    keepAwake();beep(0);$("#go").textContent="Stop GPS";$("#go").className="stop";$("#follow").hidden=false;
+    // alarms keep checking between fixes too
+    clearInterval(window._tick);window._tick=setInterval(()=>{if(watch!=null)update(!offRoute)},30000);
+  }
+  function stopGps(){if(watch!=null)navigator.geolocation.clearWatch(watch);watch=null;try{wake&&wake.release()}catch(e){}$("#go").textContent="Start GPS";$("#go").className="primary";clearInterval(window._tick)}
+  $("#go").onclick=()=>watch==null?startGps():stopGps();
+  $("#follow").onclick=()=>{follow=true;if(me)map.setView(me.getLatLng(),Math.max(map.getZoom(),15))};
+  map.on("dragstart",()=>{follow=false});
+  $("#gpx").onclick=()=>{
+    const pts=track.map(t=>`<trkpt lat="${t[0]}" lon="${t[1]}"><time>${new Date(t[2]).toISOString()}</time></trkpt>`).join("");
+    const g=`<?xml version="1.0" encoding="UTF-8"?><gpx version="1.1" creator="Hike Master" xmlns="http://www.topografix.com/GPX/1/1"><trk><name>${esc(P.n)}</name><trkseg>${pts}</trkseg></trk></gpx>`;
+    const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([g],{type:"application/gpx+xml"}));a.download=(P.n||"track").replace(/[^\w -]/g,"").slice(0,60)+".gpx";a.click();
+  };
+  $("#save").onclick=async()=>{
+    if(!window.HMOffline||!HMOffline.supported){alertNow("amber","This browser can't save pages for offline use. Print the trip packet instead.");return}
+    const b=$("#save"),pg=$("#prog");b.disabled=true;pg.hidden=false;
+    try{const r=await HMOffline.save({name:P.n,date:P.date,path,stops:stops.map(s=>s.ll),family:famUrl,go:location.href},(d,n)=>{pg.value=d/n;b.textContent=`Saving map ${Math.round(d/n*100)}%`});
+      b.textContent=r.failed?`Saved (${r.failed} map pieces missing)`:"Saved for offline ✓";
+      $("#note").textContent=`Saved on this phone: this page, the family page and ${r.tiles} map tiles. With no signal, open Hike Master's trip list (scoutactivitytracker.com/hike-master-go.html) or this same link. Add it to your home screen for one-tap access.`;
+    }catch(e){b.textContent="Save for offline";alertNow("amber","Couldn't save for offline: "+e.message)}
+    b.disabled=false;pg.hidden=true;
+  };
+  const shortPlan=()=>{const th=path[0],L=P.leader||{};
+    return [`${P.org?P.org+": ":""}${P.n||"Hike"}${P.date?" "+new Date(P.date+"T12:00:00").toLocaleDateString(undefined,{month:"numeric",day:"numeric"}):""}`,`${P.mi}mi`,P.t0&&`start ${P.t0}`,P.turn&&`turn ${P.turn}`,P.back&&`back by ${P.back}`,`trailhead ${th[0].toFixed(4)},${th[1].toFixed(4)}`,L.phone&&`leader ${L.phone}`].filter(Boolean).join(", ").slice(0,160)};
+  $("#txt").onclick=e=>{e.preventDefault();const t=shortPlan();
+    if(navigator.share)navigator.share({text:t}).catch(()=>{});else location.href="sms:?&body="+encodeURIComponent(t)};
+  $("#txt").title="A one-line plan (under 160 letters) that fits a text or satellite message";
+  window.addEventListener("online",()=>{$("#sub").dataset.off="";});
+  window.addEventListener("offline",()=>{alertNow("amber","No signal. The map shows what was saved; GPS still works.")});
+  update(true);
+})();
+</script>
+</body>
+</html>

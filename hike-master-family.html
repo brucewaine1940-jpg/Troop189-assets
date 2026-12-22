@@ -8,7 +8,8 @@
 <title>Trip plan for families · Hike Master</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Source+Sans+3:wght@400;600;700&display=swap">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" crossorigin="anonymous">
+<link rel="manifest" href="hike-manifest.webmanifest">
 <style>
 :root{--ink:#1d2a22;--muted:#5d6b62;--line:#d9dfd9;--bg:#f4f4ef;--surface:#fff;--forest:#24553f;--forest-soft:#e3ece5;--blaze:#c4561b;--blaze-soft:#f7e6db;--warn:#a33;
   --display:"Barlow Condensed","Arial Narrow",system-ui,sans-serif;--body:"Source Sans 3",system-ui,-apple-system,Segoe UI,sans-serif}
@@ -101,9 +102,10 @@ footer{font-size:12px;color:var(--muted);margin-top:18px}
 
   <footer id="credit">Hike Master · Map: USGS The National Map · Trails © OpenStreetMap contributors and USDA Forest Service.</footer>
 </main>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" crossorigin="anonymous"></script>
 <script src="hike-alerts.js"></script>
 <script src="hike-forecast.js"></script>
+<script src="hike-offline.js"></script>
 <script>
 // The whole plan travels in the link (after #), packed by the planner; nothing is stored on a server.
 const $=s=>document.querySelector(s);
@@ -143,7 +145,7 @@ const niceDate=d=>{if(!d)return"";const t=new Date(d+"T12:00:00");return isNaN(t
   const path=P.p?dec(P.p):[];
   try{
   const map=L.map("map",{scrollWheelZoom:false,zoomControl:true,attributionControl:true});
-  L.tileLayer("https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/{z}/{y}/{x}",{maxZoom:17,maxNativeZoom:16,attribution:"USGS The National Map"}).addTo(map);
+  L.tileLayer("https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/{z}/{y}/{x}",{maxZoom:17,maxNativeZoom:16,crossOrigin:true,attribution:"USGS The National Map"}).addTo(map);
   if(path.length>1){const line=L.polyline(path,{color:"#c4561b",weight:5,opacity:.95}).addTo(map);map.fitBounds(line.getBounds(),{padding:[24,24]})}
   else if(P.th)map.setView(P.th,13);
   const pin=(ll,t,txt,title)=>L.marker(ll,{icon:L.divIcon({className:"",iconSize:[22,22],html:`<div class="wpm" style="background:${t}">${txt}</div>`}),title}).addTo(map);
@@ -153,7 +155,8 @@ const niceDate=d=>{if(!d)return"";const t=new Date(d+"T12:00:00");return isNaN(t
   // where
   const th=P.th||path[0];
   $("#where").innerHTML=`Start: <b>${esc(P.at||"trailhead")}</b>${P.end?` · Finish: <b>${esc(P.end)}</b>`:""}.`;
-  $("#whereBtns").innerHTML=th?`<a href="https://www.google.com/maps/dir/?api=1&destination=${th[0]},${th[1]}" target="_blank" rel="noopener">Directions to the trailhead</a><a href="https://forecast.weather.gov/MapClick.php?lat=${th[0]}&lon=${th[1]}" target="_blank" rel="noopener">Weather forecast there</a>`:"";
+  if(window.HMOffline)HMOffline.register(); // so this page opens again with no signal once it has been saved
+  $("#whereBtns").innerHTML=`<a class="primary" href="hike-master-go.html#${location.hash.slice(1)}">For leaders: on the trail (GPS, offline)</a>`+(th?`<a href="https://www.google.com/maps/dir/?api=1&destination=${th[0]},${th[1]}" target="_blank" rel="noopener">Directions to the trailhead</a><a href="https://forecast.weather.gov/MapClick.php?lat=${th[0]}&lon=${th[1]}" target="_blank" rel="noopener">Weather forecast there</a>`:"");
   // schedule
   const rows=[`<tr><th>Time</th><th>Where</th><th>Mile</th></tr>`,`<tr><td class="n">${P.days>1?dayName(1)+", ":""}${esc(P.t0)}</td><td>Start hiking at ${esc(P.at||"the trailhead")}</td><td class="n">0.0</td></tr>`];
   (P.stops||[]).forEach(s=>{const ty=TYPES[s[0]]||TYPES[""];rows.push(`<tr><td class="n">${P.days>1&&s[4]?dayName(s[4])+", ":""}${esc(s[3])}</td><td><span class="dot" style="background:${ty[1]}">${ty[0][0]}</span> ${s[1]&&s[1].toLowerCase().startsWith(ty[0].toLowerCase())?esc(s[1]):esc(ty[0])+(s[1]?": "+esc(s[1]):"")}</td><td class="n">${esc(s[2])}</td></tr>`)});
