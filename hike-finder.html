@@ -99,28 +99,51 @@ footer{font-size:12px;color:var(--muted);margin-top:14px}
 .hm-tip .tc b{display:block;font-size:15px}
 .hm-tip .tc .ar{color:#5d6b62;font-size:13px}
 .hm-tip .tc .mo{color:#5d6b62;font-size:12px;margin-top:2px}
+/* readability pass (Dec 2026) */
+:root{--muted:#47544c}
+.search{padding:14px 14px 12px}
+.search .grp{margin:2px 0 8px;font:700 15px var(--body);color:var(--forest);text-transform:none;letter-spacing:0}
+.search .grp~.grp,.after .grp{margin-top:14px}
+#where{width:100%;font-size:17px;min-height:48px}
+.gobtns{display:flex;gap:8px;margin:8px 0 2px}.gobtns #go{flex:1;font-size:17px;min-height:48px}.gobtns #me{min-height:48px}
+.search.pre .after{display:none}
+.morefil{margin-top:12px;border-top:1px solid var(--line);padding-top:8px}
+.morefil>summary{cursor:pointer;font:700 15px var(--body);color:var(--forest);min-height:36px;display:flex;align-items:center}
+.hint,.count,.card .from,.icons,.time,.showclosed,label.small{font-size:14.5px}
+label.small{color:#3b473f}
+.card .facts,.expect,.reports,.events,.watch{font-size:15px}
+.pill{font-size:12.5px;padding:2px 8px}
+.chip{font-size:15px;min-height:40px;padding:8px 13px}
+.fbtn{min-height:40px;font-size:15px}
+footer,.photos figcaption{font-size:13px}
+@media (pointer:coarse){button,select,input[type=text],input[type=number]{min-height:46px}.chip,.fbtn{min-height:44px}}
+.clu div{width:100%;height:100%;border-radius:50%;background:#24553f;color:#fff;border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;font:700 14px var(--body)}
 </style>
 </head>
 <body>
-<header><h1>Find a hike</h1><a href="hike-master.html">Open the trail planner</a></header>
+<header><h1>Find a hike</h1><a href="hike-master.html">Plan a route from scratch →</a></header>
 <div class="app">
 <div class="panel">
-  <div class="search">
-    <div class="row">
-      <input type="text" id="where" placeholder="ZIP, city, park or trailhead (e.g. 91402, Wilacre Park)" aria-label="Starting point" autocomplete="postal-code">
-      <button class="primary" id="go">Search</button>
-      <button id="me" title="Use my location">Near me</button>
+  <div class="search pre" id="searchBox">
+    <h2 class="grp">Where are you starting?</h2>
+    <input type="text" id="where" placeholder="ZIP, city, park or trailhead (e.g. 91402, Wilacre Park)" aria-label="Starting point" autocomplete="postal-code">
+    <div class="row gobtns">
+      <button class="primary" id="go">Find hikes</button>
+      <button id="me" title="Use my location">📍 Near me</button>
     </div>
+    <div class="after">
     <div class="row">
       <label class="small">Within<select id="radius"><option value="3">3 mi</option><option value="5">5 mi</option><option value="10" selected>10 mi</option><option value="15">15 mi</option><option value="25">25 mi</option><option value="50">50 mi</option></select></label>
       <label class="small">How far do you want to hike?<span><input type="number" id="want" min="0.25" max="30" step="0.25" placeholder="any" inputmode="decimal"> mi total</span></label>
       <label class="small">Sort<select id="sort"><option value="near">Closest</option><option value="fit">Closest to my length</option><option value="easy">Easiest</option><option value="short">Shortest</option><option value="long">Longest</option></select></label>
     </div>
+    <h2 class="grp">What kind of hike?</h2>
     <div class="chips">
       <span class="chip cub" data-k="cub" title="Up to 2.5 miles total, gentle climb">👣 Short &amp; easy (Cubs)</span>
       <span class="chip" data-k="loop">🔁 Loops only</span>
-      <span class="chip" data-k="tb">★ Trailbook picks</span>
+      <span class="chip" data-k="tb" title="Trips from your troop's Trailbook list">★ Trailbook picks (your troop's trips)</span>
     </div>
+    <details class="morefil" id="moreFil"><summary>More filters <span id="filCount"></span></summary>
     <div class="bar" id="bar">
       <button class="fbtn" data-p="pDiff">Difficulty ▾</button><button class="fbtn" data-p="pLen">Length ▾</button><button class="fbtn" data-p="pClimb">Climb ▾</button>
       <button class="fbtn" data-p="pAct">Activity ▾</button><button class="fbtn" data-p="pFeat">Features ▾</button><button class="fbtn" id="clearAll" hidden>Clear filters ✕</button>
@@ -146,7 +169,9 @@ footer{font-size:12px;color:var(--muted);margin-top:14px}
       <label><input type="checkbox" value="_shade"> 🌳 Mostly shaded</label><label><input type="checkbox" value="_cell"> 📶 Cell signal most of the way</label>
       <label><input type="checkbox" value="h"> ♨️ Hot springs</label><label><input type="checkbox" value="i"> 🏚 Historic sites</label>
       <label><input type="checkbox" value="e"> ⛺ Trail camps</label><label><input type="checkbox" value="y"> 🏙 City parks</label></div><button class="done">Done</button></div>
-    <p class="hint" style="margin:8px 0 0">Tap a dot on the map to see only the hikes from that trailhead. Tap a hike to see its route and Scout events nearby.</p>
+    </details>
+    <p class="hint" style="margin:10px 0 0">Tap a dot on the map for the hikes from that trailhead; tap a hike for its route, photos and what to expect.</p>
+    </div>
   </div>
   <div id="fromBar"></div>
   <div class="count" id="count">Loading the hike list…</div>
@@ -230,7 +255,7 @@ function closuresFor(h){
   return out;
 }
 fetch("hikes/socal.json").then(r=>r.json()).then(async d=>{IDX=d;TRIPS=d.trips.map(t=>{const o={...t,type:"trip"};o.cl=closuresFor(o);o.ver=window.HMVerified?HMVerified.forTrip(t.tb):null;return o});
-  $("#credit").textContent=`${d.count.toLocaleString()} hikes found automatically from OpenStreetMap trails and parks (updated ${d.built}), plus ${d.trips.length} Trailbook trips. ${d.credit}`;
+  $("#credit").textContent=`Free hike finder made by Scout leaders; not an official Forest Service or Scouting America tool. Check conditions with the land agency before every trip. ${d.count.toLocaleString()} hikes found automatically from OpenStreetMap trails and parks (updated ${d.built}), plus ${d.trips.length} Trailbook trips. ${d.credit}`;
   let last=null;try{last=JSON.parse(localStorage.getItem("hm_find")||"null")}catch(e){}
   if(last&&last.c){center=last.c;placeName=last.n||"";$("#where").value=last.q||"";if(last.r)$("#radius").value=last.r;if(last.w)$("#want").value=last.w}
   await loadNear(center,+$("#radius").value*MI);render(true);
@@ -304,10 +329,11 @@ function render(fit){
   const cub=want.has("cub"),onlyTb=want.has("tb"),onlyLoop=want.has("loop");
   const diffs=checked("diffs").map(Number),acts=checked("acts"),feats=checked("feats"),lmin=parseFloat($("#lenMin").value)||0,lmax=parseFloat($("#lenMax").value)||1e9,cmax=+$("#climb").value>=5000?1e9:+$("#climb").value;
   const nf=diffs.length+acts.length+feats.length+(lmin||lmax<1e9?1:0)+(cmax<1e9?1:0);
-  $("#clearAll").hidden=!nf&&!want.size;
+  $("#clearAll").hidden=!nf&&!want.size;$("#filCount").textContent=nf?`(${nf} on)`:"";if(nf)$("#moreFil").open=true;
   [["pDiff",diffs.length],["pLen",lmin||lmax<1e9],["pClimb",cmax<1e9],["pAct",acts.length],["pFeat",feats.length]].forEach(([p,on])=>document.querySelector(`[data-p=${p}]`).classList.toggle("act",!!on));
   const anyFilter=nf||onlyLoop||cub;
   const range=w>0?{lo:w*0.75,hi:w*1.25,target:w}:cub?{lo:0.5,hi:CUB_MAX_MI,target:1.5}:null;
+  $("#searchBox").classList.toggle("pre",!center);
   if(!center){$("#count").innerHTML="Type a ZIP code, city or park, or tap <b>Near me</b>.";$("#list").innerHTML="";$("#more").hidden=true;dots.clearLayers();showSuggestions(0);return}
   const pool=variants(range).concat(TRIPS);
   let nClosed=0;const showClosed=$("#showClosed").checked;
@@ -343,8 +369,16 @@ function render(fit){
   // each dot's card shows the top hike from that trailhead in the current results (so it follows the sort and filters)
   const starts=new Map(),nAt=new Map();for(const h of cur){const k=h.sl.join();if(!starts.has(k))starts.set(k,h);nAt.set(k,(nAt.get(k)||0)+1)}
   if(!fromStart)for(const h of pool.filter(h=>h.d<=rad)){const k=h.sl.join();if(!starts.has(k)){starts.set(k,h);nAt.set(k,1)}}
-  const hover=matchMedia("(hover:hover)").matches;previewL.clearLayers();
-  for(const [k,h] of starts){const n=nAt.get(k);
+  const hover=matchMedia("(hover:hover)").matches;previewL.clearLayers();dotData=[...starts].map(([k,h])=>({k,h,n:nAt.get(k)}));drawDots();
+
+  if(fit){const pts=cur.slice(0,60).map(h=>h.sl).concat([center]);map.fitBounds(pts,{padding:[30,30],maxZoom:14})}
+  document.querySelectorAll(".card").forEach(el=>{el.onclick=e=>{if(e.target.closest("a"))return;select(+el.dataset.i)};
+    if(hover){el.onmouseenter=()=>{if(!el.classList.contains("sel"))previewRoute(cur[+el.dataset.i])};el.onmouseleave=()=>previewL.clearLayers()}});
+}
+// ---------- map dots: one per trailhead; trailheads close together on screen join into a numbered circle that splits as you zoom in ----------
+let dotData=[];
+function oneDot({k,h,n}){
+  const hover=matchMedia("(hover:hover)").matches;
     const m=L.circleMarker(h.sl,{radius:k===fromStart?9:6,color:"#fff",weight:2,fillColor:h.tb?"#c4561b":"#24553f",fillOpacity:.95})
       .bindTooltip(h.type==="trip"?esc(h.n)+" · Trailbook pick":tipHTML(h,n,null),{className:h.type==="trip"?"":"hm-tip",direction:"top",offset:[0,-8],opacity:1});
     m.on("tooltipopen",()=>{if(h.type==="trip")return;previewRoute(h);
@@ -352,11 +386,21 @@ function render(fit){
     m.on("tooltipclose",()=>previewL.clearLayers());
     // phones: the first tap shows the card and the route; a second tap on the same dot lists its hikes
     m.on("click",e=>{if(!hover&&!m._seen){m._seen=true;if(e.originalEvent)L.DomEvent.stop(e.originalEvent);setTimeout(()=>m.openTooltip(),60);return}fromStart=fromStart===k?null:k;shown=40;render();document.querySelector(".panel").scrollTop=0});
-    m.addTo(dots)}
-  if(fit){const pts=cur.slice(0,60).map(h=>h.sl).concat([center]);map.fitBounds(pts,{padding:[30,30],maxZoom:14})}
-  document.querySelectorAll(".card").forEach(el=>{el.onclick=e=>{if(e.target.closest("a"))return;select(+el.dataset.i)};
-    if(hover){el.onmouseenter=()=>{if(!el.classList.contains("sel"))previewRoute(cur[+el.dataset.i])};el.onmouseleave=()=>previewL.clearLayers()}});
+    m.addTo(dots)
 }
+function drawDots(){
+  dots.clearLayers();if(!dotData.length)return;
+  const z=map.getZoom(),cell=z>=14?0:46,groups=new Map();
+  for(const d of dotData){if(!cell||d.k===fromStart){oneDot(d);continue}const p=map.project(d.h.sl,z),key=Math.floor(p.x/cell)+","+Math.floor(p.y/cell);(groups.get(key)||groups.set(key,[]).get(key)).push(d)}
+  for(const g of groups.values()){
+    if(g.length<3){g.forEach(oneDot);continue}
+    const lat=g.reduce((a,d)=>a+d.h.sl[0],0)/g.length,lon=g.reduce((a,d)=>a+d.h.sl[1],0)/g.length,hikes=g.reduce((a,d)=>a+d.n,0),sz=hikes>99?42:hikes>9?36:30;
+    L.marker([lat,lon],{icon:L.divIcon({className:"clu",iconSize:[sz,sz],html:`<div>${hikes}</div>`}),title:`${hikes} hikes from ${g.length} trailheads: zoom in`})
+      .bindTooltip(`${hikes} hikes from ${g.length} trailheads · ${matchMedia("(hover:hover)").matches?"click":"tap"} to zoom in`)
+      .on("click",()=>map.fitBounds(L.latLngBounds(g.map(d=>d.h.sl)),{padding:[50,50],maxZoom:15})).addTo(dots);
+  }
+}
+map.on("zoomend",drawDots);
 const fmt=v=>(Math.round(v*10)/10).toFixed(1);
 // ---------- Suggest a trail: Google Form "Hike Master - Trail Suggestions"; approved ones (hikes/suggestions.json, nightly) show as ★ on the map ----------
 const SUGGEST_FORM="https://forms.gle/uWqn4aUwi6M4tUB29";      // the form's link (…/viewform); the link stays hidden until this is filled in
