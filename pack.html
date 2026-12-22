@@ -336,7 +336,158 @@ nav.tabs a.navlink{font-family:var(--display);font-size:18px;font-weight:600;let
     </aside>
     <div>
       <div id="feat"><section class="feat" aria-label="Good picks this month"><h2>Good picks for December</h2><p class="sub2">In season, open and within about an hour. Tap one to jump to its details.</p><div class="fgrid"><button type="button" class="fcard" data-go="homedepot"><span class="fm">Craft &amp; skills · 10 min · Free</span><b>Home Depot Kids Workshop</b><span class="fw">Free build-it projects with real hammers (a dump truck, a holiday train), the first Saturday of each month at most stores. </span></button><button type="button" class="fcard" data-go="sepbirds"><span class="fm">Wildlife &amp; nature · 10 min · Free</span><b>Sepulveda Basin bird walk (SFV Audubon)</b><span class="fw">San Fernando Valley Audubon leads a free bird walk at the Sepulveda Basin Wildlife Area on the first Sunday of each month, 8–11 am, from the Woodley Park amphitheater. </span></button><button type="button" class="fcard" data-go="eagles"><span class="fm">Sky &amp; space · 20 min · Free</span><b>EAA Young Eagles flights</b><span class="fw">Free airplane rides for ages 8–17 with volunteer pilots at Whiteman Airport in Pacoima.</span></button><button type="button" class="fcard" data-go="traveltown"><span class="fm">Rails &amp; machines · 20 min · Free</span><b>Travel Town Museum</b><span class="fw">Steam locomotives and railcars to climb on in Griffith Park, plus a miniature train ride.</span></button><button type="button" class="fcard" data-go="leonis"><span class="fm">History · 20 min · Free</span><b>Leonis Adobe ranch museum</b><span class="fw">An 1870s ranch house in Calabasas with sheep, goats and chickens, a windmill, a barn and a wagon collection. </span></button><button type="button" class="fcard" data-go="paradise"><span class="fm">Hikes · 35 min · Free</span><b>Paradise Falls &amp; Indian Cave (Wildwood Park)</b><span class="fw">A waterfall pool in a volcanic canyon, a small rock tunnel cave the Chumash may have used, and a replica tepee overlook. </span></button></div></section><h2 class="allh">All trips</h2><!--/snap--></div>
-      <div class="resultbar"><span id="count"><b>112</b> of 112 trips</span><label class="row" style="margin:0"><input type="checkbox" id="mHide"> Hide outings we've done</label></div>
+      <div class="resultbar"><span id="count"><b>112</b> of 112 trips</span><div class="viewtog" role="group" aria-label="View"><button type="button" data-view="list" aria-pressed="true">List</button><button type="button" data-view="map" aria-pressed="false">Map</button></div><label class="row" style="margin:0;gap:6px">Sort <select id="sort"><option value="season">Best this month</option><option value="drive">Drive time</option><option value="cost">Cost</option><option value="name">Name A–Z</option></select></label><span>Cost: Free · $ under $15/person · $$ $15–60 · $$$ over $60</span></div>
+      <div id="mapView" hidden></div>
+      <div class="grid" id="grid"><article class="card" data-trip="homedepot" data-byg="1">
+    <div class="meta"><span class="pill p-cat">Craft &amp; skills</span><span class="pill p-drive">10 min</span><span class="pill p-stay">Day trip</span><span class="pill p-cost">Free</span><span class="pill p-age all">All Cubs</span></div>
+    <h3>Home Depot Kids Workshop</h3>
+    <div class="months" aria-label="Best months"><span class="on" title="Jan">J</span><span class="on" title="Feb">F</span><span class="on" title="Mar">M</span><span class="on" title="Apr">A</span><span class="on" title="May">M</span><span class="on" title="Jun">J</span><span class="on" title="Jul">J</span><span class="on" title="Aug">A</span><span class="on" title="Sep">S</span><span class="on" title="Oct">O</span><span class="on" title="Nov">N</span><span class="on" title="Dec">D</span></div>
+    <p>Free build-it projects with real hammers (a dump truck, a holiday train), the first Saturday of each month at most stores. A perfect den outing.</p>
+    <p class="know">9 am–noon; best for ages 5–12. Register online to guarantee a kit.</p>
+    
+    <div class="cardfoot"><a href="https://passionatepennypincher.com/home-depot-kids-workshop/" target="_blank" rel="noopener" class="more">More info ↗</a><button type="button" class="starbtn" data-star="homedepot" aria-pressed="false">☆ Shortlist</button>
+      <label class="row" style="margin:0"><input type="checkbox" data-done="homedepot"> Done</label></div>
+  </article>
+<article class="card" data-trip="sepbirds" data-byg="1">
+    <div class="meta"><span class="pill p-cat">Wildlife &amp; nature</span><span class="pill p-drive">10 min</span><span class="pill p-stay">Day trip</span><span class="pill p-cost">Free</span><span class="pill p-age all">All Cubs</span></div>
+    <h3>Sepulveda Basin bird walk (SFV Audubon)</h3>
+    <div class="months" aria-label="Best months"><span class="on" title="Jan">J</span><span class="on" title="Feb">F</span><span class="on" title="Mar">M</span><span class="on" title="Apr">A</span><span class="on" title="May">M</span><span class="on" title="Jun">J</span><span class="on" title="Jul">J</span><span class="on" title="Aug">A</span><span class="on" title="Sep">S</span><span class="on" title="Oct">O</span><span class="on" title="Nov">N</span><span class="on" title="Dec">D</span></div>
+    <p>San Fernando Valley Audubon leads a free bird walk at the Sepulveda Basin Wildlife Area on the first Sunday of each month, 8–11 am, from the Woodley Park amphitheater. Mostly flat and wheelchair accessible.</p>
+    <p class="know">Canceled in rain or flooding; call 747-237-3720 to check. Free parking. They also run free beginner bird walks on the second Sunday of each month (8 am April–August, 9 am the rest of the year).</p>
+    
+    <div class="cardfoot"><a href="https://sfvaudubon.org/venue/sepulveda-basin-wildlife-area/" target="_blank" rel="noopener" class="more">More info ↗</a><button type="button" class="starbtn" data-star="sepbirds" aria-pressed="false">☆ Shortlist</button>
+      <label class="row" style="margin:0"><input type="checkbox" data-done="sepbirds"> Done</label></div>
+  </article>
+<article class="card" data-trip="lafddac" data-byg="1">
+    <div class="meta"><span class="pill p-cat">Craft &amp; skills</span><span class="pill p-drive">10 min</span><span class="pill p-stay">Day trip</span><span class="pill p-cost">Free</span><span class="pill p-age all">All Cubs</span></div>
+    <h3>LAFD disaster preparedness class (they come to you)</h3>
+    <div class="months" aria-label="Best months"><span class="on" title="Jan">J</span><span class="on" title="Feb">F</span><span class="on" title="Mar">M</span><span class="on" title="Apr">A</span><span class="on" title="May">M</span><span class="on" title="Jun">J</span><span class="on" title="Jul">J</span><span class="on" title="Aug">A</span><span class="on" title="Sep">S</span><span class="on" title="Oct">O</span><span class="on" title="Nov">N</span><span class="on" title="Dec">D</span></div>
+    <p>The LA Fire Department teaches its Disaster Awareness Course free to any group, covering earthquake and fire safety, extinguishers and emergency kits. A strong start on Emergency Preparedness for the troop and a safety night for the pack.</p>
+    <p class="know">Request at lafd.dac@lacity.org or (213) 978-3579; other presentations at LAFDrequest@lacity.org. Leaders 18+ can take free CERT training (17½ hours over 7 weeks). Teens 14–21: ask about the LAFD Cadet Program.</p>
+    
+    <div class="cardfoot"><a href="https://lafd.org/safety/education/public-education" target="_blank" rel="noopener" class="more">More info ↗</a><button type="button" class="starbtn" data-star="lafddac" aria-pressed="false">☆ Shortlist</button>
+      <label class="row" style="margin:0"><input type="checkbox" data-done="lafddac"> Done</label></div>
+  </article>
+<article class="card" data-trip="wildlifelc" data-byg="1">
+    <div class="meta"><span class="pill p-cat">Wildlife &amp; nature</span><span class="pill p-drive">15 min</span><span class="pill p-stay">Day trip</span><span class="pill p-cost">$$</span><span class="pill p-age all">All Cubs</span></div>
+    <h3>Wildlife Learning Center (Sylmar)</h3>
+    <div class="months" aria-label="Best months"><span class="on" title="Jan">J</span><span class="on" title="Feb">F</span><span class="on" title="Mar">M</span><span class="on" title="Apr">A</span><span class="on" title="May">M</span><span class="on" title="Jun">J</span><span class="on" title="Jul">J</span><span class="on" title="Aug">A</span><span class="on" title="Sep">S</span><span class="on" title="Oct">O</span><span class="on" title="Nov">N</span><span class="on" title="Dec">D</span></div>
+    <p>Rescued exotic animals, from sloths and porcupines to armadillos and monkeys, 15 minutes from Van Nuys.</p>
+    <p class="know">Daily 10–5; $17, kids 15 and under $15. Private tours and up-close encounters cost more; book ahead.</p>
+    
+    <div class="cardfoot"><a href="https://www.timeout.com/los-angeles/attractions/wildlife-learning-center" target="_blank" rel="noopener" class="more">More info ↗</a><button type="button" class="starbtn" data-star="wildlifelc" aria-pressed="false">☆ Shortlist</button>
+      <label class="row" style="margin:0"><input type="checkbox" data-done="wildlifelc"> Done</label></div>
+  </article>
+<article class="card" data-trip="archery" data-byg="1">
+    <div class="meta"><span class="pill p-cat">Craft &amp; skills</span><span class="pill p-drive">15 min</span><span class="pill p-stay">Day trip</span><span class="pill p-cost">Free</span><span class="pill p-age">Older Cubs (8+)</span></div>
+    <h3>Free beginner archery</h3>
+    <div class="months" aria-label="Best months"><span class="on" title="Jan">J</span><span class="on" title="Feb">F</span><span class="on" title="Mar">M</span><span class="on" title="Apr">A</span><span class="on" title="May">M</span><span class="on" title="Jun">J</span><span class="on" title="Jul">J</span><span class="on" title="Aug">A</span><span class="on" title="Sep">S</span><span class="on" title="Oct">O</span><span class="on" title="Nov">N</span><span class="on" title="Dec">D</span></div>
+    <p>Volunteer clubs teach free beginner classes: Woodley Park in the Valley, Rancho Park, and Pasadena's Lower Arroyo range.</p>
+    <p class="know">Classes are first-come; arrive early. Ages 8+.</p>
+    
+    <div class="cardfoot"><a href="https://www.timeout.com/los-angeles/things-to-do/free-archery-lessons" target="_blank" rel="noopener" class="more">More info ↗</a><button type="button" class="starbtn" data-star="archery" aria-pressed="false">☆ Shortlist</button>
+      <label class="row" style="margin:0"><input type="checkbox" data-done="archery"> Done</label></div>
+  </article>
+<article class="card" data-trip="eagles" data-byg="1">
+    <div class="meta"><span class="pill p-cat">Sky &amp; space</span><span class="pill p-drive">20 min</span><span class="pill p-stay">Day trip</span><span class="pill p-cost">Free</span><span class="pill p-age all">All Cubs</span></div>
+    <h3>EAA Young Eagles flights</h3>
+    <div class="months" aria-label="Best months"><span class="on" title="Jan">J</span><span class="on" title="Feb">F</span><span class="on" title="Mar">M</span><span class="on" title="Apr">A</span><span class="on" title="May">M</span><span class="on" title="Jun">J</span><span class="on" title="Jul">J</span><span class="on" title="Aug">A</span><span class="on" title="Sep">S</span><span class="on" title="Oct">O</span><span class="on" title="Nov">N</span><span class="on" title="Dec">D</span></div>
+    <p>Free airplane rides for ages 8–17 with volunteer pilots at Whiteman Airport in Pacoima.</p>
+    <p class="know">4th Saturday of the month, weather permitting. Contact Chapter 40 ahead for a group.</p>
+    
+    <div class="cardfoot"><a href="https://www.flyingmag.com/?p=162869" target="_blank" rel="noopener" class="more">More info ↗</a><button type="button" class="starbtn" data-star="eagles" aria-pressed="false">☆ Shortlist</button>
+      <label class="row" style="margin:0"><input type="checkbox" data-done="eagles"> Done</label></div>
+  </article>
+<article class="card" data-trip="traveltown" data-byg="1">
+    <div class="meta"><span class="pill p-cat">Rails &amp; machines</span><span class="pill p-drive">20 min</span><span class="pill p-stay">Day trip</span><span class="pill p-cost">Free</span><span class="pill p-age all">All Cubs</span></div>
+    <h3>Travel Town Museum</h3>
+    <div class="months" aria-label="Best months"><span class="on" title="Jan">J</span><span class="on" title="Feb">F</span><span class="on" title="Mar">M</span><span class="on" title="Apr">A</span><span class="on" title="May">M</span><span class="on" title="Jun">J</span><span class="on" title="Jul">J</span><span class="on" title="Aug">A</span><span class="on" title="Sep">S</span><span class="on" title="Oct">O</span><span class="on" title="Nov">N</span><span class="on" title="Dec">D</span></div>
+    <p>Steam locomotives and railcars to climb on in Griffith Park, plus a miniature train ride.</p>
+    <p class="know">Great for the pack; free entry.</p>
+    
+    <div class="cardfoot"><a href="https://www.traveltown.org/" target="_blank" rel="noopener" class="more">More info ↗</a><button type="button" class="starbtn" data-star="traveltown" aria-pressed="false">☆ Shortlist</button>
+      <label class="row" style="margin:0"><input type="checkbox" data-done="traveltown"> Done</label></div>
+  </article>
+<article class="card" data-trip="leonis" data-byg="1">
+    <div class="meta"><span class="pill p-cat">History</span><span class="pill p-drive">20 min</span><span class="pill p-stay">Day trip</span><span class="pill p-cost">Free</span><span class="pill p-age all">All Cubs</span></div>
+    <h3>Leonis Adobe ranch museum</h3>
+    <div class="months" aria-label="Best months"><span class="on" title="Jan">J</span><span class="on" title="Feb">F</span><span class="on" title="Mar">M</span><span class="on" title="Apr">A</span><span class="on" title="May">M</span><span class="on" title="Jun">J</span><span class="on" title="Jul">J</span><span class="on" title="Aug">A</span><span class="on" title="Sep">S</span><span class="on" title="Oct">O</span><span class="on" title="Nov">N</span><span class="on" title="Dec">D</span></div>
+    <p>An 1870s ranch house in Calabasas with sheep, goats and chickens, a windmill, a barn and a wagon collection. A great short Cub outing.</p>
+    <p class="know">Free; Sat 10–4 and Sun 1–4. The house is by 30-minute guided tour only; ask about a private group tour (818-222-6511).</p>
+    
+    <div class="cardfoot"><a href="https://www.leonisadobemuseum.org/visit" target="_blank" rel="noopener" class="more">More info ↗</a><button type="button" class="starbtn" data-star="leonis" aria-pressed="false">☆ Shortlist</button>
+      <label class="row" style="margin:0"><input type="checkbox" data-done="leonis"> Done</label></div>
+  </article>
+<article class="card" data-trip="munits" data-byg="1">
+    <div class="meta"><span class="pill p-cat">Hikes</span><span class="pill p-drive">20 min</span><span class="pill p-stay">Day trip</span><span class="pill p-cost">Free</span><span class="pill p-miles">2.1 mi</span><span class="pill p-age">Older Cubs (8+)</span></div>
+    <h3>Cave of Munits &amp; Castle Peak</h3>
+    <div class="months" aria-label="Best months"><span class="on" title="Jan">J</span><span class="on" title="Feb">F</span><span class="on" title="Mar">M</span><span class="on" title="Apr">A</span><span class="on" title="May">M</span><span class="" title="Jun">J</span><span class="" title="Jul">J</span><span class="" title="Aug">A</span><span class="" title="Sep">S</span><span class="on" title="Oct">O</span><span class="on" title="Nov">N</span><span class="on" title="Dec">D</span></div>
+    <p>A huge volcanic cave in the West Hills: climb in, then out through a skylight 25 ft up, cross the cave roof and scramble to Castle Peak for views over the Valley.</p>
+    <p class="know">The out-and-back to the cave (1.9 mi) is fine for older Cubs. The skylight climb, roof walk and scramble up Castle Peak are steep, exposed and off-trail: troop only, with spotters. Street parking on Vanowen St.</p>
+    
+    <div class="cardfoot"><a href="https://www.hikespeak.com/trails/cave-of-munits-castle-peak-hike/" target="_blank" rel="noopener" class="more">More info ↗</a><button type="button" class="starbtn" data-star="munits" aria-pressed="false">☆ Shortlist</button>
+      <label class="row" style="margin:0"><input type="checkbox" data-done="munits"> Done</label></div>
+  </article>
+<article class="card" data-trip="placeritacamp" data-byg="1">
+    <div class="meta"><span class="pill p-cat">Base camps</span><span class="pill p-drive">25 min</span><span class="pill p-stay">Pack campout</span><span class="pill p-cost">$</span><span class="pill p-age all">All Cubs</span></div>
+    <h3>Placerita Canyon group camp</h3>
+    <div class="months" aria-label="Best months"><span class="on" title="Jan">J</span><span class="on" title="Feb">F</span><span class="on" title="Mar">M</span><span class="on" title="Apr">A</span><span class="on" title="May">M</span><span class="" title="Jun">J</span><span class="" title="Jul">J</span><span class="" title="Aug">A</span><span class="" title="Sep">S</span><span class="on" title="Oct">O</span><span class="on" title="Nov">N</span><span class="on" title="Dec">D</span></div>
+    <p>A group campground at the Walker Ranch end of Placerita Canyon, 25 minutes away, next to a nature center with live animals, a Junior Ranger program and the Oak of the Golden Dream.</p>
+    <p class="know">Book group camping by phone with the park office (661-259-7832) and ask about capacity, fees and water. Nature center open Tue–Sun 9–5.</p>
+    
+    <div class="cardfoot"><a href="https://locator.lacounty.gov/lac/Location/3054386/placerita-canyon-state-park" target="_blank" rel="noopener" class="more">More info ↗</a><button type="button" class="starbtn" data-star="placeritacamp" aria-pressed="false">☆ Shortlist</button>
+      <label class="row" style="margin:0"><input type="checkbox" data-done="placeritacamp"> Done</label></div>
+  </article>
+<article class="card" data-trip="placerita" data-byg="1">
+    <div class="meta"><span class="pill p-cat">History</span><span class="pill p-drive">25 min</span><span class="pill p-stay">Day trip</span><span class="pill p-cost">Free</span><span class="pill p-age all">All Cubs</span></div>
+    <h3>Oak of the Golden Dream</h3>
+    <div class="months" aria-label="Best months"><span class="on" title="Jan">J</span><span class="on" title="Feb">F</span><span class="on" title="Mar">M</span><span class="on" title="Apr">A</span><span class="" title="May">M</span><span class="" title="Jun">J</span><span class="" title="Jul">J</span><span class="" title="Aug">A</span><span class="" title="Sep">S</span><span class="on" title="Oct">O</span><span class="on" title="Nov">N</span><span class="on" title="Dec">D</span></div>
+    <p>Site of California's first documented gold discovery (1842), with a nature center and trails.</p>
+    <p class="know">No prospecting allowed. Easy add-on to any Santa Clarita outing.</p>
+    
+    <div class="cardfoot"><a href="https://ohp.parks.ca.gov/listedresources/Detail/168" target="_blank" rel="noopener" class="more">More info ↗</a><button type="button" class="starbtn" data-star="placerita" aria-pressed="false">☆ Shortlist</button>
+      <label class="row" style="margin:0"><input type="checkbox" data-done="placerita"> Done</label></div>
+  </article>
+<article class="card" data-trip="griffith" data-byg="1">
+    <div class="meta"><span class="pill p-cat">Sky &amp; space</span><span class="pill p-drive">25 min</span><span class="pill p-stay">Day trip</span><span class="pill p-cost">Free</span><span class="pill p-age all">All Cubs</span></div>
+    <h3>Griffith Observatory</h3>
+    <div class="months" aria-label="Best months"><span class="on" title="Jan">J</span><span class="on" title="Feb">F</span><span class="on" title="Mar">M</span><span class="on" title="Apr">A</span><span class="on" title="May">M</span><span class="on" title="Jun">J</span><span class="on" title="Jul">J</span><span class="on" title="Aug">A</span><span class="on" title="Sep">S</span><span class="on" title="Oct">O</span><span class="on" title="Nov">N</span><span class="on" title="Dec">D</span></div>
+    <p>Free museum and telescopes with a planetarium show; hike up from the Fern Dell side.</p>
+    <p class="know">Weekends crowd early. Free public telescope viewing on clear nights.</p>
+    
+    <div class="cardfoot"><a href="https://griffithobservatory.org/" target="_blank" rel="noopener" class="more">More info ↗</a><button type="button" class="starbtn" data-star="griffith" aria-pressed="false">☆ Shortlist</button>
+      <label class="row" style="margin:0"><input type="checkbox" data-done="griffith"> Done</label></div>
+  </article><!--/snap--></div>
+    </div>
+  </div>
+</section>
+
+<section role="tabpanel" id="over" hidden>
+  <h2>Pack overnights</h2>
+  <p class="lead">Sleepovers in places kids don't believe they're allowed to sleep, then campouts that work for 100+ people with families. For the big ones, check the chaperone rules first: some (like the USS Midway) need one adult for every child under 10.</p>
+  <h3 class="urbanh">Unique overnights</h3>
+  <div class="grid" id="overUnique"></div>
+  <h3 class="urbanh">Pack campouts</h3>
+  <div class="grid" id="overCamp"></div>
+</section>
+
+<section role="tabpanel" id="hikes" hidden>
+  <h2>Short hikes with a payoff</h2>
+  <p class="lead">Four miles or less, each ending at something worth the walk: a waterfall, a cave, a shipwreck, a giant rock. Sorted shortest first. Older Cubs (8+) are flagged where the route has scrambling or drop-offs.</p>
+  <div class="grid" id="hikeOut"></div>
+</section>
+
+<section role="tabpanel" id="city" hidden>
+  <h2>City Explorer for Cubs</h2>
+  <p class="lead">Quirky, hands-on spots around LA for a den outing or a pack day. Museums and attractions also listed in Explore aren't repeated here.</p>
+  <div class="grid" id="cityOut"></div>
+</section>
+
+<section role="tabpanel" id="plan" hidden>
+  <h2>Month by month</h2>
+  <p class="lead">Everything in season for the month you pick, August through May, all within about 3 hours of the Valley (Joshua Tree is the farthest). It's a menu for the parent committee, not a schedule: star ☆ the ideas worth discussing, then open the Shortlist to print or copy them for the meeting. Outings marked Done (✓) are dimmed so the pack can keep trying new things.</p>
+  <div class="mchips" id="mChips"></div>
+  <div class="menubar"><span id="mCount"></span><label class="row" style="margin:0"><input type="checkbox" id="mHide"> Hide outings we've done</label></div>
   <div id="mOut"></div>
   <details class="sample"><summary>Sample: what six pack years with no repeats could look like</summary>
   <p class="lead">One way to use the menu: one outing a month from August through May, for the 2027–28 through 2032–33 pack years. A Cub who joins as a Lion sees 60 different outings by Arrow of Light. The plan is built around how Cub families actually show up:</p>

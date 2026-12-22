@@ -322,7 +322,299 @@ details.sample summary{cursor:pointer;font-weight:700}
     </aside>
     <div>
       <div id="feat"><section class="feat" aria-label="Good picks this month"><h2>Good picks for December</h2><p class="sub2">In season, open and within 1½ hours. Tap one to jump to its details, or use the filters to narrow all 246 trips.</p><div class="fgrid"><button type="button" class="fcard" data-go="jpl"><span class="fm">Sky &amp; space · 30 min · Free</span><b>NASA JPL tour</b><span class="fw">See where Mars rovers and deep-space probes are built and flown. </span></button><button type="button" class="fcard" data-go="bearcanyon"><span class="fm">Backpacking · 40 min · Free</span><b>Bear Canyon Trail Camp</b><span class="fw">A shady canyon camp with picnic tables and a fire ring, reached from Switzer Picnic Area past Switzer Falls. </span></button><button type="button" class="fcard" data-go="vasquez"><span class="fm">Rocks &amp; peaks · 45 min · Free · troop + pack</span><b>Vasquez Rocks</b><span class="fw">Giant tilted sandstone slabs, a stretch of the Pacific Crest Trail through a tunnel under Hwy 14, and Tataviam rock art.</span></button><button type="button" class="fcard" data-go="windwolves"><span class="fm">Base camps · 1.5 hr · Free · troop + pack</span><b>Wind Wolves Preserve</b><span class="fw">Free group camping on a 93,000-acre preserve with a tule elk herd of 400+, condors and staff-led programs on request.</span></button><button type="button" class="fcard" data-go="chulavista"><span class="fm">Snow &amp; winter · 1.5 hr · Free</span><b>Mount Pinos snow camping</b><span class="fw">Walk-in camp at 8,300 ft with snowshoeing, sledding, Nordic ski trails and very dark skies. </span></button><button type="button" class="fcard" data-go="sepbirds"><span class="fm">Wildlife &amp; nature · 10 min · Free · troop + pack</span><b>Sepulveda Basin bird walk (SFV Audubon)</b><span class="fw">San Fernando Valley Audubon leads a free bird walk at the Sepulveda Basin Wildlife Area on the first Sunday of each month, 8–11 am, from the Woodley Park amphitheater. </span></button></div></section><h2 class="allh">All trips</h2><!--/snap--></div>
-      <div class="resultbar"><span id="count"><b>246</b> of 246 trips <span class="hint2">· tick “Done” on trips you’ve been on (saved in this browser)</span></span><label class="row" style="margin:0"><input type="checkbox" id="mHide"> Hide trips we've done</label></div>
+      <div class="resultbar"><span id="count"><b>246</b> of 246 trips <span class="hint2">· tick “Done” on trips you’ve been on (saved in this browser)</span></span><div class="viewtog" role="group" aria-label="View"><button type="button" data-view="list" aria-pressed="true">List</button><button type="button" data-view="map" aria-pressed="false">Map</button></div><label class="row" style="margin:0;gap:6px">Sort <select id="sort"><option value="season">Best this month</option><option value="drive">Drive time</option><option value="cost">Cost</option><option value="name">Name A–Z</option></select></label></div>
+      <div id="mapView" hidden></div>
+      <div class="grid" id="grid"><article class="card" data-trip="sepbirds" data-byg="1">
+    <div class="meta"><span class="pill p-cat">Wildlife &amp; nature</span><span class="pill p-drive">10 min</span><span class="pill p-fit">Troop + pack</span><span class="pill p-stay">Day</span><span class="pill p-cost">Free</span></div>
+    <h3>Sepulveda Basin bird walk (SFV Audubon)</h3>
+    <div class="months" aria-label="Best months"><span class="on" title="Jan">J</span><span class="on" title="Feb">F</span><span class="on" title="Mar">M</span><span class="on" title="Apr">A</span><span class="on" title="May">M</span><span class="on" title="Jun">J</span><span class="on" title="Jul">J</span><span class="on" title="Aug">A</span><span class="on" title="Sep">S</span><span class="on" title="Oct">O</span><span class="on" title="Nov">N</span><span class="on" title="Dec">D</span></div>
+    <p>San Fernando Valley Audubon leads a free bird walk at the Sepulveda Basin Wildlife Area on the first Sunday of each month, 8–11 am, from the Woodley Park amphitheater. Mostly flat and wheelchair accessible.</p>
+    <p class="know">Canceled in rain or flooding; call 747-237-3720 to check. Free parking. They also run free beginner bird walks on the second Sunday of each month (8 am April–August, 9 am the rest of the year).</p>
+    
+    
+    
+    <div class="badges"><span class="badge">Bird Study</span><span class="badge">Environmental Science</span></div>
+    <p class="noa">National Outdoor Badges: Conservation</p>
+    
+    <div class="cardfoot"><a href="https://sfvaudubon.org/venue/sepulveda-basin-wildlife-area/" target="_blank" rel="noopener" class="more">More info ↗</a><button type="button" class="starbtn" data-star="sepbirds" aria-pressed="false">☆ Shortlist</button>
+      <label class="row" style="margin:0"><input type="checkbox" data-done="sepbirds"> Done</label></div>
+  </article>
+<article class="card" data-trip="lafddac" data-byg="1">
+    <div class="meta"><span class="pill p-cat">Craft &amp; skills</span><span class="pill p-drive">10 min</span><span class="pill p-fit">Troop + pack</span><span class="pill p-stay">Day</span><span class="pill p-cost">Free</span></div>
+    <h3>LAFD disaster preparedness class (they come to you)</h3>
+    <div class="months" aria-label="Best months"><span class="on" title="Jan">J</span><span class="on" title="Feb">F</span><span class="on" title="Mar">M</span><span class="on" title="Apr">A</span><span class="on" title="May">M</span><span class="on" title="Jun">J</span><span class="on" title="Jul">J</span><span class="on" title="Aug">A</span><span class="on" title="Sep">S</span><span class="on" title="Oct">O</span><span class="on" title="Nov">N</span><span class="on" title="Dec">D</span></div>
+    <p>The LA Fire Department teaches its Disaster Awareness Course free to any group, covering earthquake and fire safety, extinguishers and emergency kits. A strong start on Emergency Preparedness for the troop and a safety night for the pack.</p>
+    <p class="know">Request at lafd.dac@lacity.org or (213) 978-3579; other presentations at LAFDrequest@lacity.org. Leaders 18+ can take free CERT training (17½ hours over 7 weeks). Teens 14–21: ask about the LAFD Cadet Program.</p>
+    
+    
+    
+    <div class="badges"><span class="badge">Emergency Preparedness</span></div>
+    
+    
+    <div class="cardfoot"><a href="https://lafd.org/safety/education/public-education" target="_blank" rel="noopener" class="more">More info ↗</a><button type="button" class="starbtn" data-star="lafddac" aria-pressed="false">☆ Shortlist</button>
+      <label class="row" style="margin:0"><input type="checkbox" data-done="lafddac"> Done</label></div>
+  </article>
+<article class="card" data-trip="sfvarc" data-byg="1">
+    <div class="meta"><span class="pill p-cat">Craft &amp; skills</span><span class="pill p-drive">10 min</span><span class="pill p-fit">Troop</span><span class="pill p-stay">Day</span><span class="pill p-cost">Free</span></div>
+    <h3>San Fernando Valley Amateur Radio Club</h3>
+    <div class="months" aria-label="Best months"><span class="on" title="Jan">J</span><span class="on" title="Feb">F</span><span class="on" title="Mar">M</span><span class="on" title="Apr">A</span><span class="on" title="May">M</span><span class="on" title="Jun">J</span><span class="on" title="Jul">J</span><span class="on" title="Aug">A</span><span class="on" title="Sep">S</span><span class="on" title="Oct">O</span><span class="on" title="Nov">N</span><span class="on" title="Dec">D</span></div>
+    <p>The Valley's ham radio club (W6SD) meets the third Friday of the month at 7:30 pm in the LAPD West Valley Station community room in Reseda, with a Zoom option. Ask about a Radio merit badge demo or help getting licensed.</p>
+    <p class="know">Contact the club before visiting. Their ARRL listing says they have offered license classes and exams. License exams also run the last Saturday of each month in Redondo Beach ($15).</p>
+    
+    
+    
+    <div class="badges"><span class="badge">Radio</span></div>
+    
+    
+    <div class="cardfoot"><a href="http://www.w6sd.com" target="_blank" rel="noopener" class="more">More info ↗</a><button type="button" class="starbtn" data-star="sfvarc" aria-pressed="false">☆ Shortlist</button>
+      <label class="row" style="margin:0"><input type="checkbox" data-done="sfvarc"> Done</label></div>
+  </article>
+<article class="card" data-trip="skywarn" data-byg="1">
+    <div class="meta"><span class="pill p-cat">Sky &amp; space</span><span class="pill p-drive">10 min</span><span class="pill p-fit">Troop</span><span class="pill p-stay">Day</span><span class="pill p-cost">Free</span></div>
+    <h3>SKYWARN weather spotter training</h3>
+    <div class="months" aria-label="Best months"><span class="on" title="Jan">J</span><span class="on" title="Feb">F</span><span class="on" title="Mar">M</span><span class="on" title="Apr">A</span><span class="on" title="May">M</span><span class="on" title="Jun">J</span><span class="on" title="Jul">J</span><span class="on" title="Aug">A</span><span class="on" title="Sep">S</span><span class="on" title="Oct">O</span><span class="on" title="Nov">N</span><span class="on" title="Dec">D</span></div>
+    <p>The National Weather Service's official storm spotter course is online, and anyone can become a volunteer spotter. A natural fit for the Weather merit badge.</p>
+    <p class="know">Take the SKYWARN course on MetEd (account needed). NWS Los Angeles is revising its local classes; email lox.spotter@noaa.gov to ask about a group session.</p>
+    
+    
+    
+    <div class="badges"><span class="badge">Weather</span></div>
+    
+    
+    <div class="cardfoot"><a href="https://www.weather.gov/lox/spotter" target="_blank" rel="noopener" class="more">More info ↗</a><button type="button" class="starbtn" data-star="skywarn" aria-pressed="false">☆ Shortlist</button>
+      <label class="row" style="margin:0"><input type="checkbox" data-done="skywarn"> Done</label></div>
+  </article>
+<article class="card" data-trip="wildlifelc" data-byg="1">
+    <div class="meta"><span class="pill p-cat">Wildlife &amp; nature</span><span class="pill p-ter">City</span><span class="pill p-drive">15 min</span><span class="pill p-fit">Troop + pack</span><span class="pill p-stay">Day</span><span class="pill p-cost">$$ · $15–60/person</span></div>
+    <h3>Wildlife Learning Center (Sylmar)</h3>
+    <div class="months" aria-label="Best months"><span class="on" title="Jan">J</span><span class="on" title="Feb">F</span><span class="on" title="Mar">M</span><span class="on" title="Apr">A</span><span class="on" title="May">M</span><span class="on" title="Jun">J</span><span class="on" title="Jul">J</span><span class="on" title="Aug">A</span><span class="on" title="Sep">S</span><span class="on" title="Oct">O</span><span class="on" title="Nov">N</span><span class="on" title="Dec">D</span></div>
+    <p>Rescued exotic animals, from sloths and porcupines to armadillos and monkeys, 15 minutes from Van Nuys.</p>
+    <p class="know">Daily 10–5; $17, kids 15 and under $15. Private tours and up-close encounters cost more; book ahead.</p>
+    
+    
+    
+    <div class="badges"><span class="badge">Mammal Study</span></div>
+    <p class="noa">National Outdoor Badges: Conservation</p>
+    
+    <div class="cardfoot"><a href="https://www.timeout.com/los-angeles/attractions/wildlife-learning-center" target="_blank" rel="noopener" class="more">More info ↗</a><button type="button" class="starbtn" data-star="wildlifelc" aria-pressed="false">☆ Shortlist</button>
+      <label class="row" style="margin:0"><input type="checkbox" data-done="wildlifelc"> Done</label></div>
+  </article>
+<article class="card" data-trip="archery" data-byg="1">
+    <div class="meta"><span class="pill p-cat">Craft &amp; skills</span><span class="pill p-ter">City</span><span class="pill p-drive">15 min</span><span class="pill p-fit">Troop + pack</span><span class="pill p-stay">Day</span><span class="pill p-cost">Free</span></div>
+    <h3>Free beginner archery</h3>
+    <div class="months" aria-label="Best months"><span class="on" title="Jan">J</span><span class="on" title="Feb">F</span><span class="on" title="Mar">M</span><span class="on" title="Apr">A</span><span class="on" title="May">M</span><span class="on" title="Jun">J</span><span class="on" title="Jul">J</span><span class="on" title="Aug">A</span><span class="on" title="Sep">S</span><span class="on" title="Oct">O</span><span class="on" title="Nov">N</span><span class="on" title="Dec">D</span></div>
+    <p>Volunteer clubs teach free beginner classes: Woodley Park in the Valley, Rancho Park, and Pasadena's Lower Arroyo range.</p>
+    <p class="know">Classes are first-come; arrive early. Ages 8+.</p>
+    
+    
+    
+    <div class="badges"><span class="badge">Archery</span></div>
+    
+    <span class="combo-tag">Part of: Valley staycation</span>
+    <div class="cardfoot"><a href="https://www.timeout.com/los-angeles/things-to-do/free-archery-lessons" target="_blank" rel="noopener" class="more">More info ↗</a><button type="button" class="starbtn" data-star="archery" aria-pressed="false">☆ Shortlist</button>
+      <label class="row" style="margin:0"><input type="checkbox" data-done="archery"> Done</label></div>
+  </article>
+<article class="card" data-trip="ifly" data-byg="1">
+    <div class="meta"><span class="pill p-cat">Sky &amp; space</span><span class="pill p-ter">City</span><span class="pill p-drive">15 min</span><span class="pill p-fit">Troop</span><span class="pill p-stay">Day</span><span class="pill p-cost">$$$ · over $60/person</span></div>
+    <h3>Indoor skydiving</h3>
+    <div class="months" aria-label="Best months"><span class="on" title="Jan">J</span><span class="on" title="Feb">F</span><span class="on" title="Mar">M</span><span class="on" title="Apr">A</span><span class="on" title="May">M</span><span class="on" title="Jun">J</span><span class="on" title="Jul">J</span><span class="on" title="Aug">A</span><span class="on" title="Sep">S</span><span class="on" title="Oct">O</span><span class="on" title="Nov">N</span><span class="on" title="Dec">D</span></div>
+    <p>Fly in a vertical wind tunnel at Universal CityWalk, minutes from the Valley.</p>
+    <p class="know">Age and weight rules apply; group packages available.</p>
+    
+    
+    
+    <div class="badges"><span class="badge">Aviation</span><span class="badge">Weather</span></div>
+    
+    
+    <div class="cardfoot"><a href="https://www.iflyworld.com/" target="_blank" rel="noopener" class="more">More info ↗</a><button type="button" class="starbtn" data-star="ifly" aria-pressed="false">☆ Shortlist</button>
+      <label class="row" style="margin:0"><input type="checkbox" data-done="ifly"> Done</label></div>
+  </article>
+<article class="card" data-trip="r_gline" data-byg="1">
+    <div class="meta"><span class="pill p-cat">Urban treks</span><span class="pill p-ter">City</span><span class="pill p-drive">15 min</span><span class="pill p-fit">Troop + pack</span><span class="pill p-stay">Day</span><span class="pill p-cost">Free</span><span class="pill p-miles">20 mi</span></div>
+    <h3>G Line Bikeway (Chatsworth to Sepulveda)</h3>
+    <div class="months" aria-label="Best months"><span class="on" title="Jan">J</span><span class="on" title="Feb">F</span><span class="on" title="Mar">M</span><span class="on" title="Apr">A</span><span class="on" title="May">M</span><span class="on" title="Jun">J</span><span class="on" title="Jul">J</span><span class="on" title="Aug">A</span><span class="on" title="Sep">S</span><span class="on" title="Oct">O</span><span class="on" title="Nov">N</span><span class="on" title="Dec">D</span></div>
+    <p>A dedicated bike path along the Valley's busway, right in your backyard.</p>
+    <p class="know">The 1.4-mile section between Sepulveda Blvd and Tyrone Ave is closed for station construction until about Dec 2027, so turn around at Sepulveda to stay on paths. Watch for street crossings.</p>
+    <p class="route"><b>Ride:</b> Chatsworth station → Canoga → Reseda → Balboa / Sepulveda Basin paths → Turn around at Sepulveda Blvd</p><p class="phone"><b>Getting there:</b> Start at Chatsworth station (Browns Creek path connects there)</p>
+    
+    
+    <div class="badges"><span class="badge">Cycling</span></div>
+    <p class="noa">National Outdoor Badges: Hiking · Riding</p>
+    
+    <div class="cardfoot"><a href="https://en.wikipedia.org/wiki/G_Line_Bikeway" target="_blank" rel="noopener" class="more">More info ↗</a><button type="button" class="starbtn" data-star="r_gline" aria-pressed="false">☆ Shortlist</button>
+      <label class="row" style="margin:0"><input type="checkbox" data-done="r_gline"> Done</label></div>
+  </article>
+<article class="card" data-trip="reinav" data-byg="1">
+    <div class="meta"><span class="pill p-cat">Craft &amp; skills</span><span class="pill p-drive">15 min</span><span class="pill p-fit">Troop</span><span class="pill p-stay">Day</span><span class="pill p-cost">$$ · $15–60/person</span></div>
+    <h3>REI Map &amp; Compass Navigation Workshop</h3>
+    <div class="months" aria-label="Best months"><span class="on" title="Jan">J</span><span class="on" title="Feb">F</span><span class="on" title="Mar">M</span><span class="on" title="Apr">A</span><span class="on" title="May">M</span><span class="on" title="Jun">J</span><span class="on" title="Jul">J</span><span class="on" title="Aug">A</span><span class="on" title="Sep">S</span><span class="on" title="Oct">O</span><span class="on" title="Nov">N</span><span class="on" title="Dec">D</span></div>
+    <p>A two-hour indoor map and compass class at REI Northridge.</p>
+    <p class="know">From $30 per person. Check the class page for dates and minimum age.</p>
+    
+    
+    
+    <div class="badges"><span class="badge">Orienteering</span></div>
+    <p class="noa">National Outdoor Badges: Hiking</p>
+    
+    <div class="cardfoot"><a href="https://www.rei.com/events/p/us-ca-northridge/a/outdoor-skills" target="_blank" rel="noopener" class="more">More info ↗</a><button type="button" class="starbtn" data-star="reinav" aria-pressed="false">☆ Shortlist</button>
+      <label class="row" style="margin:0"><input type="checkbox" data-done="reinav"> Done</label></div>
+  </article>
+<article class="card" data-trip="stoney" data-byg="1">
+    <div class="meta"><span class="pill p-cat">Rocks &amp; peaks</span><span class="pill p-ter">Mountain</span><span class="pill p-drive">20 min</span><span class="pill p-fit">Troop</span><span class="pill p-stay">Day</span><span class="pill p-cost">Free</span></div>
+    <h3>Stoney Point climbing</h3>
+    <div class="months" aria-label="Best months"><span class="on" title="Jan">J</span><span class="on" title="Feb">F</span><span class="on" title="Mar">M</span><span class="on" title="Apr">A</span><span class="on" title="May">M</span><span class="" title="Jun">J</span><span class="" title="Jul">J</span><span class="" title="Aug">A</span><span class="" title="Sep">S</span><span class="on" title="Oct">O</span><span class="on" title="Nov">N</span><span class="on" title="Dec">D</span></div>
+    <p>LA's free outdoor climbing area for 80+ years, where Royal Robbins and Yvon Chouinard learned. Bouldering and top-rope.</p>
+    <p class="know">Soft sandstone: stay off for several days after rain. Needs trained climbing supervision.</p>
+    
+    
+    
+    <div class="badges"><span class="badge">Climbing</span></div>
+    
+    <span class="combo-tag">Part of: Valley staycation</span>
+    <div class="cardfoot"><a href="https://www.climbing.com/places/portrait-of-an-american-crag/?scope=anon" target="_blank" rel="noopener" class="more">More info ↗</a><button type="button" class="starbtn" data-star="stoney" aria-pressed="false">☆ Shortlist</button>
+      <label class="row" style="margin:0"><input type="checkbox" data-done="stoney"> Done</label></div>
+  </article>
+<article class="card" data-trip="eagles" data-byg="1">
+    <div class="meta"><span class="pill p-cat">Sky &amp; space</span><span class="pill p-ter">City</span><span class="pill p-drive">20 min</span><span class="pill p-fit">Troop + pack</span><span class="pill p-stay">Day</span><span class="pill p-cost">Free</span></div>
+    <h3>EAA Young Eagles flights</h3>
+    <div class="months" aria-label="Best months"><span class="on" title="Jan">J</span><span class="on" title="Feb">F</span><span class="on" title="Mar">M</span><span class="on" title="Apr">A</span><span class="on" title="May">M</span><span class="on" title="Jun">J</span><span class="on" title="Jul">J</span><span class="on" title="Aug">A</span><span class="on" title="Sep">S</span><span class="on" title="Oct">O</span><span class="on" title="Nov">N</span><span class="on" title="Dec">D</span></div>
+    <p>Free airplane rides for ages 8–17 with volunteer pilots at Whiteman Airport in Pacoima.</p>
+    <p class="know">4th Saturday of the month, weather permitting. Contact Chapter 40 ahead for a group.</p>
+    
+    
+    
+    <div class="badges"><span class="badge">Aviation</span></div>
+    
+    <span class="combo-tag">Part of: Valley staycation</span>
+    <div class="cardfoot"><a href="https://www.flyingmag.com/?p=162869" target="_blank" rel="noopener" class="more">More info ↗</a><button type="button" class="starbtn" data-star="eagles" aria-pressed="false">☆ Shortlist</button>
+      <label class="row" style="margin:0"><input type="checkbox" data-done="eagles"> Done</label></div>
+  </article>
+<article class="card" data-trip="traveltown" data-byg="1">
+    <div class="meta"><span class="pill p-cat">Rails &amp; machines</span><span class="pill p-ter">City</span><span class="pill p-drive">20 min</span><span class="pill p-fit">Troop + pack</span><span class="pill p-stay">Day</span><span class="pill p-cost">Free</span></div>
+    <h3>Travel Town Museum</h3>
+    <div class="months" aria-label="Best months"><span class="on" title="Jan">J</span><span class="on" title="Feb">F</span><span class="on" title="Mar">M</span><span class="on" title="Apr">A</span><span class="on" title="May">M</span><span class="on" title="Jun">J</span><span class="on" title="Jul">J</span><span class="on" title="Aug">A</span><span class="on" title="Sep">S</span><span class="on" title="Oct">O</span><span class="on" title="Nov">N</span><span class="on" title="Dec">D</span></div>
+    <p>Steam locomotives and railcars to climb on in Griffith Park, plus a miniature train ride.</p>
+    <p class="know">Great for the pack; free entry.</p>
+    
+    
+    
+    <div class="badges"><span class="badge">Railroading</span></div>
+    
+    
+    <div class="cardfoot"><a href="https://www.traveltown.org/" target="_blank" rel="noopener" class="more">More info ↗</a><button type="button" class="starbtn" data-star="traveltown" aria-pressed="false">☆ Shortlist</button>
+      <label class="row" style="margin:0"><input type="checkbox" data-done="traveltown"> Done</label></div>
+  </article><!--/snap--></div>
+    </div>
+  </div>
+</section>
+
+<section role="tabpanel" id="hike" aria-labelledby="t-g-hb" hidden>
+  <h2 class="sech">Trail hikes</h2>
+  <p class="lead">Day hikes only (back to the car by evening). Overnight trips are on the Backpacking tab. Here you'll find the Hiking merit badge rules, a one-year plan that finishes the badge, and every day hike: short adventure hikes with a big payoff, then training hikes up to 20-milers.</p>
+  <div class="reqs">
+    <div class="req"><h3>Hiking merit badge</h3><ul>
+      <li>Four 10-mile hikes and one 20-mile hike, each on a different day, each continuous miles (short rests and one meal stop are fine; no overnight).</li>
+      <li>Before each: a written plan with route, gear and trail lunch, approved by the counselor.</li>
+      <li>After each: a short report (date, route, weather, what they saw, challenges).</li>
+      <li>Those hikes can count for rank but not for other merit badges.</li></ul>
+      <p class="noa">Requirements current as of October 5, 2026.</p></div>
+    <div class="req"><h3>Troop miles so far</h3>
+      <p>Adds up the 10- and 20-milers marked Done in this browser.</p>
+      <div class="mrow"><span>Hiking MB (60 mi)</span><span id="mbMi"></span></div><div class="meter"><span id="mbBar"></span></div>
+      <p class="noa">Each Scout still needs their own log; this is the troop's running total.</p></div>
+  </div>
+  <h2>One-year hiking plan</h2>
+  <p class="lead">Training hikes first, then the four 10-milers, finishing with the council's 20-mile hike in December. It adds up to about 110 miles: enough for the merit badge, and also the 100 miles for the National Outdoor Badge for Hiking (see Badges &amp; Awards).</p>
+  <div class="tablewrap"><table><thead><tr><th>Month</th><th>Hike</th><th>Counts as</th><th>Miles</th><th>Running total</th></tr></thead><tbody id="hikePlan"></tbody></table></div>
+  <h2 style="margin-top:28px">The hike ladder</h2>
+  <div id="ladder"></div>
+</section>
+<section role="tabpanel" id="urban" aria-labelledby="t-g-hb" hidden>
+  <h2 class="sech">Urban hikes &amp; bike paths</h2>
+  <p class="lead">Simple Saturday or Sunday treks across LA with interesting stops along the way, most starting and ending at a Metro station so you can ride home from somewhere new. Walks are 10+ miles; bike rides stay on dedicated bike paths. Walking mileages are approximate, so trace your route in a map app before you go.</p>
+  <div class="reqs">
+    <div class="req"><h3>Good to know</h3><ul>
+      <li>Metro allows bikes on trains; ride at off-peak times with a big group and split across cars.</li>
+      <li>A continuous 10-mile urban walk can count as a Hiking merit badge 10-miler; get the plan approved by the counselor first.</li>
+      <li>Bike miles count toward the National Outdoor Badge for Riding (Cycling merit badge plus 100 cycling miles).</li>
+      <li>Big group events to join: the <b>Big Parade</b> (each May, about 35 miles over two days, 80+ public stairways) and the <b>Great LA Walk</b> (pre-Thanksgiving weekend, about 18 miles from downtown to the ocean).</li></ul></div>
+  </div>
+  <h3 class="urbanh">Walks</h3>
+  <div class="grid" id="urbanWalks"></div>
+  <h3 class="urbanh">Bike-path rides</h3>
+  <div class="grid" id="urbanRides"></div>
+</section>
+
+
+<section role="tabpanel" id="city" aria-labelledby="t-city" hidden>
+  <h2>City Explorer</h2>
+  <p class="lead">Quirky, historic and hands-on LA spots for a den meeting outing or a patrol day, split by age. Many are in or near the Valley. Places already elsewhere in the Trailbook (Travel Town, Tar Pits, Endeavour, JPL, Petersen, the Japanese Garden) aren't repeated here.</p>
+  <h3 class="urbanh">Cub Scouts (elementary)</h3>
+  <div class="grid" id="cityCub"></div>
+  <h3 class="urbanh">Scouts BSA (teens)</h3>
+  <div class="grid" id="cityTeen"></div>
+  <div class="reqs" style="margin-top:24px">
+    <div class="req"><h3>Further reading: LA guidebooks</h3><p>Good places to dig for more ideas. We can't reproduce their lists, but they're worth a library hold.</p><ul>
+      <li><b>The Best Things to Do in Los Angeles: 1001 Ideas</b> (Joy Yoon): huge themed idea list; skim for kid-friendly and history picks.</li>
+      <li><b>100 Things to Do in Los Angeles Before You Die</b> (Danny Jensen &amp; Carrie Kim): bucket-list style; good for a "patrol challenge" list.</li>
+      <li><b>An Architectural Guidebook to Los Angeles</b> (David Gebhard &amp; Robert Winter): building-by-building; great for planning urban walks and the Architecture merit badge.</li>
+      <li><b>Exploring Southern California: 80 Outings for the Urban Adventurer</b> (William A. Hoffman): historic districts and lesser-known outings.</li>
+      <li><b>The Rough Guide to Los Angeles &amp; Southern California</b>: broad regional guide, useful for weekend combos farther out.</li>
+      <li><b>111 Shops in Los Angeles That You Must Not Miss</b> (Desa Philadelphia): mostly shopping; least useful for Scout outings.</li></ul></div>
+  </div>
+</section>
+
+<section role="tabpanel" id="bts" aria-labelledby="t-bts" hidden>
+  <h2>Behind the scenes</h2>
+  <p class="lead">Places normally off-limits, or special group experiences, sorted cheapest first. Prices are per person and come from current listings where we could find them; always confirm group rates when you book.</p>
+  <div class="chips" id="btsFilter" style="margin-bottom:16px"></div>
+  <div class="grid" id="btsOut"></div>
+</section>
+
+
+<section role="tabpanel" id="camps" aria-labelledby="t-camps" hidden>
+  <h2>Scout camps within 8 hours</h2>
+  <p class="lead">Council-run Scout camps you can drive to from the Valley, for summer camp or a different kind of weekend. Statuses changed a lot after fires and council property sales, so each card says what we could confirm. Most camps now open registration a year ahead.</p>
+  <div class="chips" id="campFilter" style="margin-bottom:16px"></div>
+  <div class="grid" id="campsOut"></div>
+</section>
+
+<section role="tabpanel" id="summer" aria-labelledby="t-g-adv" hidden>
+  <h2 class="sech">Summer camp finder</h2>
+  <p class="lead">Every camp offers the same merit badges. These are the outliers worth flying or driving for: a 165-mile horse drive, a real cattle drive, wrangling at Philmont, houseboats in a Louisiana swamp, dog sledding, an island camp, Yellowstone, the World Jamboree and more. Registration dates for all of them are in the Big Trip Planner below. Each card leads with the one thing you can't get anywhere else. Many fill by lottery, so watch the "when" line.</p>
+  <div class="chips" id="sumFilter" style="margin-bottom:16px"></div>
+  <div class="grid" id="summerOut"></div>
+</section>
+<section role="tabpanel" id="dates" aria-labelledby="t-g-adv" hidden>
+  <h2 class="sech">Big Trip Planner</h2>
+  <p class="lead">Every registration window, lottery and payment date for the big trips in this book, in date order, with a countdown. Dates marked "expected" follow last year's pattern; confirm on the linked page. Past dates drop off automatically.</p>
+  <div class="reqs">
+    <div class="req"><h3>Rolling windows</h3><ul>
+      <li><b>Recreation.gov wilderness and backcountry permits</b> (Cottonwood Lakes, Boy Scout Trail): open 6 months before your date.</li>
+      <li><b>San Gorgonio (SGWA) permits:</b> up to 90 days ahead.</li>
+      <li><b>Philmont crew treks and Cavalcade:</b> reservations open October 1, two years before your trek.</li>
+      <li><b>National bases (Summit, Northern Tier, Sea Base):</b> registration opens mid-January about 18 months ahead (January 2027 opens summer 2028) and fills fast.</li></ul></div>
+  </div>
+  <div class="tablewrap"><table><thead><tr><th>When</th><th>What</th><th>Trip</th><th>Countdown</th></tr></thead><tbody id="datesOut"></tbody></table></div>
+</section>
+
+
+
+<section role="tabpanel" id="bp" aria-labelledby="t-bp" hidden>
+  <h2>Backpacking</h2>
+  <p class="lead"><strong>Hiking</strong> is a day trip: out and back to the car by evening. <strong>Backpacking</strong> means sleeping on the trail and carrying all your food, water and shelter. These trips run from a first overnight to the summit of Mount Whitney, with what each trail camp actually has: sites, water, toilets, fire rings, tables, permits and a base camp nearby.</p>
+  <div class="scale" id="bpScale"></div>
+  <div id="bpOut"></div>
+  <p class="note">Trail camp details come from the Forest Service, NPS and trip reports, and they change after fires and storms. Call the ranger district before every trip. Backpacking miles and nights count toward the National Outdoor Badges for Hiking and Camping; overnight trips don't count as Hiking merit badge hikes.</p>
+</section>
+
+
+
+<section role="tabpanel" id="plan" aria-labelledby="t-plan" hidden>
+  <h2>Month by month</h2>
+  <p class="lead">Every option in the Trailbook that's in season for the month you pick. It's a menu, not a schedule. Star ☆ the ones worth putting in front of the patrol leaders' council, then open the Shortlist to print or copy them. Trips you've marked Done (✓) are dimmed, so it's easy to spot what the troop hasn't tried yet.</p>
+  <div class="mchips" id="mChips"></div>
+  <div class="menubar"><span id="mCount"></span><label class="row" style="margin:0"><input type="checkbox" id="mHide"> Hide trips we've done</label></div>
   <div id="mOut"></div>
   <details class="sample"><summary>Sample: what eight years with no repeats could look like</summary>
   <p class="lead">One way to use the menu: 96 months, one outing a month from January 2027 through December 2034, with no repeats, matched to each place's best season. Campouts and day adventures alternate, long drives land on holiday weekends, and each July is held for summer camp (move it to June or August to match your camp week), and the rest of summer gets the big trips. Trails closed by the Eaton Fire are held until they're scheduled to reopen. Treat it as a starting draft for the patrol leaders' council.</p>

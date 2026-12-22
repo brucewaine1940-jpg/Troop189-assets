@@ -23,7 +23,12 @@ with sync_playwright() as p:
         path = os.path.join(ROOT, page); s = open(path).read()
         s = re.sub(r'<div id="feat">.*?<!--/snap--></div>|<div id="feat"></div>', lambda m: f'<div id="feat">{feat}<!--/snap--></div>', s, count=1, flags=re.S)
         s = re.sub(r'<div class="grid" id="grid">.*?<!--/snap--></div>|<div class="grid" id="grid"></div>', lambda m: f'<div class="grid" id="grid">{cards}<!--/snap--></div>', s, count=1, flags=re.S)
-        s = re.sub(r'<span id="count">.*?</span><label', lambda m: f'<span id="count">{count}</span><label', s, count=1, flags=re.S)
+        # the count line: only on its own line, and only right before the List/Map switch (never across other markup)
+        s, n = re.subn(r'<span id="count">[^\n]*?</span>(?=<div class="viewtog")', lambda m: f'<span id="count">{count}</span>', s, count=1)
+        if not n: print("  (count line not found; left as is)")
+        before = open(path).read()
+        if abs(len(s) - len(before)) > 60000 or s.count("<section") != before.count("<section"):
+            sys.exit(f"{page}: snapshot would change the page too much; nothing written")
         open(path, "w").write(s); print(page, "snapshot:", feat.count('class="fcard"'), "picks,", cards.count("<article"), "cards")
     b.close()
 srv.shutdown()
