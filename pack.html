@@ -65,7 +65,45 @@ main .wrap{padding-block:20px 48px}
 @media (max-width:860px){.layout{grid-template-columns:minmax(0,1fr)}}
 .filters{display:flex;flex-direction:column;gap:14px;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px;position:sticky;top:calc(env(safe-area-inset-top,0px) + 64px)}
 @media (max-width:860px){.filters{position:static}}
-.filters label,.flabel{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);display:block;margin-bottom:4px}
+.filters label,.flabel{font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--ink);display:block;margin-bottom:6px}
+/* segmented pill toggles for the most-used filters (the select stays as the source of truth, visually hidden) */
+.vh{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{font:inherit;font-size:14px;font-weight:600;min-height:36px;padding:6px 12px;border:1px solid var(--line);border-radius:999px;background:var(--bg);color:var(--ink);cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--forest);border-color:var(--forest);color:var(--bg)}
+.chip{min-height:34px}
+input[type=search],select{min-height:42px}
+/* live result button */
+#showRes{font:inherit;font-weight:700;font-size:16px;border:0;border-radius:999px;padding:12px 18px;background:var(--blaze);color:#fff;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+#showRes:disabled{background:var(--line);color:var(--muted);box-shadow:none;cursor:default}
+@media (max-width:860px){#showRes{display:none}.filters.open #showRes{display:block;position:fixed;left:16px;right:16px;bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:20}}
+/* featured picks */
+.feat{margin:0 0 22px}
+.feat h2{font-family:var(--display);font-size:24px;margin:0 0 4px;letter-spacing:.01em}
+.feat .sub2{margin:0 0 12px;color:var(--muted);font-size:14px}
+.fgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+.fcard{display:flex;flex-direction:column;gap:6px;text-align:left;font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-left:5px solid var(--forest);border-radius:10px;padding:12px 14px;cursor:pointer}
+.fcard b{font-family:var(--display);font-size:20px;line-height:1.1}
+.fcard .fm{font-size:12.5px;color:var(--muted);font-family:var(--mono)}
+.fcard span.fw{font-size:14px}
+.allh{font-family:var(--display);font-size:24px;margin:6px 0 10px}
+.allh,#count,#grid .card{scroll-margin-top:84px}
+.resultbar select{width:auto;min-height:34px;padding:4px 8px;font-size:14px}
+/* motion: gentle, and off for people who ask for less motion */
+@media (prefers-reduced-motion:no-preference){
+  .card,.fcard{transition:transform .18s ease,box-shadow .18s ease,opacity .2s}
+  .card:hover,.fcard:hover{transform:translateY(-2px);box-shadow:0 8px 20px rgba(0,0,0,.09)}
+  .grid>.card,.fgrid>.fcard{animation:rise .32s ease both}
+  .grid>.card:nth-child(2),.fgrid>.fcard:nth-child(2){animation-delay:.03s}.grid>.card:nth-child(3),.fgrid>.fcard:nth-child(3){animation-delay:.06s}
+  .grid>.card:nth-child(4),.fgrid>.fcard:nth-child(4){animation-delay:.09s}.grid>.card:nth-child(5),.fgrid>.fcard:nth-child(5){animation-delay:.12s}
+  .grid>.card:nth-child(6),.fgrid>.fcard:nth-child(6){animation-delay:.15s}
+  section[role=tabpanel]:not([hidden]){animation:fadein .22s ease both}
+  .seg button,.chip,#showRes{transition:background .15s,color .15s,transform .1s}.seg button:active,.chip:active,#showRes:active{transform:scale(.97)}
+  .card.flash{animation:flash 1.4s ease}
+}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes fadein{from{opacity:0}to{opacity:1}}
+@keyframes flash{0%,60%{box-shadow:0 0 0 3px var(--blaze)}100%{box-shadow:none}}
 input[type=search],select{width:100%;font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}
 input[type=range]{width:100%;accent-color:var(--blaze)}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
@@ -265,9 +303,11 @@ nav.tabs a.navlink{font-family:var(--display);font-size:18px;font-weight:600;let
       <div class="fx"><label for="month">Good in this month</label><select id="month"><option value="">Any month</option></select></div>
       <div class="fx"><label for="drive">Max drive: <span id="driveOut"></span></label><input type="range" id="drive" min="15" max="240" step="15" value="240"></div>
       <button class="btn fx" id="reset">Clear filters</button>
+      <button type="button" id="showRes" class="fx">Show trips</button>
     </aside>
     <div>
-      <div class="resultbar"><span id="count"></span><span>Cost: Free · $ under $15/person · $$ $15–60 · $$$ over $60</span></div>
+      <div id="feat"></div>
+      <div class="resultbar"><span id="count"></span><label class="row" style="margin:0;gap:6px">Sort <select id="sort"><option value="season">Best this month</option><option value="drive">Drive time</option><option value="cost">Cost</option><option value="name">Name A–Z</option></select></label><span>Cost: Free · $ under $15/person · $$ $15–60 · $$$ over $60</span></div>
       <div class="grid" id="grid"></div>
     </div>
   </div>
@@ -425,7 +465,7 @@ const fmtDrive=m=>m<60?m+" min":String(Math.round(m/15)/4)+" hr";
 function card(i){
   const stretch=i.drive>150, old=OLDER8.has(i.id);
   const warn=i.status==="closed"?`<span class="pill p-warn">Closed until ${i.opens}</span>`:i.status==="check"?`<span class="pill p-warn">Check status</span>`:"";
-  return `<article class="card${done.has(i.id)?" done":""}">
+  return `<article class="card${done.has(i.id)?" done":""}" data-trip="${i.id}">
     <div class="meta"><span class="pill p-cat">${i.cat}</span><span class="pill ${stretch?"p-stretch":"p-drive"}">${fmtDrive(i.drive)}${stretch?" · Long drive":""}</span><span class="pill p-stay">${i.stay==="Overnight"?"Unique overnight":i.stay==="Campout"?"Pack campout":"Day trip"}</span><span class="pill p-cost">${i.cost}</span>${i.miles?`<span class="pill p-miles">${i.miles} mi</span>`:""}<span class="pill p-age${old?"":" all"}">${old?"Older Cubs (8+)":"All Cubs"}</span>${warn}</div>
     <h3>${i.name}</h3>
     <div class="months" aria-label="Best months">${M.map((m,k)=>`<span class="${i.months.includes(k+1)?"on":""}" title="${m}">${m[0]}</span>`).join("")}</div>
@@ -437,13 +477,31 @@ function card(i){
   </article>`}
 document.addEventListener("change",e=>{const id=e.target.dataset&&e.target.dataset.done;if(!id)return;e.target.checked?done.add(id):done.delete(id);store.set("tb-done",[...done]);renderAll();renderMenu()});
 // ---------- explore ----------
-const st={q:"",cats:new Set(),stay:"",age:"",cost:"",month:"",drive:240};
+const st={q:"",cats:new Set(),stay:"",age:"",cost:"",month:"",drive:240,sort:"season"};
+const SEG={stay:[["","Any"],["Day","Day trip"],["Campout","Pack campout"],["Overnight","Unique overnight"]],age:[["","All trips"],["all","Good for all Cubs (5+)"]],cost:[["","Any"],["Free","Free"],["$","$ (under $15)"],["$$","$$ (under $60)"]]};
+Object.entries(SEG).forEach(([id,opts])=>{const sel=$("#"+id);if(!sel)return;sel.classList.add("vh");sel.tabIndex=-1;
+  const g=document.createElement("div");g.className="seg";g.dataset.for=id;g.setAttribute("role","group");g.setAttribute("aria-label",sel.closest(".fx").querySelector("label").textContent);
+  opts.forEach(([v,t])=>{const b=document.createElement("button");b.type="button";b.dataset.v=v;b.textContent=t;b.onclick=()=>{st[id]=v;sel.value=v;render()};g.append(b)});
+  sel.after(g)});
+function syncSeg(){document.querySelectorAll(".seg").forEach(g=>g.querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",String((st[g.dataset.for]||"")===b.dataset.v))))}
+const NOW_M=new Date().getMonth()+1, MONTHN=["January","February","March","April","May","June","July","August","September","October","November","December"];
+const isOpen=i=>{const s=(typeof STATUS!=="undefined"&&STATUS[i.id])||{};return !(i.status==="closed"||i.status==="check"||s.s==="closed"||s.s==="check")};
+const filtersOn=()=>!!(st.q.trim()||st.cats.size||st.stay||st.age||st.cost||st.month||+st.drive<240);
+function featured(){const seen=new Set(),out=[];
+  PACK.filter(i=>i.months.includes(NOW_M)&&isOpen(i)&&i.drive<=75&&!done.has(i.id)&&!OLDER8.has(i.id))
+    .sort((a,b)=>COSTR[a.cost]-COSTR[b.cost]||a.drive-b.drive)
+    .forEach(i=>{if(out.length<6&&!seen.has(i.cat)){seen.add(i.cat);out.push(i)}});return out}
+function fcard(i){return `<button type="button" class="fcard" data-go="${i.id}"><span class="fm">${i.cat} · ${fmtDrive(i.drive)} · ${i.cost}</span><b>${i.name}</b><span class="fw">${i.what.split(/(?<=\.)\s/)[0]}</span></button>`}
 const cats=[...new Set(PACK.map(i=>i.cat))];
 $("#catChips").innerHTML=cats.map(c=>`<button type="button" class="chip" data-cat="${c}" aria-pressed="false">${c}</button>`).join("");
 $("#month").innerHTML+=M.map((m,k)=>`<option value="${k+1}">${m}</option>`).join("");
 $("#catChips").onclick=e=>{const b=e.target.closest(".chip");if(!b)return;const c=b.dataset.cat;st.cats.has(c)?st.cats.delete(c):st.cats.add(c);b.setAttribute("aria-pressed",st.cats.has(c));render()};
-["q","stay","age","cost","month","drive"].forEach(k=>$("#"+k).addEventListener("input",e=>{st[k]=e.target.value;render()}));
-$("#reset").onclick=()=>{Object.assign(st,{q:"",cats:new Set(),stay:"",age:"",cost:"",month:"",drive:240});["q","stay","age","cost","month"].forEach(k=>$("#"+k).value="");$("#drive").value=240;document.querySelectorAll("#catChips .chip").forEach(b=>b.setAttribute("aria-pressed","false"));render()};
+["q","stay","age","cost","month","drive","sort"].forEach(k=>$("#"+k).addEventListener("input",e=>{st[k]=e.target.value;render()}));
+$("#reset").onclick=()=>{Object.assign(st,{q:"",cats:new Set(),stay:"",age:"",cost:"",month:"",drive:240});$("#sort").value=st.sort;["q","stay","age","cost","month"].forEach(k=>$("#"+k).value="");$("#drive").value=240;document.querySelectorAll("#catChips .chip").forEach(b=>b.setAttribute("aria-pressed","false"));render()};
+document.addEventListener("load",e=>{if(e.target.tagName==="SCRIPT"&&/trailbook-contact/.test(e.target.src))render()},true);
+$("#feat").addEventListener("click",e=>{const b=e.target.closest("[data-go]");if(!b)return;const c=document.querySelector(`#grid [data-trip="${b.dataset.go}"]`);if(!c)return;c.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"center"});c.classList.remove("flash");void c.offsetWidth;c.classList.add("flash")});
+$("#showRes").onclick=()=>{const f=document.querySelector(".filters");if(f.classList.contains("open")){f.classList.remove("open");const m=$("#moreF");m.setAttribute("aria-expanded","false");m.textContent="Show filters"}
+  const t=$("#feat").firstChild?$(".allh"):$("#count");(t||$("#grid")).scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"start"})};
 $("#moreF").onclick=e=>{const f=document.querySelector(".filters");const o=f.classList.toggle("open");e.target.setAttribute("aria-expanded",o);e.target.textContent=o?"Hide filters":"Show filters"};
 function render(){
   $("#driveOut").textContent=+st.drive>=240?"Any":fmtDrive(+st.drive);
@@ -451,8 +509,14 @@ function render(){
   const list=PACK.filter(i=>(!q||(i.name+" "+i.what+" "+i.know+" "+i.cat).toLowerCase().includes(q))
     &&(!st.cats.size||st.cats.has(i.cat))&&(!st.stay||i.stay===st.stay)&&(!st.age||!OLDER8.has(i.id))
     &&(!st.cost||COSTR[i.cost]<=COSTR[st.cost])&&(!st.month||i.months.includes(+st.month))
-    &&(+st.drive>=240||i.drive<=+st.drive)).sort((a,b)=>a.drive-b.drive);
-  $("#count").textContent=`${list.length} of ${PACK.length} trips · sorted by drive time`;
+    &&(+st.drive>=240||i.drive<=+st.drive))
+    .sort(st.sort==="drive"?(a,b)=>a.drive-b.drive:st.sort==="cost"?(a,b)=>COSTR[a.cost]-COSTR[b.cost]||a.drive-b.drive:st.sort==="name"?(a,b)=>a.name.localeCompare(b.name)
+      :(a,b)=>(isOpen(b)&&b.months.includes(NOW_M))-(isOpen(a)&&a.months.includes(NOW_M))||a.drive-b.drive);
+  syncSeg();
+  const F=filtersOn()?[]:featured();
+  $("#feat").innerHTML=F.length?`<section class="feat" aria-label="Good picks this month"><h2>Good picks for ${MONTHN[NOW_M-1]}</h2><p class="sub2">In season, open and within about an hour. Tap one to jump to its details.</p><div class="fgrid">${F.map(fcard).join("")}</div></section><h2 class="allh">All trips</h2>`:"";
+  $("#count").innerHTML=`<b>${list.length}</b> of ${PACK.length} trips`;
+  const sr=$("#showRes");if(sr){sr.textContent=list.length?`Show ${list.length} trip${list.length>1?"s":""}`:"No trips match";sr.disabled=!list.length}
   $("#grid").innerHTML=list.length?list.map(card).join(""):`<p class="empty">No trips match. Try clearing a filter.</p>`;
 }
 // ---------- other tabs ----------
