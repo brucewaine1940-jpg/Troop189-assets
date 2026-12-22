@@ -61,6 +61,12 @@ progress{width:100%}
     <p class="line" id="next"></p>
     <p class="line" id="pacechk"></p>
     <p class="line" id="sos" hidden></p>
+    <details id="ckBox" hidden><summary><b>Family check-in</b> <span class="hint" id="ckState"></span></summary>
+      <div class="btns" id="ckBtns"></div>
+      <div class="btns"><input id="ckText" maxlength="120" placeholder="Or type a short update (no Scouts' names)" style="flex:1;min-width:180px;padding:8px;border:1px solid var(--line);border-radius:8px;font:15px var(--body)"><button id="ckSend">Send</button></div>
+      <label class="hint"><input type="checkbox" id="ckLoc"> Add my location (the leader's phone, this message only)</label>
+      <p class="hint">Shows on the family page within a minute or two of reaching signal. Kept about 12 hours. No update just means no signal.</p>
+    </details>
     <div class="btns">
       <button class="primary" id="go">Start GPS</button>
       <button id="follow" hidden>Center on me</button>
@@ -233,6 +239,26 @@ function showList(){
   $("#txt").onclick=e=>{e.preventDefault();const t=shortPlan();
     if(navigator.share)navigator.share({text:t}).catch(()=>{});else location.href="sms:?&body="+encodeURIComponent(t)};
   $("#txt").title="A one-line plan (under 160 letters) that fits a text or satellite message";
+  // ---------- family check-ins (only when the leader turned them on for this trip) ----------
+  if(P.ck&&/^[\w-]{8,64}$/.test(P.ck)){
+    const OUT="hm-ck-out-"+P.ck;$("#ckBox").hidden=false;
+    const queue=()=>{try{return JSON.parse(localStorage.getItem(OUT)||"[]")}catch(e){return[]}},setQ=q=>{try{localStorage.setItem(OUT,JSON.stringify(q))}catch(e){}};
+    const state=()=>{const q=queue();$("#ckState").textContent=q.length?`(${q.length} waiting for signal)`:""};
+    async function flush(){let q=queue();while(q.length){const m=q[0];
+      try{const r=await fetch("https://ntfy.sh/",{method:"POST",body:JSON.stringify({topic:P.ck,message:m.text,title:P.n||"Hike",tags:m.ll?["round_pushpin"]:[],...(m.ll?{click:`https://www.google.com/maps?q=${m.ll}`}:{}),...(m.t?{}:{})})});if(!r.ok)throw 0}catch(e){break}
+      q.shift();setQ(q)}state();if(!q.length&&$("#ckState").dataset.sent){$("#ckState").textContent="(sent)"}}
+    function post(text){text=String(text||"").trim().slice(0,120);if(!text)return;
+      const ll=$("#ckLoc").checked&&me?me.getLatLng():null,t=new Date();
+      const msg=`${t.toLocaleTimeString([],{hour:"numeric",minute:"2-digit"})}: ${text}`+(ll?` (location ${ll.lat.toFixed(5)}, ${ll.lng.toFixed(5)})`:"");
+      setQ(queue().concat([{text:msg,ll:ll?`${ll.lat.toFixed(5)},${ll.lng.toFixed(5)}`:null}]));$("#ckLoc").checked=false;$("#ckState").dataset.sent="1";state();flush();
+      $("#ckState").textContent=navigator.onLine?"(sending…)":"(waiting for signal)";}
+    const nx=()=>{const s=stops.find(s=>s.d>prog-150&&s.d<prog+400);return s?`At ${s.n}`:null};
+    const presets=["Started hiking","__stop","Turning around","Running a bit late, all OK","Back at the cars","Delayed, will call when we have signal"];
+    $("#ckBtns").innerHTML=presets.map((p,i)=>`<button data-i="${i}">${p==="__stop"?"At the next stop":esc(p)}</button>`).join("");
+    $("#ckBtns").querySelectorAll("button").forEach(b=>b.onclick=()=>{const p=presets[+b.dataset.i];post(p==="__stop"?(nx()||`At mile ${(prog/MI).toFixed(1)}`):p)});
+    $("#ckSend").onclick=()=>{post($("#ckText").value);$("#ckText").value=""};
+    window.addEventListener("online",flush);setInterval(flush,60000);state();flush();
+  }
   window.addEventListener("online",()=>{$("#sub").dataset.off="";});
   window.addEventListener("offline",()=>{alertNow("amber","No signal. The map shows what was saved; GPS still works.")});
   update(true);
