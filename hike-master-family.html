@@ -63,6 +63,8 @@ footer{font-size:12px;color:var(--muted);margin-top:18px}
     <p class="muted" id="sumline"></p>
     <div id="alerts" aria-live="polite"></div>
     <div id="forecast" aria-live="polite"></div>
+    <div class="card" id="ckCard" hidden><h2>Updates from the trail</h2><ol id="ckList" style="margin:0;padding-left:18px"></ol>
+      <p class="muted" id="ckNote">No updates yet. Leaders post when they have signal; no update doesn't mean anything is wrong.</p></div>
     <p class="muted" id="alertNote">Checking for fire and weather warnings near the route…</p>
   </div>
 
@@ -172,6 +174,14 @@ const niceDate=d=>{if(!d)return"";const t=new Date(d+"T12:00:00");return isNaN(t
   // forecast for the trip date while the group is out, at the trailhead (hike-forecast.js)
   if(window.HMForecast&&P.date&&(P.th||path[0])){const mins=t=>{const m=String(t||"").match(/(\d+):(\d\d)\s*(AM|PM)?/i);if(!m)return null;let h=+m[1]%12;if(/pm/i.test(m[3]||""))h+=12;if(!m[3])h=+m[1];return h*60+ +m[2]};
     const th=P.th||path[0];HMForecast.run({pts:[[th[0],th[1],"the trailhead"]],date:P.date,from:mins(P.t0),to:mins(P.fin),days:P.days||1,group:/cub|lion|tiger|wolf|bear|webelos/i.test(P.grp||"")?"cub":/scout/i.test(P.grp||"")?"scout":"adult"},$("#forecast")).catch(()=>{})}
+  // family check-ins (only when the leader turned them on): read from ntfy.sh every minute while this page is open
+  if(P.ck&&/^[\w-]{8,64}$/.test(P.ck)){$("#ckCard").hidden=false;
+    const load=async()=>{try{const r=await fetch(`https://ntfy.sh/${P.ck}/json?poll=1&since=24h`);const t=await r.text();
+      const ms=t.split("\n").filter(Boolean).map(l=>{try{return JSON.parse(l)}catch(e){return null}}).filter(m=>m&&m.event==="message").sort((a,b)=>b.time-a.time);
+      if(ms.length){$("#ckList").innerHTML=ms.slice(0,30).map(m=>`<li><b>${esc(m.message)}</b>${m.click?` · <a href="${esc(m.click)}" target="_blank" rel="noopener">map</a>`:""}</li>`).join("");
+        $("#ckNote").textContent=`Checked ${new Date().toLocaleTimeString([],{hour:"numeric",minute:"2-digit"})}. Updates are kept about 12 hours.`}}
+      catch(e){$("#ckNote").textContent="Couldn't check for updates right now; this page tries again every minute."}};
+    load();setInterval(()=>{if(document.visibilityState==="visible")load()},60000);}
   // 3D preview of the same route
   if(path.length>1){const h=new URLSearchParams();h.set("n",P.n||"Route");h.set("p",P.p);if(P.s3)h.set("s",P.s3);$("#threeD").href="hike-master-3d.html#"+h.toString()}else $("#threeD").remove();
 })();

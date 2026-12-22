@@ -146,6 +146,8 @@ h3.sh{font:700 14px/1.2 var(--display);text-transform:uppercase;letter-spacing:.
 .verified{margin:8px 0;padding:8px 10px;border-radius:8px;background:#e3ece5;color:#1d4a33;font-size:14px;border:1px solid #b9d2c0}.verified button{margin-left:6px}
 .closure{margin:8px 0;padding:8px 10px;border-radius:8px;background:#fbe5dc;color:#7a2410;font-size:14px;border:1px solid #e3b3a3}.closure a{color:#7a2410;font-weight:700}
 #days th,#days td{border-bottom:1px solid var(--line);padding:4px 6px;text-align:left}#days .n{text-align:right}
+.chk{display:flex;gap:8px;align-items:flex-start;margin:10px 0 4px;font-size:15px}
+.chk input{margin-top:4px}
 </style>
 </head>
 <body>
@@ -292,6 +294,8 @@ h3.sh{font:700 14px/1.2 var(--display);text-transform:uppercase;letter-spacing:.
         <label class="fld">Back at trailhead by<input type="time" id="fBack"></label>
         <label class="fld">Call if not back by<input type="time" id="fLate"></label>
       </div>
+      <label class="chk"><input type="checkbox" id="fCheck"> Family check-ins (optional): leaders can post short updates from the trail ("At the falls", "Back at the cars") that show on the family page</label>
+      <p class="hint" id="fCheckNote" hidden>Updates go through ntfy.sh, a free message service, so the site needs no server. Anyone with this trip's family link can read them; they're kept about 12 hours. Leaders' words only: never Scouts' names or Scouts' locations. Make the family link after ticking this box, and use the same link for the On the trail page.</p>
       <label class="fld">Notes for families (optional)<textarea id="fNotes" maxlength="400" rows="3" placeholder="Pickup spot, what to pack, phone signal…"></textarea></label>
       <p class="hint">"Back by" starts at the planned finish plus 30 minutes, and "call if not back by" one hour after that; change them as you like. Names and numbers are remembered in this browser for next time. Adults only, never Scouts' names.</p>
       <div class="row"><button class="primary" id="famOpen">Open family page</button><button id="famCopy">Copy family link</button><button id="goOpen" title="GPS on the route, wrong-turn and turnaround alerts, and saving the trip for no-signal trailheads">On the trail (GPS, offline)</button></div>
@@ -1213,6 +1217,14 @@ function famDefaults(){
 }
 const t0Min=()=>toMin($("#t0").value);
 ["fBack","fLate","fTurn"].forEach(id=>$("#"+id).addEventListener("input",e=>e.target.dataset.touched="1"));
+// family check-ins (optional): one private, hard-to-guess ntfy.sh topic per trip, kept in this browser so every link for the trip uses the same one
+function checkinTopic(p){
+  const key=[$("#fDate").value,p[0].map(v=>v.toFixed(3)).join(","),p[p.length-1].map(v=>v.toFixed(3)).join(",")].join("|");
+  let all={};try{all=JSON.parse(localStorage.getItem("hm_checkins")||"{}")}catch(e){}
+  if(!all[key]){const b=new Uint8Array(16);crypto.getRandomValues(b);all[key]="hm"+[...b].map(x=>x.toString(36).padStart(2,"0")).join("").slice(0,24);
+    const ks=Object.keys(all);if(ks.length>40)delete all[ks[0]];try{localStorage.setItem("hm_checkins",JSON.stringify(all))}catch(e){}}
+  return all[key];
+}
 async function famLink(){
   const p=fullPath();if(p.length<2){alert("Plot a route first, then make the family page.");return null}
   const saved={};FAM_KEYS.forEach(k=>saved[k]=$("#"+k).value.trim());try{localStorage.setItem("hm_family",JSON.stringify(saved))}catch(e){}
@@ -1226,7 +1238,7 @@ async function famLink(){
     rating:$("#rating").style.display!=="none"?$("#rating").textContent.split(" · ")[0]:"",grp:P.lab.replace("…",""),
     stops:sched.list.map(s=>[s.t||"",s.n||"",mi(s.d),clock(s.eta),s.day,+s.ll[0].toFixed(5),+s.ll[1].toFixed(5)]),
     leader:pick("fLeadN","fLeadP"),adult2:pick("fA2N","fA2P"),home:pick("fHomeN","fHomeP"),notes:$("#fNotes").value.trim(),
-    ranger:c&&c.phone?{who:c.who||"",phone:c.phone}:null,p:enc(sp),
+    ranger:c&&c.phone?{who:c.who||"",phone:c.phone}:null,p:enc(sp),ck:$("#fCheck").checked?checkinTopic(p):undefined,
     s3:sched.list.filter(s=>s.t).map(s=>`${s.t}.${Math.round(s.d)}.${s.n||""}`).join("|")};
   const json=JSON.stringify(plan);let packed;
   try{const cs=new Blob([json]).stream().pipeThrough(new CompressionStream("deflate-raw"));const u=new Uint8Array(await new Response(cs).arrayBuffer());let b="";u.forEach(x=>b+=String.fromCharCode(x));packed="z"+btoa(b)}
@@ -1235,6 +1247,7 @@ async function famLink(){
   return new URL("hike-master-family.html#"+packed,location.href).href;
 }
 $("#famBtn").onclick=()=>{const b=$("#famBox");b.hidden=!b.hidden;if(!b.hidden){famDefaults();b.scrollIntoView({block:"nearest",behavior:"smooth"})}};
+$("#fCheck").addEventListener("change",()=>{$("#fCheckNote").hidden=!$("#fCheck").checked});
 $("#famOpen").onclick=async()=>{const u=await famLink();if(u)window.open(u,"_blank","noopener")};
 $("#goOpen").onclick=async()=>{const u=await famLink();if(u)window.open(u.replace("hike-master-family.html","hike-master-go.html"),"_blank","noopener")};
 $("#famCopy").onclick=async()=>{const u=await famLink();if(!u)return;try{await navigator.clipboard.writeText(u);$("#famMsg").textContent=`Copied (${u.length.toLocaleString()} characters). Paste it in a text or email to families.`}catch(e){prompt("Copy this family link:",u)}};
