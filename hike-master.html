@@ -149,17 +149,42 @@ h3.sh{font:700 14px/1.2 var(--display);text-transform:uppercase;letter-spacing:.
 .chk{display:flex;gap:8px;align-items:flex-start;margin:10px 0 4px;font-size:15px}
 .chk input{margin-top:4px}
 #trails [data-n].hov{background:#fbf1d3;border-radius:4px}
+/* readability pass (Dec 2026): bigger text, darker grays, larger targets, on screen only */
+@media screen{
+  :root{--muted:#47544c}
+  body{font-size:16px}
+  .hint,.msg,.fld,.kinds,.trails,.byg,.hk,.foot,.stoprow small,.wpedit label{font-size:14.5px;line-height:1.45}
+  .fld{color:#3b473f;margin:8px 0}
+  .stat span,.byg b,.park b.h,.elevsrc,.hk .cal,.hk .g label,.tag,.cue .t{font-size:13px}
+  .panel{padding:16px 18px}
+  details.sec>summary{padding:14px 16px}
+  button,.fld select,.fld input{min-height:44px}
+  .q{min-height:24px;width:24px;height:24px}
+  .startsteps{margin:10px 0 12px;padding:10px 12px 10px 34px;background:var(--forest-soft);border-radius:10px;font-size:15px;line-height:1.45}
+  .startsteps li{margin:4px 0}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+  .tripbar{position:sticky;bottom:-16px;z-index:5;margin:14px -18px -16px;padding:10px 14px;background:#fff;border-top:2px solid var(--forest);box-shadow:0 -4px 12px rgba(0,0,0,.08)}
+  .tb-sum{font-size:15px;margin-bottom:6px}
+  .tb-btns{display:flex;flex-wrap:wrap;gap:6px}
+  .tb-btns button{flex:1 1 auto;padding:8px 10px}
+}
+@media screen and (max-width:820px){.panel{overflow:visible}.tripbar{margin:14px -18px 0;padding:6px 8px}.tb-sum{font-size:14px;margin-bottom:4px}.tb-btns{flex-wrap:nowrap;gap:4px}.tb-btns button{flex:1 1 0;min-width:0;white-space:nowrap;font-size:14px;padding:6px 4px;min-height:40px}}
 </style>
 </head>
 <body>
-<header><h1>HIKE MASTER</h1><span class="sub">Trail planner · Angeles National Forest pilot</span><a href="hike-finder.html">Find a hike</a> <a href="trailbook.html">← Trailbook</a></header>
+<header><h1>HIKE MASTER</h1><span class="sub">Trail planner for Scout units · Southern California</span><a href="hike-finder.html">Find a hike</a> <a href="trailbook.html">← Trailbook</a></header>
 <div class="app">
 <div class="panel">
   <h2 id="ttl">Pick a trailhead</h2>
   <div class="print-only" id="printMeta"></div>
   <div class="print-only" id="printMap"></div>
   <select id="trip" class="noprint" aria-label="Trailhead"></select>
-  <p class="hint noprint">Or tap anywhere on the map to start from there.</p>
+  <ol class="startsteps noprint" id="startSteps">
+    <li><b>Pick a trailhead</b> in the list above, find one in <a href="hike-finder.html">Find a hike</a>, or tap the map where you'll start.</li>
+    <li><b>Pick a destination</b> in <i>1 · Plan the route</i>, or tap along the trail.</li>
+    <li><b>Set who's hiking and the date</b> in <i>2 · Pace</i>.</li>
+    <li><b>Take it with you</b>: print it, send families their page, and use it on the trail.</li>
+  </ol>
   <div id="status"></div>
   <div id="verified" aria-live="polite"></div>
   <div id="closures" aria-live="polite"></div>
@@ -185,7 +210,8 @@ h3.sh{font:700 14px/1.2 var(--display);text-transform:uppercase;letter-spacing:.
       <label class="tog"><input type="checkbox" id="oab"> Out and back</label>
       <button id="undo">Undo</button><button id="clear">Clear</button><button id="loop">Close the loop</button>
     </div>
-    <p class="hint">Or tap along the trail yourself; points snap to the trail. <b>Route not right?</b> Grab the orange line anywhere and drag it onto the trail you want (on a phone, tap the line to add a point, then drag the point). <b>Drag</b> a point to move it, <b>tap</b> it to name it, mark a stop or delete it.</p>
+    <p class="hint">Tap along the trail to add points; they snap to the trail. To change the route, drag the orange line onto the trail you want.</p>
+    <details class="sub"><summary>More route tips</summary><p class="hint"><b>Route not right?</b> Grab the orange line anywhere and drag it onto the trail you want (on a phone, tap the line to add a point, then drag the point). <b>Drag</b> a point to move it, <b>tap</b> it to name it, mark a stop or delete it.</p></details>
     <details class="sub"><summary>More route options</summary>
       <label class="fld">Route along<select id="mode">
         <option value="trails">Trails first, roads only if needed</option>
@@ -223,12 +249,16 @@ h3.sh{font:700 14px/1.2 var(--display);text-transform:uppercase;letter-spacing:.
     <div class="noprint">
     <label class="fld">Who's hiking<select id="group"></select></label>
     <label class="fld" id="mphRow" hidden>Speed on flat trail (mph)<input type="number" id="mph" min="0.5" max="4" step="0.1" value="1.5"></label>
-    <div class="grid3">
+    <div class="grid2">
+      <label class="fld">Start hiking<input type="time" id="t0" value="08:00"></label>
+      <label class="fld">Trip date<input type="date" id="tripDate"></label>
+    </div>
+    <details class="sub"><summary>More pace options (breaks)</summary>
+    <div class="grid2">
       <label class="fld">Rest every<select id="every"><option value="0">No auto breaks</option><option value="30">30 min</option><option value="45">45 min</option><option value="60" selected>1 hour</option><option value="90">1½ hours</option><option value="120">2 hours</option></select></label>
       <label class="fld">Break length<select id="blen"><option value="5">5 min</option><option value="10" selected>10 min</option><option value="15">15 min</option><option value="20">20 min</option></select></label>
-      <label class="fld">Start hiking<input type="time" id="t0" value="08:00"></label>
     </div>
-    <label class="fld">Trip date<input type="date" id="tripDate"></label>
+    </details>
     <p class="hint" id="paceNote"></p>
     </div>
     <h3 class="sh">Stops</h3>
@@ -323,7 +353,11 @@ h3.sh{font:700 14px/1.2 var(--display);text-transform:uppercase;letter-spacing:.
     <p><b>Leave a copy of this packet with someone at home.</b> In an emergency call 911 and give the trail name and the nearest trailhead.</p>
   </div>
 
-  <p class="foot">Trail lines © OpenStreetMap contributors (may be incomplete or out of date); official trails from the USDA Forest Service. Elevation from USGS 3DEP (Open-Meteo as a backup), so totals are estimates. Base maps: USGS The National Map, OpenTopoMap. Hiking times are starting estimates (flat-trail speed plus extra time for climbing and steep descents); adjust the group setting to match your Scouts. Always check closures before you go.</p>
+  <div class="tripbar noprint" id="tripbar" hidden>
+    <div class="tb-sum" id="tbSum"></div>
+    <div class="tb-btns"><button class="primary" id="tbPrint">Print</button><button id="tbFam">Family page</button><button id="tbGo">On the trail</button><button id="tbShare">Share</button></div>
+  </div>
+  <p class="foot"><b>Free planner made by Scout leaders.</b> Not an official Forest Service or Scouting America tool; check conditions with the land agency before every trip. Trail lines © OpenStreetMap contributors (may be incomplete or out of date); official trails from the USDA Forest Service. Elevation from USGS 3DEP (Open-Meteo as a backup), so totals are estimates. Base maps: USGS The National Map, OpenTopoMap. Hiking times are starting estimates (flat-trail speed plus extra time for climbing and steep descents); adjust the group setting to match your Scouts. Always check closures before you go.</p>
 </div>
 <div id="map"></div>
 </div>
@@ -1038,11 +1072,15 @@ function refresh(){
     r.textContent=`${lab} (rating ${Math.round(s)}) · about ${dur(sched.totalH)} with breaks for ${P.lab.replace("…","")} · ${sched.days>1?`${sched.days} days, `:""}${$("#oab").checked?"back at the trailhead":"done"} about ${clock(sched.end)}`;
   }
   $("#printMeta").textContent=`${P.lab.replace("…","")} · ${P.mph} mph pace · ${+$("#every").value?`breaks every ${$("#every").selectedOptions[0].text} for ${$("#blen").value} min`:"no automatic breaks"} · start ${clock(toMin($("#t0").value))} · ${mi(sched.tot)} mi${prof?", +"+ft(prof.g[prof.g.length-1])+" ft":""} · about ${dur(sched.totalH)}`;
-  drawProfile(sched);drawCue(sched);saveHash();schedulePrintMap();scheduleAlerts();scheduleForecast(sched,P);
+  drawProfile(sched);drawCue(sched);updateTripbar(sched);saveHash();schedulePrintMap();scheduleAlerts();scheduleForecast(sched,P);
 }
 // forecast for the trip date at the start and the high point, for the hours the group is out (hike-forecast.js)
 let fcT=null,fcKey="";
 function groupKind(P){const l=(P&&P.lab)||"";return /cub|lion|tiger|wolf|bear|webelos|arrow of light/i.test(l)?"cub":/scout/i.test(l)?"scout":"adult"}
+// the trip bar at the bottom of the panel, and the first-steps list until there's a route
+function updateTripbar(sched){const has=fullPath().length>=2;$("#startSteps").hidden=has;$("#tripbar").hidden=!has;if(!has)return;
+  const gain=prof?Math.round(prof.g[prof.g.length-1]*FT/10)*10:null,t=$("#sTime").textContent;
+  $("#tbSum").innerHTML=`<b>${$("#sMi").textContent} mi</b>${gain!=null?` · ${gain.toLocaleString()} ft climb`:""}${t&&t!=="–"?` · ${t}`:""}${sched&&sched.end!=null?` · back about ${clock(sched.end)}`:""}`}
 let ntKey="";
 function addDays(d,n){const t=new Date(d+"T12:00:00Z");t.setUTCDate(t.getUTCDate()+n);return t.toISOString().slice(0,10)}
 function scheduleNight(sched){const box=$("#night");if(!box||!window.HMNight)return;
@@ -1267,6 +1305,10 @@ async function famLink(){
   return new URL("hike-master-family.html#"+packed,location.href).href;
 }
 $("#famBtn").onclick=()=>{const b=$("#famBox");b.hidden=!b.hidden;if(!b.hidden){famDefaults();b.scrollIntoView({block:"nearest",behavior:"smooth"})}};
+$("#tbPrint").onclick=()=>$("#print").click();
+$("#tbShare").onclick=()=>$("#share").click();
+$("#tbGo").onclick=()=>$("#goOpen").click();
+$("#tbFam").onclick=()=>{const s=$("#secTake");s.open=true;if($("#famBox").hidden)$("#famBtn").click();$("#famBox").scrollIntoView({behavior:"smooth",block:"start"})};
 $("#fCheck").addEventListener("change",()=>{$("#fCheckNote").hidden=!$("#fCheck").checked});
 $("#famOpen").onclick=async()=>{const u=await famLink();if(u)window.open(u,"_blank","noopener")};
 $("#goOpen").onclick=async()=>{const u=await famLink();if(u)window.open(u.replace("hike-master-family.html","hike-master-go.html"),"_blank","noopener")};
