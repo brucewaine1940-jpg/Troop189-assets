@@ -161,6 +161,7 @@ h3.sh{font:700 14px/1.2 var(--display);text-transform:uppercase;letter-spacing:.
   <div id="verified" aria-live="polite"></div>
   <div id="closures" aria-live="polite"></div>
   <div id="alerts" aria-live="polite"></div>
+  <div id="forecast" aria-live="polite"></div>
   <div id="byg"></div>
 
   <details class="sec noprint" id="secRoute" open><summary><span class="n">1</span>Plan the route</summary>
@@ -223,6 +224,7 @@ h3.sh{font:700 14px/1.2 var(--display);text-transform:uppercase;letter-spacing:.
       <label class="fld">Break length<select id="blen"><option value="5">5 min</option><option value="10" selected>10 min</option><option value="15">15 min</option><option value="20">20 min</option></select></label>
       <label class="fld">Start hiking<input type="time" id="t0" value="08:00"></label>
     </div>
+    <label class="fld">Trip date<input type="date" id="tripDate"></label>
     <p class="hint" id="paceNote"></p>
     </div>
     <h3 class="sh">Stops</h3>
@@ -322,6 +324,7 @@ h3.sh{font:700 14px/1.2 var(--display);text-transform:uppercase;letter-spacing:.
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="hike-alerts.js"></script>
+<script src="hike-forecast.js"></script>
 <script src="hike-closures.js"></script>
 <script src="verified-routes.js"></script>
 <script src="trailbook-data.js"></script>
@@ -1017,8 +1020,18 @@ function refresh(){
     r.textContent=`${lab} (rating ${Math.round(s)}) · about ${dur(sched.totalH)} with breaks for ${P.lab.replace("…","")} · ${sched.days>1?`${sched.days} days, `:""}${$("#oab").checked?"back at the trailhead":"done"} about ${clock(sched.end)}`;
   }
   $("#printMeta").textContent=`${P.lab.replace("…","")} · ${P.mph} mph pace · ${+$("#every").value?`breaks every ${$("#every").selectedOptions[0].text} for ${$("#blen").value} min`:"no automatic breaks"} · start ${clock(toMin($("#t0").value))} · ${mi(sched.tot)} mi${prof?", +"+ft(prof.g[prof.g.length-1])+" ft":""} · about ${dur(sched.totalH)}`;
-  drawProfile(sched);drawCue(sched);saveHash();schedulePrintMap();scheduleAlerts();
+  drawProfile(sched);drawCue(sched);saveHash();schedulePrintMap();scheduleAlerts();scheduleForecast(sched,P);
 }
+// forecast for the trip date at the start and the high point, for the hours the group is out (hike-forecast.js)
+let fcT=null,fcKey="";
+function groupKind(P){const l=(P&&P.lab)||"";return /cub|lion|tiger|wolf|bear|webelos|arrow of light/i.test(l)?"cub":/scout/i.test(l)?"scout":"adult"}
+function scheduleForecast(sched,P){clearTimeout(fcT);fcT=setTimeout(()=>{const p=fullPath(),box=$("#forecast");
+  if(!window.HMForecast||p.length<2||!$("#tripDate").value){box.innerHTML="";fcKey="";return}
+  const pts=[[p[0][0],p[0][1],"the start"]];
+  if(prof&&elev&&elev.pts){const z=prof.z,i=z.indexOf(Math.max(...z));if(z[i]-z[0]>150)pts.push([elev.pts[i][0],elev.pts[i][1],"the high point"])}
+  const o={pts,date:$("#tripDate").value,from:toMin($("#t0").value),to:sched.end,days:sched.days,group:groupKind(P)};
+  const k=JSON.stringify([o.pts.map(q=>[q[0].toFixed(2),q[1].toFixed(2)]),o.date,o.from,Math.round(o.to/15),o.days,o.group]);if(k===fcKey)return;fcKey=k;
+  HMForecast.run(o,box).catch(()=>{})},1500)}
 // fire and weather alerts near the route: checked a few seconds after the route settles, again only when it moves somewhere new
 let alertKey="",alertT=0;
 function checkVerified(){
@@ -1068,6 +1081,8 @@ function redraw(){
   if(p.length<2){elev=null;prof=null;showElev()}
 }
 ["#group","#mph","#every","#blen","#t0"].forEach(s=>$(s).addEventListener("change",()=>{$("#mphRow").hidden=$("#group").value!=="custom";refresh()}));
+$("#tripDate").addEventListener("change",()=>{if($("#tripDate").value)$("#fDate").value=$("#tripDate").value;refresh()});
+$("#fDate").addEventListener("change",()=>{if($("#fDate").value&&$("#fDate").value!==$("#tripDate").value){$("#tripDate").value=$("#fDate").value;refresh()}});
 
 // ---------- elevation ----------
 function sample(p,maxPts){const tot=pathLen(p);if(tot===0)return[];const step=Math.max(tot/(maxPts-1),25);const out=[[...p[0],0]];let acc=0,next=step;
@@ -1188,6 +1203,7 @@ const fromHHMM=v=>v?clock(toMin(v)):"";
 function famDefaults(){
   let saved={};try{saved=JSON.parse(localStorage.getItem("hm_family")||"{}")}catch(e){}
   FAM_KEYS.forEach(k=>{if(!$("#"+k).value&&saved[k])$("#"+k).value=saved[k]});
+  if(!$("#fDate").value&&$("#tripDate").value)$("#fDate").value=$("#tripDate").value;
   if(!$("#fDate").value){const d=new Date();d.setDate(d.getDate()+((6-d.getDay()+7)%7||7));$("#fDate").value=d.toISOString().slice(0,10)}
   const sched=schedule(),endMin=sched.end;
   if(!$("#fBack").dataset.touched)$("#fBack").value=hhmm(Math.ceil((endMin+30)/15)*15);
@@ -1441,6 +1457,7 @@ function saveHash(){const h=new URLSearchParams();if(tripId)h.set("trip",tripId)
   if(pins.length)h.set("x",pins.map(s=>`${s.t}~${s.ll[0].toFixed(5)}~${s.ll[1].toFixed(5)}~${s.n}`).join("|"));
   if(noAuto.length)h.set("na",enc(noAuto));
   if($("#mode").value!=="trails")h.set("m",$("#mode").value);h.set("g",$("#group").value);if($("#group").value==="custom")h.set("mph",$("#mph").value);h.set("ev",$("#every").value);h.set("bl",$("#blen").value);h.set("t0",$("#t0").value);
+  if($("#tripDate").value)h.set("dt",$("#tripDate").value);
   if(hikeId)h.set("hid",hikeId);
   history.replaceState(null,"","#"+h.toString());checkVerified()}
 // the ID that goes on the forms: the Find a hike ID (marked "changed" if the route was edited), else the Trailbook trip ID; a route drawn from scratch has no ID, so its link goes instead
@@ -1468,6 +1485,7 @@ $("#share").onclick=async()=>{try{await navigator.clipboard.writeText(location.h
   if(h.get("ev")!=null&&[...$("#every").options].some(o=>o.value===h.get("ev")))$("#every").value=h.get("ev");
   if(h.get("bl")&&[...$("#blen").options].some(o=>o.value===h.get("bl")))$("#blen").value=h.get("bl");
   if(/^\d\d:\d\d$/.test(h.get("t0")||""))$("#t0").value=h.get("t0");
+  if(/^\d{4}-\d\d-\d\d$/.test(h.get("dt")||""))$("#tripDate").value=h.get("dt");
   const r=h.get("r"),x=h.get("x"),na=h.get("na"),tp=h.get("t");
   if(id&&COORDS[id]){$("#trip").value=id;setStart(COORDS[id].ll,id);}
   if(r){const pts=dec(r);if(!id&&pts.length)setStart(pts[0],"");
