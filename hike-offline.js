@@ -32,7 +32,13 @@
     await register(); await navigator.serviceWorker.ready;
     try { if (navigator.storage && navigator.storage.persist) await navigator.storage.persist(); } catch (e) { }
     const tiles = tilesFor(o.path, o.stops).slice(0, 3000);
-    const pages = [o.go, o.family, "hike-master-go.html", "hike-master-family.html", "hike-offline.js", "hike-alerts.js", "hike-forecast.js",
+    // terrain for "Name the peaks" at the far point: 40 km around it at zoom 11, 3.6 km at zoom 13 (about 50 small tiles)
+    const dem = [];
+    for (const p of (o.peakSpots || [])) for (const [z, r] of [[11, 42000], [13, 3600]]) {
+      const dLat = r / 111320, dLon = r / (111320 * Math.cos(p[0] * Math.PI / 180));
+      for (let x = tx(p[1] - dLon, z); x <= tx(p[1] + dLon, z); x++) for (let y = ty(p[0] + dLat, z); y <= ty(p[0] - dLat, z); y++) dem.push(`https://s3.amazonaws.com/elevation-tiles-prod/terrarium/${z}/${x}/${y}.png`);
+    }
+    const pages = [o.go, o.family, "hike-master-go.html", "hike-master-family.html", "hike-master-peaks.html", "hikes/peaks.json", "hike-offline.js", "hike-alerts.js", "hike-forecast.js",
       "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css", "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"].filter(Boolean);
     const shell = await caches.open("hm-shell-hm-v1"), tc = await caches.open("hm-tiles");
     for (const u of pages) { try { const r = await fetch(u.split("#")[0], { cache: "reload" }); if (r.ok) await shell.put(u.split("#")[0], r); } catch (e) { } }
@@ -47,6 +53,7 @@
       }
     }
     await Promise.all(Array.from({ length: 6 }, worker));
+    for (const u of dem) { try { if (!(await tc.match(u))) { const r = await fetch(u, { mode: "cors" }); if (r.ok) await tc.put(u, r); } } catch (e) { } }
     let est = null; try { est = navigator.storage && navigator.storage.estimate ? await navigator.storage.estimate() : null; } catch (e) { }
     const rec = { n: o.name || "Trip", date: o.date || "", go: o.go, family: o.family, saved: new Date().toISOString(), tiles: tiles.length, failed };
     keep([rec, ...list().filter(t => t.go !== o.go)]);

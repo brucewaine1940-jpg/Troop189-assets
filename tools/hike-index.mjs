@@ -189,6 +189,16 @@ for (const p of points) {
   const k = DEST(t);
   if (k && t.name && !/^(private|no)$/.test(t.access || "")) { const n = nearest(p.ll, SNAP_DEST_M); if (n) dests.push({ ll: p.ll, node: n.i, name: t.name, k, ele: parseFloat(t.ele) || null, am: k === "camp" ? campInfo(t) : undefined }); }
 }
+// every named peak, for the skyline view (hike-master-peaks.html): [name, lat, lon, elevation m or null]
+{
+  const seen = new Set(), pk = [];
+  for (const p of points) { const t = p.t; if (t.natural !== "peak" || !t.name) continue; const k = t.name + "|" + p.ll.map(v => v.toFixed(3)).join(); if (seen.has(k)) continue; seen.add(k);
+    const e = parseFloat(String(t.ele || "").replace(",", ".")); pk.push([t.name, +p.ll[0].toFixed(5), +p.ll[1].toFixed(5), isFinite(e) && e > -100 && e < 5000 ? Math.round(e) : null]); }
+  pk.sort((a, b) => a[1] - b[1] || a[2] - b[2]);
+  fs.mkdirSync(path.dirname(OUT), { recursive: true });
+  fs.writeFileSync(path.join(path.dirname(OUT), "peaks.json"), JSON.stringify({ built: new Date().toISOString().slice(0, 10), credit: "Peaks © OpenStreetMap contributors (ODbL)", peaks: pk }) + "\n");
+  console.log(`wrote ${pk.length} named peaks`);
+}
 // parking lots inside a park
 for (const p of points) {
   const t = p.t; if (t.amenity !== "parking" || /^(private|no|customers|permit)$/.test(t.access || "")) continue;
