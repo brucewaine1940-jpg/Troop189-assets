@@ -63,6 +63,7 @@ footer{font-size:12px;color:var(--muted);margin-top:18px}
     <p class="muted" id="sumline"></p>
     <div id="alerts" aria-live="polite"></div>
     <div id="forecast" aria-live="polite"></div>
+    <div id="night" aria-live="polite"></div>
     <div class="card" id="ckCard" hidden><h2>Updates from the trail</h2><ol id="ckList" style="margin:0;padding-left:18px"></ol>
       <p class="muted" id="ckNote">No updates yet. Leaders post when they have signal; no update doesn't mean anything is wrong.</p></div>
     <p class="muted" id="alertNote">Checking for fire and weather warnings near the route…</p>
@@ -107,6 +108,7 @@ footer{font-size:12px;color:var(--muted);margin-top:18px}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" crossorigin="anonymous"></script>
 <script src="hike-alerts.js"></script>
 <script src="hike-forecast.js"></script>
+<script src="hike-night.js"></script>
 <script src="hike-offline.js"></script>
 <script>
 // The whole plan travels in the link (after #), packed by the planner; nothing is stored on a server.
@@ -174,6 +176,10 @@ const niceDate=d=>{if(!d)return"";const t=new Date(d+"T12:00:00");return isNaN(t
   // forecast for the trip date while the group is out, at the trailhead (hike-forecast.js)
   if(window.HMForecast&&P.date&&(P.th||path[0])){const mins=t=>{const m=String(t||"").match(/(\d+):(\d\d)\s*(AM|PM)?/i);if(!m)return null;let h=+m[1]%12;if(/pm/i.test(m[3]||""))h+=12;if(!m[3])h=+m[1];return h*60+ +m[2]};
     const th=P.th||path[0];HMForecast.run({pts:[[th[0],th[1],"the trailhead"]],date:P.date,from:mins(P.t0),to:mins(P.fin),days:P.days||1,group:/cub|lion|tiger|wolf|bear|webelos/i.test(P.grp||"")?"cub":/scout/i.test(P.grp||"")?"scout":"adult"},$("#forecast")).catch(()=>{})}
+  // tonight at camp: each night's camp (stops marked Camp, with their day)
+  if(window.HMNight&&P.date&&P.days>1){const add=(d,n)=>{const t=new Date(d+"T12:00:00Z");t.setUTCDate(t.getUTCDate()+n);return t.toISOString().slice(0,10)};
+    const camps=(P.stops||[]).filter(s=>s[0]==="c"&&isFinite(s[5])&&(s[4]||1)<P.days).map(s=>({ll:[s[5],s[6]],date:add(P.date,(s[4]||1)-1),name:s[1]||"camp"}));
+    HMNight.run(camps,$("#night"))}
   // family check-ins (only when the leader turned them on): read from ntfy.sh every minute while this page is open
   if(P.ck&&/^[\w-]{8,64}$/.test(P.ck)){$("#ckCard").hidden=false;
     const load=async()=>{try{const r=await fetch(`https://ntfy.sh/${P.ck}/json?poll=1&since=24h`);const t=await r.text();
