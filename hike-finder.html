@@ -92,6 +92,13 @@ footer{font-size:12px;color:var(--muted);margin-top:14px}
 .suggest{margin:10px 0;padding:8px 10px;border:1px dashed var(--line);border-radius:8px;font-size:14px}
 .suggest .sg{margin:6px 0;padding-top:6px;border-top:1px dotted var(--line)}
 .suggest .sg:first-of-type{border-top:0}
+.leaflet-tooltip.hm-tip{padding:0;border:0;border-radius:10px;box-shadow:0 4px 18px rgba(0,0,0,.25);overflow:hidden}
+.hm-tip .tc{display:flex;width:300px;background:#fff;color:var(--ink,#1d2a22);font:14px/1.35 var(--body,system-ui)}
+.hm-tip .tc img,.hm-tip .tc .ni{width:96px;min-height:96px;object-fit:cover;flex:none;background:#e3ece5;display:flex;align-items:center;justify-content:center;font-size:30px}
+.hm-tip .tc .tx{padding:8px 10px;white-space:normal}
+.hm-tip .tc b{display:block;font-size:15px}
+.hm-tip .tc .ar{color:#5d6b62;font-size:13px}
+.hm-tip .tc .mo{color:#5d6b62;font-size:12px;margin-top:2px}
 </style>
 </head>
 <body>
@@ -179,7 +186,15 @@ const CUB_MAX_MI=2.5,CUB_MAX_FT=400;
 // ---------- map ----------
 const map=L.map("map",{zoomControl:true}).setView([34.2,-118.4],10);
 L.tileLayer("https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/{z}/{y}/{x}",{maxZoom:17,maxNativeZoom:16,attribution:"USGS The National Map"}).addTo(map);
-const dots=L.layerGroup().addTo(map),routeL=L.layerGroup().addTo(map);let here=null;
+const dots=L.layerGroup().addTo(map),routeL=L.layerGroup().addTo(map),previewL=L.layerGroup().addTo(map);let here=null;
+// ---------- preview: hover a trailhead dot (or tap on a phone), or hover a hike in the list: its route lights up, with a small card ----------
+function previewRoute(h){previewL.clearLayers();if(!h||!h.p)return;const ll=h.cut?h.part:dec(h.p);
+  L.polyline(ll,{color:"#fff",weight:9,opacity:.95,interactive:false}).addTo(previewL);L.polyline(ll,{color:"#2e8b57",weight:5,interactive:false}).addTo(previewL);
+  if(!h.lp&&h.dl)L.circleMarker(h.cut?ll[ll.length-1]:h.dl,{radius:5,color:"#fff",weight:2,fillColor:"#2e8b57",fillOpacity:1,interactive:false}).addTo(previewL)}
+function tipHTML(h,n,img){const L0=h.lvl!=null?LEVELS[h.lvl]:null,k=KIND[h.k]||["🥾"],area=[h.pk&&!h.n.includes(h.pk)?h.pk:"",h.ar].filter(Boolean).join(" · ");
+  return `<div class="tc">${img?`<img src="${esc(img)}" alt="">`:`<div class="ni">${k[0]}</div>`}<div class="tx"><b>${h.cut?"Toward ":""}${esc(h.n)}</b>${area?`<div class="ar">${esc(area)}</div>`:`<div class="ar">from ${esc(h.s)}</div>`}
+    <div>${L0?`<span class="pill" style="background:${L0[2]}">${blaze(h.lvl)}${L0[1]}</span> `:""}<b style="display:inline;font-size:14px">${fmt(h.rt)} mi</b> ${h.lp?"loop":"out and back"}</div>
+    <div class="ar">⏱ About ${est(h)}</div>${n>1?`<div class="mo">+${n-1} more hike${n>2?"s":""} from this trailhead · ${matchMedia("(hover:hover)").matches?"click":"tap again"} to see them</div>`:""}</div></div>`}
 
 // ---------- data: an index, then one file per map square, loaded as needed ----------
 let IDX=null,TRIPS=[],center=null,placeName="",shown=40,fromStart=null;const want=new Set(),loaded=new Map();
@@ -325,11 +340,22 @@ function render(fit){
   showSuggestions(rad);
   dots.clearLayers();
   if(here)map.removeLayer(here);here=L.circleMarker(center,{radius:7,color:"#fff",weight:2,fillColor:"#2f6fa3",fillOpacity:1}).bindTooltip(placeName).addTo(map);
-  const starts=new Map();for(const h of (fromStart?cur:pool.filter(h=>h.d<=rad)))if(!starts.has(h.sl.join()))starts.set(h.sl.join(),h);
-  for(const [k,h] of starts)L.circleMarker(h.sl,{radius:k===fromStart?9:6,color:"#fff",weight:2,fillColor:h.tb?"#c4561b":"#24553f",fillOpacity:.95}).bindTooltip(esc(h.s||h.n)+" · tap for its hikes")
-    .on("click",()=>{fromStart=fromStart===k?null:k;shown=40;render();document.querySelector(".panel").scrollTop=0}).addTo(dots);
+  // each dot's card shows the top hike from that trailhead in the current results (so it follows the sort and filters)
+  const starts=new Map(),nAt=new Map();for(const h of cur){const k=h.sl.join();if(!starts.has(k))starts.set(k,h);nAt.set(k,(nAt.get(k)||0)+1)}
+  if(!fromStart)for(const h of pool.filter(h=>h.d<=rad)){const k=h.sl.join();if(!starts.has(k)){starts.set(k,h);nAt.set(k,1)}}
+  const hover=matchMedia("(hover:hover)").matches;previewL.clearLayers();
+  for(const [k,h] of starts){const n=nAt.get(k);
+    const m=L.circleMarker(h.sl,{radius:k===fromStart?9:6,color:"#fff",weight:2,fillColor:h.tb?"#c4561b":"#24553f",fillOpacity:.95})
+      .bindTooltip(h.type==="trip"?esc(h.n)+" · Trailbook pick":tipHTML(h,n,null),{className:h.type==="trip"?"":"hm-tip",direction:"top",offset:[0,-8],opacity:1});
+    m.on("tooltipopen",()=>{if(h.type==="trip")return;previewRoute(h);
+      if(typeof commonsPhotos==="function"){const pt=spotOf(h);if(pt)commonsPhotos(pt).then(ph=>{if(ph&&ph[0]&&m.isTooltipOpen())m.setTooltipContent(tipHTML(h,n,ph[0].thumb))})}});
+    m.on("tooltipclose",()=>previewL.clearLayers());
+    // phones: the first tap shows the card and the route; a second tap on the same dot lists its hikes
+    m.on("click",e=>{if(!hover&&!m._seen){m._seen=true;if(e.originalEvent)L.DomEvent.stop(e.originalEvent);setTimeout(()=>m.openTooltip(),60);return}fromStart=fromStart===k?null:k;shown=40;render();document.querySelector(".panel").scrollTop=0});
+    m.addTo(dots)}
   if(fit){const pts=cur.slice(0,60).map(h=>h.sl).concat([center]);map.fitBounds(pts,{padding:[30,30],maxZoom:14})}
-  document.querySelectorAll(".card").forEach(el=>{el.onclick=e=>{if(e.target.closest("a"))return;select(+el.dataset.i)}});
+  document.querySelectorAll(".card").forEach(el=>{el.onclick=e=>{if(e.target.closest("a"))return;select(+el.dataset.i)};
+    if(hover){el.onmouseenter=()=>{if(!el.classList.contains("sel"))previewRoute(cur[+el.dataset.i])};el.onmouseleave=()=>previewL.clearLayers()}});
 }
 const fmt=v=>(Math.round(v*10)/10).toFixed(1);
 // ---------- Suggest a trail: Google Form "Hike Master - Trail Suggestions"; approved ones (hikes/suggestions.json, nightly) show as ★ on the map ----------
@@ -399,7 +425,7 @@ function card(h,i){
 function select(i,scroll){
   const h=cur[i];if(!h)return;document.querySelectorAll(".card.sel").forEach(e=>e.classList.remove("sel"));
   const el=document.querySelector(`.card[data-i="${i}"]`);if(el){el.classList.add("sel");if(scroll)el.scrollIntoView({block:"nearest",behavior:"smooth"})}
-  routeL.clearLayers();if(el){const rb=el.querySelector(".reports");if(rb){rb.innerHTML=reportsHTML(h);rb.hidden=!rb.innerHTML}showEvents(h,el.querySelector(".events"));showPhotos(h,el.querySelector(".photos"));const x=el.querySelector(".expect");if(x){x.innerHTML=expect(h);x.hidden=!x.innerHTML}}
+  routeL.clearLayers();previewL.clearLayers();if(el){const rb=el.querySelector(".reports");if(rb){rb.innerHTML=reportsHTML(h);rb.hidden=!rb.innerHTML}showEvents(h,el.querySelector(".events"));showPhotos(h,el.querySelector(".photos"));const x=el.querySelector(".expect");if(x){x.innerHTML=expect(h);x.hidden=!x.innerHTML}}
   if(!h.p){map.setView(h.sl,14);return}
   const ll=dec(h.p);
   if(h.cut){L.polyline(ll,{color:"#c4561b",weight:3,opacity:.35,dashArray:"4 6"}).bindTooltip("Rest of the trail to "+esc(h.n)).addTo(routeL)}
