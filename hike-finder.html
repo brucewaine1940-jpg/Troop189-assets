@@ -47,6 +47,7 @@ input[type=number]{font:16px var(--body);padding:9px 10px;border:1px solid var(-
 .from-bar button{min-height:32px;padding:4px 10px}
 .hint{font-size:13px;color:var(--muted)}
 .more{display:block;margin:12px auto}
+[hidden]{display:none!important}
 footer{font-size:12px;color:var(--muted);margin-top:14px}
 @media (max-width:820px){.app{display:flex;flex-direction:column;height:auto}#map{height:45vh;order:-1}.panel{border:0}}
 .bar{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;position:relative}
@@ -231,6 +232,15 @@ async function loadNear(c,radM){
     jobs.push(fetch(`hikes/${IDX.dir}/${k}.json`).then(r=>r.json()).then(list=>loaded.set(k,list.map(prep))).catch(()=>{}))}
   if(jobs.length){$("#count").textContent="Loading hikes near there…";await Promise.all(jobs)}
 }
+// the squares on screen (with a margin), so trailheads show wherever the map is, searched or not
+async function loadView(){
+  if(!IDX||map.getZoom()<VIEW_MINZ)return;const b=map.getBounds().pad(0.15),d=IDX.cell,jobs=[];
+  for(let y=Math.floor(b.getSouth()/d);y<=Math.floor(b.getNorth()/d);y++)for(let x=Math.floor(b.getWest()/d);x<=Math.floor(b.getEast()/d);x++){
+    const k=y+"_"+x;if(!IDX.cells[k]||loaded.has(k))continue;
+    jobs.push(fetch(`hikes/${IDX.dir}/${k}.json`).then(r=>r.json()).then(list=>loaded.set(k,list.map(prep))).catch(()=>{}))}
+  if(jobs.length)await Promise.all(jobs);
+}
+const VIEW_MINZ=9;
 function prep(h){
   const rt=h.lp?h.mi:h.mi*2,gain=h.up==null?null:h.lp?h.up:h.up+h.dn;
   const o={...h,type:"hike",rt,gain,lvl:level(h.r),prof:h.e?decNums(h.e):null};o.cl=closuresFor(o);o.ver=window.HMVerified?HMVerified.forHike(h.id):null;
@@ -258,7 +268,7 @@ fetch("hikes/socal.json").then(r=>r.json()).then(async d=>{IDX=d;TRIPS=d.trips.m
   $("#credit").textContent=`Free hike finder made by Scout leaders; not an official Forest Service or Scouting America tool. Check conditions with the land agency before every trip. ${d.count.toLocaleString()} hikes found automatically from OpenStreetMap trails and parks (updated ${d.built}), plus ${d.trips.length} Trailbook trips. ${d.credit}`;
   let last=null;try{last=JSON.parse(localStorage.getItem("hm_find")||"null")}catch(e){}
   if(last&&last.c){center=last.c;placeName=last.n||"";$("#where").value=last.q||"";if(last.r)$("#radius").value=last.r;if(last.w)$("#want").value=last.w}
-  await loadNear(center,+$("#radius").value*MI);render(true);
+  await loadNear(center,+$("#radius").value*MI);await loadView();render(true);
 }).catch(()=>{$("#count").textContent="The hike list couldn't load. Try again in a moment."});
 
 // ---------- where ----------
@@ -334,11 +344,11 @@ function render(fit){
   const anyFilter=nf||onlyLoop||cub;
   const range=w>0?{lo:w*0.75,hi:w*1.25,target:w}:cub?{lo:0.5,hi:CUB_MAX_MI,target:1.5}:null;
   $("#searchBox").classList.toggle("pre",!center);
-  if(!center){$("#count").innerHTML="Type a ZIP code, city or park, or tap <b>Near me</b>.";$("#list").innerHTML="";$("#more").hidden=true;dots.clearLayers();showSuggestions(0);return}
+  if(!center&&!fromStart){$("#count").innerHTML="Type a ZIP code, city or park, or tap <b>Near me</b>. Or move the map and tap any dot.";$("#list").innerHTML="";$("#more").hidden=true;showSuggestions(0);resStarts=new Map();resN=new Map();viewDots();return}
   const pool=variants(range).concat(TRIPS);
   let nClosed=0;const showClosed=$("#showClosed").checked;
   cur=pool.filter(h=>{
-    h.d=hav(center,h.sl);if(h.d>rad)return false;
+    h.d=center?hav(center,h.sl):0;if(!fromStart&&h.d>rad)return false;
     if(h.cl&&h.cl.length&&!showClosed){nClosed++;return false}
     if(fromStart&&h.sl.join()!==fromStart)return false;
     if(onlyTb&&!h.tb)return false;
@@ -360,18 +370,17 @@ function render(fit){
   const st=fromStart&&cur[0]?cur[0].s:"";
   $("#fromBar").innerHTML=fromStart?`<div class="from-bar"><span>Only hikes from <b>${esc(st||"this trailhead")}</b></span><button id="allStarts">Show all</button></div>`:"";
   if(fromStart)$("#allStarts").onclick=()=>{fromStart=null;render()};
-  $("#count").innerHTML=`<b>${cur.length.toLocaleString()}</b> hike${cur.length===1?"":"s"} within ${$("#radius").value} mi of ${esc(placeName)}${range?` · about ${range.lo===0.5?"0.5–2.5":(+range.target).toFixed(2).replace(/\.?0+$/,"")} mi`:""}`;
+  $("#count").innerHTML=fromStart?`<b>${cur.length.toLocaleString()}</b> hike${cur.length===1?"":"s"} from this trailhead`:`<b>${cur.length.toLocaleString()}</b> hike${cur.length===1?"":"s"} within ${$("#radius").value} mi of ${esc(placeName)}${range?` · about ${range.lo===0.5?"0.5–2.5":(+range.target).toFixed(2).replace(/\.?0+$/,"")} mi`:""}`;
   $("#list").innerHTML=cur.slice(0,shown).map((h,i)=>card(h,i)).join("")||'<p class="hint">No hikes match. Try a bigger distance, another length or fewer filters.</p>';
   $("#more").hidden=cur.length<=shown;
   showSuggestions(rad);
   dots.clearLayers();
-  if(here)map.removeLayer(here);here=L.circleMarker(center,{radius:7,color:"#fff",weight:2,fillColor:"#2f6fa3",fillOpacity:1}).bindTooltip(placeName).addTo(map);
+  if(here)map.removeLayer(here);if(center)here=L.circleMarker(center,{radius:7,color:"#fff",weight:2,fillColor:"#2f6fa3",fillOpacity:1}).bindTooltip(placeName).addTo(map);
   // each dot's card shows the top hike from that trailhead in the current results (so it follows the sort and filters)
-  const starts=new Map(),nAt=new Map();for(const h of cur){const k=h.sl.join();if(!starts.has(k))starts.set(k,h);nAt.set(k,(nAt.get(k)||0)+1)}
-  if(!fromStart)for(const h of pool.filter(h=>h.d<=rad)){const k=h.sl.join();if(!starts.has(k)){starts.set(k,h);nAt.set(k,1)}}
-  const hover=matchMedia("(hover:hover)").matches;previewL.clearLayers();dotData=[...starts].map(([k,h])=>({k,h,n:nAt.get(k)}));drawDots();
+  resStarts=new Map();resN=new Map();for(const h of cur){const k=h.sl.join();if(!resStarts.has(k))resStarts.set(k,h);resN.set(k,(resN.get(k)||0)+1)}
+  const hover=matchMedia("(hover:hover)").matches;previewL.clearLayers();viewDots();
 
-  if(fit){const pts=cur.slice(0,60).map(h=>h.sl).concat([center]);map.fitBounds(pts,{padding:[30,30],maxZoom:14})}
+  if(fit){const pts=cur.slice(0,60).map(h=>h.sl).concat(center?[center]:[]);if(pts.length)map.fitBounds(pts,{padding:[30,30],maxZoom:14})}
   document.querySelectorAll(".card").forEach(el=>{el.onclick=e=>{if(e.target.closest("a"))return;select(+el.dataset.i)};
     if(hover){el.onmouseenter=()=>{if(!el.classList.contains("sel"))previewRoute(cur[+el.dataset.i])};el.onmouseleave=()=>previewL.clearLayers()}});
 }
@@ -390,7 +399,13 @@ function placeTip(m,h){
   if(t.options.direction!==best[1]){t.options.direction=best[1];t.options.offset=off[best[1]];t.update()}
 }
 // ---------- map dots: one per trailhead; trailheads close together on screen join into a numbered circle that splits as you zoom in ----------
-let dotData=[];
+let dotData=[],resStarts=new Map(),resN=new Map();
+function viewDots(){
+  const starts=new Map(resStarts),nAt=new Map(resN);
+  if(!fromStart&&map.getZoom()>=VIEW_MINZ){const b=map.getBounds().pad(0.15);
+    for(const h of HIKES()){const k=h.sl.join();if(starts.has(k)){if(!resStarts.has(k))nAt.set(k,nAt.get(k)+1);continue}if(b.contains(h.sl)){starts.set(k,h);nAt.set(k,1)}}}
+  dotData=[...starts].map(([k,h])=>({k,h,n:nAt.get(k)}));drawDots();
+}
 function oneDot({k,h,n}){
   const hover=matchMedia("(hover:hover)").matches;
     const m=L.circleMarker(h.sl,{radius:k===fromStart?9:6,color:"#fff",weight:2,fillColor:h.tb?"#c4561b":"#24553f",fillOpacity:.95})
@@ -414,7 +429,7 @@ function drawDots(){
       .on("click",()=>map.fitBounds(L.latLngBounds(g.map(d=>d.h.sl)),{padding:[50,50],maxZoom:15})).addTo(dots);
   }
 }
-map.on("zoomend",drawDots);
+let mvT=0;map.on("moveend",()=>{clearTimeout(mvT);mvT=setTimeout(async()=>{await loadView();viewDots()},150)});
 const fmt=v=>(Math.round(v*10)/10).toFixed(1);
 // ---------- Suggest a trail: Google Form "Hike Master - Trail Suggestions"; approved ones (hikes/suggestions.json, nightly) show as ★ on the map ----------
 const SUGGEST_FORM="https://forms.gle/uWqn4aUwi6M4tUB29";      // the form's link (…/viewform); the link stays hidden until this is filled in
