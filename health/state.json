@@ -1,9 +1,9 @@
 {
- "checked": "2026-12-22T17:33:01.319Z",
+ "checked": "2026-12-23T17:15:14.292Z",
  "counts": {
-  "ok": 307,
-  "blocked": 47,
-  "error": 16,
+  "ok": 310,
+  "blocked": 46,
+  "error": 14,
   "broken": 2
  },
  "links": {
@@ -210,7 +210,7 @@
   "https://www.history.navy.mil/content/history/museums/seabee/visit-us.html": {
    "kind": "error",
    "code": "UNABLE_TO_VERIFY_LEAF_SIGNATURE",
-   "streak": 44,
+   "streak": 45,
    "reported": true
   },
   "https://www.independent.com/2026/09/23/overnight-camping-to-resume-on-portions-of-santa-rosa-island-on-october-14/": {
@@ -317,7 +317,7 @@
   "https://lamitopsail.org/about/": {
    "kind": "error",
    "code": 502,
-   "streak": 6,
+   "streak": 7,
    "reported": true
   },
   "https://fieldtrips.oceaninstitute.org/before-the-mast-overnight/": {
@@ -343,7 +343,7 @@
   "https://islandpackers.com/whale-watching-tours": {
    "kind": "broken",
    "code": 404,
-   "streak": 44,
+   "streak": 45,
    "reported": true
   },
   "https://visitmdr.com/?p=5029": {
@@ -398,7 +398,7 @@
   "https://pstramway.com/camping/": {
    "kind": "error",
    "code": 520,
-   "streak": 6,
+   "streak": 7,
    "reported": true
   },
   "https://hikingguy.com/hikes/bridge-to-nowhere/": {
@@ -591,7 +591,7 @@
   "https://mtwilson.edu/": {
    "kind": "error",
    "code": "UND_ERR_SOCKET",
-   "streak": 6,
+   "streak": 7,
    "reported": true
   },
   "https://www.laas.org/activities-1": {
@@ -639,7 +639,7 @@
   "https://adamsforge.org/": {
    "kind": "error",
    "code": "UND_ERR_SOCKET",
-   "streak": 6,
+   "streak": 7,
    "reported": true
   },
   "https://www.ocblacksmith.com/Intro-to-Blacksmithing.html": {
@@ -894,7 +894,7 @@
   "https://www.bigmorongo.org/": {
    "kind": "error",
    "code": "UND_ERR_SOCKET",
-   "streak": 6,
+   "streak": 7,
    "reported": true
   },
   "https://www.getty.edu/visit/center/": {
@@ -963,7 +963,7 @@
   "https://glendorahistoricalsociety.org/Castle.html": {
    "kind": "broken",
    "code": 404,
-   "streak": 12,
+   "streak": 13,
    "reported": true
   },
   "https://www.jmdc.org/dinosaur-dig": {
@@ -1169,7 +1169,7 @@
   "https://lyonairmuseum.org/group-tours/": {
    "kind": "error",
    "code": "UND_ERR_SOCKET",
-   "streak": 6,
+   "streak": 7,
    "reported": true
   },
   "https://palmspringsairmuseum.org/school-and-youth-tours/": {
@@ -1222,8 +1222,9 @@
    "reported": false
   },
   "https://greatruns.com/ventura-river-ojai-valley-trail/": {
-   "kind": "blocked",
-   "code": 403,
+   "kind": "ok",
+   "code": 200,
+   "moved": "",
    "streak": 0,
    "reported": false
   },
@@ -1438,7 +1439,7 @@
   "https://pstramway.com/wp-content/uploads/2026/03/Media-Kit-Campground-Regulations.pdf": {
    "kind": "error",
    "code": 520,
-   "streak": 6,
+   "streak": 7,
    "reported": true
   },
   "https://hikingguy.com/hiking-trails/best-la-hikes/san-gorgonio-hike": {
@@ -1659,7 +1660,7 @@
   "https://home.nps.gov/grca/planyourvisit/river-concessioners.htm": {
    "kind": "error",
    "code": "AbortError",
-   "streak": 3,
+   "streak": 4,
    "reported": true
   },
   "https://fs.usda.gov/r05/shasta-trinity/recreation/trinity-alps-wilderness": {
@@ -1677,7 +1678,7 @@
   "https://uypprod.films.apps.nbcuni.com/programs/student-backlot-tour/": {
    "kind": "error",
    "code": "UND_ERR_CONNECT_TIMEOUT",
-   "streak": 12,
+   "streak": 13,
    "reported": true
   },
   "https://www.lacsd.org/community-outreach/tours-speaker-s-bureau/tours-program": {
@@ -1689,7 +1690,7 @@
   "https://www.gdscc.nasa.gov/index.php/tours": {
    "kind": "error",
    "code": "ERR_TLS_CERT_ALTNAME_INVALID",
-   "streak": 44,
+   "streak": 45,
    "reported": true
   },
   "https://dornsife.usc.edu/hyperbaric/chamber-tours/": {
@@ -1807,15 +1808,16 @@
    "reported": false
   },
   "https://www.neonmona.org/": {
-   "kind": "error",
-   "code": "AbortError",
-   "streak": 2,
-   "reported": true
+   "kind": "ok",
+   "code": 200,
+   "moved": "",
+   "streak": 0,
+   "reported": false
   },
   "https://flightpathmuseum.com/": {
    "kind": "error",
    "code": "ERR_SSL_TLSV1_ALERT_INTERNAL_ERROR",
-   "streak": 44,
+   "streak": 45,
    "reported": true
   },
   "https://www.museumofflying.com/": {
@@ -2041,9 +2043,10 @@
    "reported": false
   },
   "https://cpcscouting.org/horses/": {
-   "kind": "error",
-   "code": 504,
-   "streak": 1,
+   "kind": "ok",
+   "code": 200,
+   "moved": "",
+   "streak": 0,
    "reported": false
   },
   "https://www.philmontscoutranch.org/treks/individualprograms/ranchhands/": {
@@ -2091,7 +2094,7 @@
   "https://scoutcampsnw.org/camps/camp-meriwether/": {
    "kind": "error",
    "code": 526,
-   "streak": 44,
+   "streak": 45,
    "reported": true
   },
   "https://en.wikipedia.org/wiki/Goshen_Scout_Reservation": {
@@ -2398,7 +2401,7 @@
   "https://www.mtwilson.edu/": {
    "kind": "error",
    "code": "UND_ERR_SOCKET",
-   "streak": 6,
+   "streak": 7,
    "reported": true
   },
   "https://www.jpl.nasa.gov/events/tours/": {
