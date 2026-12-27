@@ -1,4 +1,4 @@
-Hike list check: 5326 hikes in, 5193 kept, 133 dropped, 106 flagged for a look.
+Hike list check: 5329 hikes in, 5196 kept, 133 dropped, 106 flagged for a look.
 
 Dropped:
 - near-duplicate of another hike: 133
