@@ -11912,7 +11912,7 @@
 {"type":"node","id":12094458296,"lat":34.3573278,"lon":-117.726395},
 {"type":"node","id":12094458297,"lat":34.3566366,"lon":-117.7267102},
 {"type":"node","id":12252265890,"lat":34.3502624,"lon":-117.6199388},
-{"type":"node","id":12714879880,"lat":34.3811109,"lon":-117.7714491,"tags":{"name":"Icy Springs","natural":"spring"}},
+{"type":"node","id":12714879880,"lat":34.3812248,"lon":-117.7713998,"tags":{"name":"Icy Springs","natural":"spring"}},
 {"type":"node","id":12862214332,"lat":34.3906979,"lon":-117.8113344},
 {"type":"node","id":13191648645,"lat":34.2962298,"lon":-117.7423205,"tags":{"name":"Iron Fork Camp","tourism":"camp_site"}},
 {"type":"node","id":13298660705,"lat":34.311601,"lon":-117.5800059},
