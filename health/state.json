@@ -1,9 +1,9 @@
 {
- "checked": "2026-12-28T20:49:09.508Z",
+ "checked": "2026-12-29T17:57:24.422Z",
  "counts": {
   "ok": 311,
-  "blocked": 45,
-  "error": 14,
+  "blocked": 44,
+  "error": 15,
   "broken": 2
  },
  "links": {
@@ -210,7 +210,7 @@
   "https://www.history.navy.mil/content/history/museums/seabee/visit-us.html": {
    "kind": "error",
    "code": "UNABLE_TO_VERIFY_LEAF_SIGNATURE",
-   "streak": 50,
+   "streak": 51,
    "reported": true
   },
   "https://www.independent.com/2026/09/23/overnight-camping-to-resume-on-portions-of-santa-rosa-island-on-october-14/": {
@@ -317,7 +317,7 @@
   "https://lamitopsail.org/about/": {
    "kind": "error",
    "code": 502,
-   "streak": 2,
+   "streak": 3,
    "reported": true
   },
   "https://fieldtrips.oceaninstitute.org/before-the-mast-overnight/": {
@@ -343,7 +343,7 @@
   "https://islandpackers.com/whale-watching-tours": {
    "kind": "broken",
    "code": 404,
-   "streak": 50,
+   "streak": 51,
    "reported": true
   },
   "https://visitmdr.com/?p=5029": {
@@ -398,7 +398,7 @@
   "https://pstramway.com/camping/": {
    "kind": "error",
    "code": 520,
-   "streak": 2,
+   "streak": 3,
    "reported": true
   },
   "https://hikingguy.com/hikes/bridge-to-nowhere/": {
@@ -592,7 +592,7 @@
   "https://mtwilson.edu/": {
    "kind": "error",
    "code": "UND_ERR_SOCKET",
-   "streak": 2,
+   "streak": 3,
    "reported": true
   },
   "https://www.laas.org/activities-1": {
@@ -640,7 +640,7 @@
   "https://adamsforge.org/": {
    "kind": "error",
    "code": "UND_ERR_SOCKET",
-   "streak": 2,
+   "streak": 3,
    "reported": true
   },
   "https://www.ocblacksmith.com/Intro-to-Blacksmithing.html": {
@@ -895,7 +895,7 @@
   "https://www.bigmorongo.org/": {
    "kind": "error",
    "code": "UND_ERR_SOCKET",
-   "streak": 2,
+   "streak": 3,
    "reported": true
   },
   "https://www.getty.edu/visit/center/": {
@@ -964,7 +964,7 @@
   "https://glendorahistoricalsociety.org/Castle.html": {
    "kind": "broken",
    "code": 404,
-   "streak": 18,
+   "streak": 19,
    "reported": true
   },
   "https://www.jmdc.org/dinosaur-dig": {
@@ -1170,7 +1170,7 @@
   "https://lyonairmuseum.org/group-tours/": {
    "kind": "error",
    "code": "UND_ERR_SOCKET",
-   "streak": 2,
+   "streak": 3,
    "reported": true
   },
   "https://palmspringsairmuseum.org/school-and-youth-tours/": {
@@ -1376,9 +1376,9 @@
   },
   "https://socalcycling.com/?p=84899": {
    "kind": "error",
-   "code": "AbortError",
-   "streak": 1,
-   "reported": false
+   "code": 502,
+   "streak": 2,
+   "reported": true
   },
   "https://www.hikespeak.com/trails/hoegees-camp/": {
    "kind": "ok",
@@ -1439,7 +1439,7 @@
   "https://pstramway.com/wp-content/uploads/2026/03/Media-Kit-Campground-Regulations.pdf": {
    "kind": "error",
    "code": 520,
-   "streak": 2,
+   "streak": 3,
    "reported": true
   },
   "https://hikingguy.com/hiking-trails/best-la-hikes/san-gorgonio-hike": {
@@ -1665,9 +1665,9 @@
    "reported": false
   },
   "https://fs.usda.gov/r05/shasta-trinity/recreation/trinity-alps-wilderness": {
-   "kind": "blocked",
-   "code": 403,
-   "streak": 0,
+   "kind": "error",
+   "code": "UND_ERR_CONNECT_TIMEOUT",
+   "streak": 1,
    "reported": false
   },
   "https://bucketlisters.com/experience/warner-bros-studio-tour-hollywood": {
@@ -1679,7 +1679,7 @@
   "https://uypprod.films.apps.nbcuni.com/programs/student-backlot-tour/": {
    "kind": "error",
    "code": "UND_ERR_CONNECT_TIMEOUT",
-   "streak": 18,
+   "streak": 19,
    "reported": true
   },
   "https://www.lacsd.org/community-outreach/tours-speaker-s-bureau/tours-program": {
@@ -1691,7 +1691,7 @@
   "https://www.gdscc.nasa.gov/index.php/tours": {
    "kind": "error",
    "code": "ERR_TLS_CERT_ALTNAME_INVALID",
-   "streak": 50,
+   "streak": 51,
    "reported": true
   },
   "https://dornsife.usc.edu/hyperbaric/chamber-tours/": {
@@ -1818,7 +1818,7 @@
   "https://flightpathmuseum.com/": {
    "kind": "error",
    "code": "ERR_SSL_TLSV1_ALERT_INTERNAL_ERROR",
-   "streak": 50,
+   "streak": 51,
    "reported": true
   },
   "https://www.museumofflying.com/": {
@@ -2095,7 +2095,7 @@
   "https://scoutcampsnw.org/camps/camp-meriwether/": {
    "kind": "error",
    "code": 526,
-   "streak": 50,
+   "streak": 51,
    "reported": true
   },
   "https://en.wikipedia.org/wiki/Goshen_Scout_Reservation": {
@@ -2402,7 +2402,7 @@
   "https://www.mtwilson.edu/": {
    "kind": "error",
    "code": "UND_ERR_SOCKET",
-   "streak": 2,
+   "streak": 3,
    "reported": true
   },
   "https://www.jpl.nasa.gov/events/tours/": {
@@ -2552,6 +2552,13 @@
   }
  },
  "alerts": [
+  {
+   "id": "D41873A5-E2D2-4F37-8F26-3B4B2DB0CF4F",
+   "park": "seki",
+   "category": "Park Closure",
+   "title": "Portion of Generals Highway Temporarily Closed Starting 2pm on 12/29",
+   "url": "https://www.nps.gov/seki/planyourvisit/conditions.htm"
+  },
   {
    "id": "AE68A6AB-31A2-4945-AE1D-88B9C15916FF",
    "park": "seki",
