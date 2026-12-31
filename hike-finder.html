@@ -484,7 +484,7 @@ function card(h,i){
     ${h.cut?`<div class="cut">Turn around after ${fmt(h.rt/2)} mi (the whole hike is ${fmt(h.full.rt)} mi)</div>${h.also.length?`<div class="hint">Same start of the trail as the way to ${esc(h.also.slice(0,3).join(", "))}${h.also.length>3?" and more":""}</div>`:""}`:""}
     <div class="facts"><b>${fmt(h.rt)} mi</b> ${h.lp?"loop":"out and back"}${h.gain!=null?` · <b>${Math.round(h.gain).toLocaleString()} ft</b> climb`:""}
       ${L0?`<span class="pill" style="background:${L0[2]}">${blaze(h.lvl)}${L0[1]}</span>`:'<span class="hint">climb shown in the planner</span>'}
-      ${cubOk?'<span class="pill" style="background:#fbe5dc;color:#8a3a10">👣 Cub-friendly</span>':""}${h.tb?'<span class="pill tb">★ Trailbook</span>':""}${h.ver?`<span class="pill" style="background:#e3ece5;color:#1d4a33" title="${esc(HMVerified.label(h.ver))}">✓ Leader-verified</span>`:""}${reserveTag(h)}${(()=>{const n=reportsFor(h).length;return n?`<span class="pill" style="background:#fbf6ea;color:#6b4a00" title="Approved trip reports from leaders who hiked it">✍ ${n} leader report${n>1?"s":""}</span>`:""})()}</div>
+      ${cubOk?'<span class="pill" style="background:#fbe5dc;color:#8a3a10">👣 Cub-friendly</span>':""}${h.tb?'<span class="pill tb">★ Trailbook</span>':""}${h.ver?`<span class="pill" style="background:#e3ece5;color:#1d4a33" title="${esc(HMVerified.label(h.ver))}">✓ Leader-verified</span>`:""}${reserveTag(h)}${spTag(h)}${(()=>{const n=reportsFor(h).length;return n?`<span class="pill" style="background:#fbf6ea;color:#6b4a00" title="Approved trip reports from leaders who hiked it">✍ ${n} leader report${n>1?"s":""}</span>`:""})()}</div>
     <div class="time">⏱ About ${est(h)}</div>
     ${h.f||h.a?`<div class="icons">${[...(h.f||"")].filter(c=>FEAT[c]&&!(c==="w"&&h.k==="falls")).map(c=>`<span>${FEAT[c]}</span>`).join("")}${[...(h.a||"")].filter(c=>ACT[c]).map(c=>`<span>${ACT[c]}</span>`).join("")}</div>`:""}
     ${h.via?`<div class="hint">Mostly on ${esc(h.via)}</div>`:""}
@@ -541,6 +541,21 @@ function shadeCellHTML(h){
       `📶 Cell coverage the carriers report (4G LTE): ${e.carriers.map(([l,f])=>`${esc(l)} ${Math.round(f*100)}%`).join(" · ")} of the way${e.th&&e.th.length?`; at the trailhead: ${e.th.map(esc).join(", ")}`:"; none at the trailhead"}. Carrier maps are often too hopeful in canyons.`)}
   return out.length?`<li>${out.join("</li><li>")}</li>`:"";
 }
+// card tag: almost all of the hike is on the state park's own trails and roads
+function spTag(h){const c=(h.full||h).csp;return c&&c.i>=50&&c.x<10?`<span class="pill" style="background:#e6efe0;color:#2f5223" title="${esc(c.t+c.r)}% of the part in ${esc(c.u)} is on the park's own trail map (California State Parks data)">🏞 On park trails</span>`:""}
+// California State Parks' own trail map (hikes/socal csp, from tools/state-parks.py, weekly; CC BY)
+const SURF={"native material":"dirt","aggregate":"gravel","asphalt":"paved","concrete":"paved","chip seal":"paved","board walk":"boardwalk","vegetated":"grassy"};
+function stateParkHTML(h){
+  const c=(h.full||h).csp;if(!c)return"";const out=[];
+  const surf=c.s&&SURF[c.s.toLowerCase()],on=c.t+c.r;
+  out.push(`🏞 ${c.i>=90?"In":"Mostly in"} <b>${esc(c.u)}</b>: ${c.t}% on the park's official trails${surf?` (mostly ${surf})`:""}${c.r?`, ${c.r}% on park roads or fire roads`:""}${c.n&&c.n.length?`. Official trail names: ${c.n.map(esc).join(", ")}`:""}.`);
+  if(c.x>=10)out.push(c.x>=50?`⚠ Much of this route (about ${c.x}% of the part in the park) isn't on the park's own trail map. It may follow use paths or trails the park doesn't maintain: check the park map before you go, and stay on designated trails.`
+    :`⚠ About ${c.x}% of the part in the park isn't on the park's own trail map (a use path, a shortcut or an unmapped trail). Check the park map, and stay on designated trails.`);
+  if(c.k)out.push(`🅿️ State Parks trailhead parking: ${esc(c.k)} (day-use fee may apply).`);
+  const links=[c.w&&`<a href="${esc(c.w)}" target="_blank" rel="noopener">Official park page</a>`,c.m&&`<a href="${esc(c.m)}" target="_blank" rel="noopener">Park map</a>`].filter(Boolean);
+  if(links.length)out.push(`📄 ${links.join(" · ")} (California State Parks)`);
+  return`<li>${out.join("</li><li>")}</li>`;
+}
 const FEATW={w:"💧 waterfall",l:"🏞 lake",r:"🌊 creek",b:"🏖 beach",c:"🕳 cave",h:"♨️ hot spring",i:"🏚 historic site",e:"⛺ trail camp",q:"🚰 water source"};
 function expect(h){
   if(h.type==="trip")return"";
@@ -570,9 +585,9 @@ function expect(h){
   const water=fm.q!=null&&fm.q<=lim?`Water source mapped at mile ${fmt(fm.q)}; treat or filter it, and still carry at least ${liters} L each.`:`No water sources mapped along the way: carry about ${liters} L per person${h.rt>=6?" (more on hot days)":""}.`;
   const th=full.th||{};
   const trailhead=th.t&&th.q?"Restrooms and drinking water at the trailhead.":th.t?"Restrooms at the trailhead (no drinking water mapped).":th.q?"Drinking water at the trailhead (no restrooms mapped).":"No restrooms mapped at the trailhead.";
-  let html=`<h4>What to expect</h4><ul><li>${out.join("</li><li>")}</li>${along.length?`<li>Along the way: ${along.join(", ")}.</li>`:""}${shadeCellHTML(h)}${(h.k==="peak"||h.k==="view")&&h.dl&&!h.cut?`<li>⛰ <a href="hike-master-peaks.html#ll=${h.dl[0].toFixed(5)},${h.dl[1].toFixed(5)}&n=${encodeURIComponent(h.n)}">See which peaks you can name from ${esc(h.n)}</a> (a 360° skyline from the elevation data).</li>`:""}<li>${water}</li><li>${trailhead}</li></ul>`;
+  let html=`<h4>What to expect</h4><ul><li>${out.join("</li><li>")}</li>${along.length?`<li>Along the way: ${along.join(", ")}.</li>`:""}${shadeCellHTML(h)}${stateParkHTML(h)}${(h.k==="peak"||h.k==="view")&&h.dl&&!h.cut?`<li>⛰ <a href="hike-master-peaks.html#ll=${h.dl[0].toFixed(5)},${h.dl[1].toFixed(5)}&n=${encodeURIComponent(h.n)}">See which peaks you can name from ${esc(h.n)}</a> (a 360° skyline from the elevation data).</li>`:""}<li>${water}</li><li>${trailhead}</li></ul>`;
   if(!h.cut&&h.am)html+=campBox(h.am,h.n);
-  const xs=[ext(h)&&ext(h).shade!=null?"tree cover © ESA WorldCover project / contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium":"",ext(h)&&ext(h).carriers?`cell coverage reported by carriers to the FCC${EXTRAS.cv&&EXTRAS.cv.asof?" (as of "+esc(EXTRAS.cv.asof)+")":""}, not measured`:""].filter(Boolean).join("; ");
+  const xs=[ext(h)&&ext(h).shade!=null?"tree cover © ESA WorldCover project / contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium":"",ext(h)&&ext(h).carriers?`cell coverage reported by carriers to the FCC${EXTRAS.cv&&EXTRAS.cv.asof?" (as of "+esc(EXTRAS.cv.asof)+")":""}, not measured`:"",(h.full||h).csp?"trail and park data: California State Parks (CC BY)":""].filter(Boolean).join("; ");
   html+=`<p class="hint" style="margin:4px 0 0">Built from map data (OpenStreetMap, USGS elevation${xs?"; "+xs:""}). Conditions change: check with the managing agency before you go.</p>`;
   return html;
 }

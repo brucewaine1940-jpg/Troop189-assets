@@ -101,6 +101,9 @@ jobs:
           pip install -q rasterio h3 numpy
           python3 tools/hike-extras.py || echo "::warning::Shade and cell coverage not refreshed this week"
 
+      - name: California State Parks official trails, park pages and trailhead lots (CC BY)
+        run: python3 tools/state-parks.py || echo "::warning::State Parks data not refreshed this week"
+
       - name: Save
         run: |
           git config user.name "hike-master-hikes"
