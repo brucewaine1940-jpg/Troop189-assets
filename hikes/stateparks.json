@@ -6,5 +6,22 @@
  "routes": 4224,
  "trailhead_lots": 362,
  "hikes": 941,
- "off_map_25": 318
+ "off_map_25": 197,
+ "no_trail_map": [
+  "Agua Caliente County Park (ABDSP)",
+  "California Citrus State Historic Park",
+  "Castaic Lake State Recreation Area",
+  "Dockweiler State Beach",
+  "Hungry Valley State Vehicular Recreation Area",
+  "Indio Hills Palms",
+  "Kenneth Hahn State Recreation Area",
+  "Moonlight State Beach",
+  "Pan Pacific Park",
+  "Picacho State Recreation Area",
+  "Placerita Canyon State Park",
+  "Rio de Los Angeles State Park State Recreation Area",
+  "Santa Monica State Beach",
+  "Verdugo Mountains",
+  "Will Rogers State Beach"
+ ]
 }
