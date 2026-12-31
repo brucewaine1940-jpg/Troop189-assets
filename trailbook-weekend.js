@@ -18,6 +18,9 @@
   const nice = (d) => `${DAY[d.getDay()]} ${MON[d.getMonth()]} ${d.getDate()}`;
   const fmtDrive = (m) => (m < 60 ? `${m} min` : `${Math.round(m / 15) / 4} hr`);
   const ZIPS = "https://brucewaine1940-jpg.github.io/scout-event-finder/data/zips-ca.json";
+  const RARE = "https://brucewaine1940-jpg.github.io/scout-event-finder/data/unique.json";
+  const FIT = MODE === "pack" ? ["Pack", "Both"] : ["Troop", "Both"];
+  let rare = null, rareAll = false;
   const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
     set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* private mode */ } } };
   let feed = null, wk = 0, maxMi = 25, origin = null, zipTable = null, zip = "91401";
@@ -72,6 +75,15 @@
   #weekend .wk-pill{font-size:12px;font-weight:600;border-radius:4px;padding:1px 7px;background:var(--forest-soft);color:var(--forest)}
   #weekend .wk-pill.d{font-family:var(--mono);background:var(--sky-soft);color:var(--sky)}
   #weekend .wk-pill.b{background:var(--blaze-soft);color:var(--blaze)}
+  #weekend .wk-pill.u{background:#5b3fa0;color:#fff}
+  #weekend .wk-rare{list-style:none;margin:0 0 6px;padding:0;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+  #weekend .wk-rare li{display:grid;grid-template-columns:110px 1fr;gap:4px 14px;padding:10px 14px;border-top:1px solid var(--line)}
+  #weekend .wk-rare li:first-child{border-top:0}
+  #weekend .wk-rare .d{font-weight:700;font-size:14px}
+  #weekend .wk-rare .t a{font-weight:700}
+  #weekend .wk-rare .now{color:#5b3fa0;font-size:12px;font-weight:700;display:block}
+  #weekend .wk-more{font:inherit;font-size:14px;border:1px solid var(--line);border-radius:6px;padding:4px 12px;background:var(--surface);color:var(--ink);cursor:pointer}
+  @media (max-width:560px){#weekend .wk-rare li{grid-template-columns:1fr}}
   #weekend .wk-reg{font-size:13px;font-weight:700;margin-top:4px}
   #weekend .wk-reg.soon{color:#fff;background:#c4361b;border-radius:4px;padding:2px 7px;display:inline-block}
   #weekend .wk-reg.open{color:var(--sky)}
@@ -116,6 +128,7 @@
     <p class="wk-note">Updated nightly. Public programs and ideas from this Trailbook, plus Scout events from the Scout Event Finder.</p>
     <div id="wkAlerts"></div>
     <div id="wkDeadlines"></div>
+    <div id="wkRare"></div>
     <h3 class="wk-h3">Happening this weekend</h3>
     <p class="wk-note">Dated public programs: ranger programs, star parties, workshops, service days.</p>
     <div id="wkPublic" class="wk-grid"></div>
@@ -208,6 +221,7 @@
     const camp = seeded(fits.filter((i) => i.stay !== "Day" && i.drive <= 180), w.lo + MODE + "c").slice(0, 3);
     document.getElementById("wkTrips").innerHTML = [...day, ...camp].map((i) => tripCard(i)).join("") || empty("No in-season ideas found.");
 
+    renderRare(w);
     if (!feed) {
       ["wkPublic", "wkScout"].forEach((id) => { document.getElementById(id).innerHTML = empty("Loading live listings…"); });
       return;
@@ -222,6 +236,7 @@
     let html = pub.filter((e) => e.kind !== "ranger").map((e) => {
       const t = byId[e.trailbook];
       return `<article class="wk-card"><div class="wk-when">${nice(parse(e.start))}${time(e) ? `, ${time(e)}` : ""}</div>
+        ${e.unique ? `<div class="wk-pills"><span class="wk-pill u">✦ Rare find</span></div>` : ""}
         <h4><a href="${esc(e.url)}" target="_blank" rel="noopener">${esc(e.title)}</a></h4>
         <div class="wk-meta">${esc(e.location)}${e.miles != null ? ` · ${e.miles} mi` : ""}</div>
         ${t ? `<p>${esc(t.know || t.what)}</p>` : ""}</article>`;
@@ -249,6 +264,33 @@
       || empty(`No Scout events for this unit within ${maxMi} miles this weekend.`);
   }
 
+  // Rare finds: one-off, hands-on things (workshops, behind-the-scenes days, festivals, star parties) in the next 90 days
+  function renderRare(w) {
+    const box = document.getElementById("wkRare");
+    if (!rare) { box.innerHTML = ""; return; }
+    const today = iso(new Date());
+    const list = rare.events.filter((e) => (e.end || e.start).slice(0, 10) >= today && FIT.includes(e.fit || "Both") &&
+      (!(e.programs || []).length || e.programs.some((p) => PROG.includes(p))));
+    // repeating things (every first Saturday, etc.) show once, with the later dates underneath
+    const byT = {}, rows = [];
+    list.forEach((e) => { const k = e.title.toLowerCase(); if (byT[k]) byT[k].more.push(e); else rows.push((byT[k] = { ...e, more: [] })); });
+    list.length = 0; list.push(...rows);
+    if (!list.length) { box.innerHTML = ""; return; }
+    const lo = iso(w.fri), hi = iso(w.sun), shown = rareAll ? list : list.slice(0, 6);
+    box.innerHTML = `<h3 class="wk-h3">✦ Rare finds: the next 90 days</h3>
+      <p class="wk-note">One-off, hands-on things worth planning around: workshops, behind-the-scenes days, festivals, star parties. Found nightly; check ages and details with the host.</p>
+      <ul class="wk-rare">${shown.map((e) => {
+        const a = parse(e.start), b = e.end && e.end.slice(0, 10) !== e.start.slice(0, 10) ? parse(e.end) : null;
+        const now = e.start.slice(0, 10) <= hi && (e.end || e.start).slice(0, 10) >= lo;
+        return `<li><span class="d">${nice(a)}${b ? ` – ${MON[b.getMonth()] !== MON[a.getMonth()] ? MON[b.getMonth()] + " " : ""}${b.getDate()}` : ""}${now ? `<span class="now">This weekend</span>` : ""}</span>
+          <span class="t"><a href="${esc(e.url)}" target="_blank" rel="noopener">${esc(e.title)}</a>
+          <span class="wk-meta" style="display:block">${esc(e.council.split(" - ")[0])}${e.location ? ` · ${esc(e.location.replace(/, California$/, ""))}` : ""}</span>${e.more.length ? `<span class="wk-meta" style="display:block">Also ${e.more.slice(0, 3).map((x) => nice(parse(x.start))).join(", ")}${e.more.length > 3 ? " and more" : ""}</span>` : ""}${regLine(e)}</span></li>`;
+      }).join("")}</ul>
+      ${list.length > 6 ? `<button type="button" class="wk-more" id="wkRareMore">${rareAll ? "Show fewer" : `Show all ${list.length}`}</button>` : ""}`;
+    const m = document.getElementById("wkRareMore");
+    if (m) m.addEventListener("click", () => { rareAll = !rareAll; renderRare(w); });
+  }
+
   // registration deadline from the Event Finder ("regBy", local time at the event)
   function regLine(e) {
     if (!e.regBy) return "";
@@ -262,6 +304,7 @@
   }
 
   panel.querySelector("#wkZipForm").addEventListener("submit", (e) => { e.preventDefault(); setZip(panel.querySelector("#wkZip").value.trim()); });
+  fetch(RARE, { cache: "no-cache" }).then((r) => r.json()).then((j) => { rare = j; if (!panel.hidden) renderRare(weekend(wk)); }).catch(() => {});
   fetch(FEED, { cache: "no-cache" }).then((r) => r.json()).then((j) => {
     feed = j; measure();
     const saved = store.get("tbw-zip");
