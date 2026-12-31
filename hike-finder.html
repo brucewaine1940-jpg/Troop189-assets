@@ -548,8 +548,9 @@ const SURF={"native material":"dirt","aggregate":"gravel","asphalt":"paved","con
 function stateParkHTML(h){
   const c=(h.full||h).csp;if(!c)return"";const out=[];
   const surf=c.s&&SURF[c.s.toLowerCase()],on=c.t+c.r;
-  out.push(`🏞 ${c.i>=90?"In":"Mostly in"} <b>${esc(c.u)}</b>: ${c.t}% on the park's official trails${surf?` (mostly ${surf})`:""}${c.r?`, ${c.r}% on park roads or fire roads`:""}${c.n&&c.n.length?`. Official trail names: ${c.n.map(esc).join(", ")}`:""}.`);
-  if(c.x>=10)out.push(c.x>=50?`⚠ Much of this route (about ${c.x}% of the part in the park) isn't on the park's own trail map. It may follow use paths or trails the park doesn't maintain: check the park map before you go, and stay on designated trails.`
+  if(c.nm)out.push(`🏞 ${c.i>=90?"In":"Mostly in"} <b>${esc(c.u)}</b>. Its trails aren't in California State Parks' own trail data (some state parks are run by a county or another agency, and off-road parks are mapped separately), so check the park map or the agency that runs it.`);
+  else out.push(`🏞 ${c.i>=90?"In":"Mostly in"} <b>${esc(c.u)}</b>: ${c.t}% on the park's official trails${surf?` (mostly ${surf})`:""}${c.r?`, ${c.r}% on park roads or fire roads`:""}${c.n&&c.n.length?`. Official trail names: ${c.n.map(esc).join(", ")}`:""}.`);
+  if(!c.nm&&c.x>=10)out.push(c.x>=50?`⚠ Much of this route (about ${c.x}% of the part in the park) isn't on the park's own trail map. It may follow use paths or trails the park doesn't maintain: check the park map before you go, and stay on designated trails.`
     :`⚠ About ${c.x}% of the part in the park isn't on the park's own trail map (a use path, a shortcut or an unmapped trail). Check the park map, and stay on designated trails.`);
   if(c.k)out.push(`🅿️ State Parks trailhead parking: ${esc(c.k)} (day-use fee may apply).`);
   const links=[c.w&&`<a href="${esc(c.w)}" target="_blank" rel="noopener">Official park page</a>`,c.m&&`<a href="${esc(c.m)}" target="_blank" rel="noopener">Park map</a>`].filter(Boolean);
