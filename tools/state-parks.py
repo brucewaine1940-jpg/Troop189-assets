@@ -31,7 +31,9 @@ LAYERS = {
     "entry":   ("ParkEntryPoints/FeatureServer/2", "PARK_NAME,UNIT_NBR,PARK_WEB_PG,MAP_TYPE_1,MAP_LINK_1,MAP_TYPE_2,MAP_LINK_2,MGMT_STATUS"),
 }
 STEP = 25.0        # metres between route samples
-ON_M = 30.0        # a sample this close to a State Parks line is "on" it (the two maps are drawn separately)
+ON_M = 45.0        # a sample this close to a State Parks line is "on" it (the State Parks layer is simplified, OSM is drawn separately)
+WOBBLE = 4         # an "off" stretch shorter than this many samples (100 m) is map wobble, not a use path
+NOMAP = 10         # a park whose hikes are on its State Parks lines less than this % overall has no trail map in this data
 MIN_INSIDE = 15    # % of a hike inside state parks before it gets a csp entry
 TH_M = 250.0       # trailhead lot this close to the start
 summary = []
@@ -228,20 +230,22 @@ for f in L["routes"]:
             si = len(segs); segs.append((a, b, info))
             for y in range(math.floor(min(a[0], b[0]) / G) - 0, math.floor(max(a[0], b[0]) / G) + 1):
                 for x in range(math.floor(min(a[1], b[1]) / G), math.floor(max(a[1], b[1]) / G) + 1): SG[(y, x)].append(si)
-def near_route(pt):
-    best, bi = ON_M, None
+def near_route(pt, reach=ON_M):
+    best, bi = reach, None
     cy, cx = math.floor(pt[0] / G), math.floor(pt[1] / G)
-    for y in (cy - 1, cy, cy + 1):
-        for x in (cx - 1, cx, cx + 1):
+    k = 1 if reach <= 100 else 2
+    for y in range(cy - k, cy + k + 1):
+        for x in range(cx - k, cx + k + 1):
             for si in SG.get((y, x), ()):
                 a, b, info = segs[si]; d = seg_dist(pt, a, b)
                 if d <= best: best, bi = d, info
-    return bi
+    return bi if reach == ON_M else (bi, best if bi else None)
 
 # park web pages + map links, by unit number (and by name as a fallback)
 pages = {}
 for f in L["entry"]:
-    links = [(P(f, "MAP_TYPE_1"), P(f, "MAP_LINK_1")), (P(f, "MAP_TYPE_2"), P(f, "MAP_LINK_2"))]
+    https = lambda u: "https://" + u[7:] if str(u).startswith("http://") else str(u)
+    links = [(P(f, "MAP_TYPE_1"), https(P(f, "MAP_LINK_1"))), (P(f, "MAP_TYPE_2"), https(P(f, "MAP_LINK_2")))]
     mp = next((u for t, u in links if u.startswith("https") and ("map" in t.lower() or "brochure" in t.lower() or u.lower().endswith(".pdf"))), "") or \
          next((u for t, u in links if u.startswith("https")), "")
     w = P(f, "PARK_WEB_PG"); w = w if str(w).startswith("https") else ("https://" + w[7:] if str(w).startswith("http://") else "")
@@ -258,6 +262,9 @@ for f in L["parking"]:
 # ---------- each hike ----------
 n_csp = n_off = 0
 units = Counter()
+park_on = Counter(); park_all = Counter()   # per park: samples on any State Parks line / all samples
+gap = Counter()                             # how far "off" samples are from the nearest State Parks line
+pending = []
 for h in hikes:
     h.pop("csp", None)
     ll = dec(h["p"])
@@ -265,12 +272,29 @@ for h in hikes:
     pts = samples(ll)
     if not pts: continue
     inside = 0; kinds = Counter(); cls = Counter(); surf = Counter(); names = Counter(); unit = Counter()
+    seq = []   # (park, info or None) for samples inside a park, in order
     for pt in pts:
         p = park_at(pt)
         if not p: continue
-        inside += 1; unit[(p["name"], p["nbr"])] += 1
-        r = near_route(pt)
+        seq.append([p, near_route(pt), pt])
+    # short "off" stretches between "on" samples are map wobble: borrow the neighbour's line
+    i = 0
+    while i < len(seq):
+        if seq[i][1] is None:
+            j = i
+            while j < len(seq) and seq[j][1] is None: j += 1
+            if j - i < WOBBLE and i > 0 and j < len(seq):
+                for k in range(i, j): seq[k][1] = seq[i - 1][1]
+            else:
+                for k in range(i, j):
+                    _, d = near_route(seq[k][2], 200.0)
+                    gap["45-100 m" if d and d <= 100 else "100-200 m" if d else "over 200 m"] += 1
+            i = j
+        else: i += 1
+    for p, r, _ in seq:
+        inside += 1; unit[(p["name"], p["nbr"])] += 1; park_all[p["name"]] += 1
         if not r: kinds["x"] += 1; continue
+        park_on[p["name"]] += 1
         kind, nm, cat, typ = r
         kinds[kind] += 1
         if kind == "t" and cat.lower().startswith("class"): cls[cat.title().replace("Iv", "IV").replace("Iii", "III").replace("Ii", "II")] += 1
@@ -289,18 +313,30 @@ for h in hikes:
     if pg.get("m"): c["m"] = pg["m"]
     lot = min(((hav(h["sl"], l[0]), l[1]) for l in lots), default=None)
     if lot and lot[0] <= TH_M: c["k"] = lot[1]
-    h["csp"] = c; n_csp += 1; units[uname] += 1
-    if c["x"] >= 25: n_off += 1
+    h["csp"] = c; pending.append(c); units[uname] += 1
+
+# parks the State Parks trail layer doesn't cover (run by another agency, or off-road parks with their own layer):
+# no on/off-map numbers for their hikes, just the park, its page and map
+nomap = {u for u in park_all if 100 * park_on[u] / park_all[u] < NOMAP}
+for c in pending:
+    if c["u"] in nomap:
+        for k in ("t", "r", "x", "c", "s", "n"): c.pop(k, None)
+        c["nm"] = 1
+    elif c["x"] >= 25: n_off += 1
+n_csp = len(pending)
 
 write_all()
 
 info = {"built": time.strftime("%Y-%m-%d", time.gmtime()), "source": "California State Parks open GIS data (California Department of Parks and Recreation), CC BY",
         "credit": "Trail and park data: California State Parks", "parks": len(parks), "routes": len(L["routes"]), "trailhead_lots": len(lots),
-        "hikes": n_csp, "off_map_25": n_off}
+        "hikes": n_csp, "off_map_25": n_off, "no_trail_map": sorted(nomap)}
 json.dump(info, open(INFO_F, "w"), indent=1)
 summary += [f"{len(L['routes'])} State Parks road and trail lines, {len(parks)} park areas, {len(lots)} trailhead lots, {len(pages)} park pages",
             f"{n_csp} hikes run mostly inside state parks; {n_off} have a quarter or more not on the park's trail map",
-            "Most hikes: " + ", ".join(f"{u} {k}" for u, k in units.most_common(8))]
+            "Most hikes: " + ", ".join(f"{u} {k}" for u, k in units.most_common(8)),
+            "Parks with no trail map in this data (no on/off numbers shown): " + (", ".join(sorted(nomap)) or "none"),
+            "Off-the-map stretches, distance to the nearest State Parks line: " + ", ".join(f"{k} {v * STEP / 1609.34:.1f} mi" for k, v in sorted(gap.items())),
+            "Most off the map: " + "; ".join(sorted((f"{u} {100 - round(100 * park_on[u] / park_all[u])}%" for u in park_all if u not in nomap and park_all[u] > 200), key=lambda t: -int(t.split()[-1][:-1]))[:6])]
 for s in summary: log(s)
 if os.environ.get("GITHUB_STEP_SUMMARY"):
     open(os.environ["GITHUB_STEP_SUMMARY"], "a").write("### California State Parks\n" + "\n".join("- " + s for s in summary) + "\n")
