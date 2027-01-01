@@ -147,6 +147,7 @@ function flagsOf(t) {
   if (yes(t.dog)) f |= 16; if (t.dog === "no") f |= 32;
   if (/^(paved|asphalt|concrete|paving_stones|compacted|fine_gravel|wood|metal|concrete:plates)$/.test(t.surface || "") || t.wheelchair === "yes") f |= 64;
   if (t.highway === "track") f |= 256;
+  if (/^(yes|designated|permissive)$/.test(t.motor_vehicle || t.motorcycle || t.atv || t.ohv || "") || t["4wd_only"] === "yes") f |= 512;   // open to off-road vehicles
   if (t.highway === "steps" || /^(dirt|ground|earth|rock|rocks|sand|grass|mud|pebblestone|gravel|unpaved|stone|scree)$/.test(t.surface || "") || /^(mountain|demanding|alpine)/.test(t.sac_scale || "") || t.wheelchair === "no") f |= 128;
   return f;
 }
@@ -181,7 +182,7 @@ function nearestStart(ll, maxM) { // nearest node of a piece with 60+ points, el
   return best >= 0 ? { i: best, d: bd } : nearest(ll, Math.min(maxM, SNAP_START_M));
 }
 // ---------- starts and destinations ----------
-const DEST = t => t.waterway === "waterfall" ? "falls" : t.natural === "peak" ? "peak" : t.tourism === "camp_site" || t.tourism === "wilderness_hut" ? "camp" : t.tourism === "viewpoint" ? "view" : t.natural === "cave_entrance" ? "cave" : t.natural === "spring" ? "water" : t.natural === "saddle" ? "saddle" : null;
+const DEST = t => t.waterway === "waterfall" ? "falls" : t.natural === "peak" || t.natural === "hill" ? "peak" : t.tourism === "camp_site" || t.tourism === "wilderness_hut" ? "camp" : t.tourism === "viewpoint" ? "view" : t.natural === "cave_entrance" ? "cave" : t.natural === "spring" ? "water" : t.natural === "saddle" ? "saddle" : null;
 const starts = [], dests = [];
 for (const p of points) {
   const t = p.t;
@@ -196,10 +197,10 @@ for (const p of points) {
   const norm = n => String(n).toLowerCase().replace(/\bmount\b/g, "mt").replace(/\bsaint\b/g, "st").replace(/[^a-z0-9]/g, "");
   const GC = 0.02, gk = ll => Math.floor(ll[0] / GC) + "," + Math.floor(ll[1] / GC), put = (M, ll, v) => (M.get(gk(ll)) || M.set(gk(ll), []).get(gk(ll))).push(v);
   const around = (M, ll) => { const y = Math.floor(ll[0] / GC), x = Math.floor(ll[1] / GC), o = []; for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) o.push(...(M.get((y + a) + "," + (x + b)) || [])); return o; };
-  const PN = new Map(), DG = new Map(); for (const p of points) if (p.t.name) put(PN, p.ll, p); for (const d of dests) put(DG, d.ll, d);
+  const DG = new Map(); for (const d of dests) put(DG, d.ll, d);
   let add = 0; const ex = [];
   for (const [name, lat, lon, k] of G) { const ll = [lat, lon];
-    if (around(PN, ll).some(p => norm(p.t.name) === norm(name) && hav(p.ll, ll) < 1000) || around(DG, ll).some(d => d.k === k && hav(d.ll, ll) < 300)) continue;
+    if (around(DG, ll).some(d => norm(d.name) === norm(name) && hav(d.ll, ll) < 1000 || d.k === k && hav(d.ll, ll) < 300)) continue;
     const n = nearest(ll, SNAP_DEST_M); if (!n) continue;
     dests.push({ ll, node: n.i, name, k, ele: null, usgs: 1 }); add++; if (ex.length < 12 && k === "peak") ex.push(name); }
   if (G.length) console.log(`${add} destinations added from USGS place names (${G.length} available), e.g. peaks: ${ex.join(", ")}`); }
@@ -341,9 +342,10 @@ S.forEach((s, si) => {
 hikes = hikes.map(c => ({ ...c, type: "dest" })).concat(TR.map(c => ({ ...c, type: "trail" })), PW.map(c => ({ ...c, type: "trail" })), LP.map(c => ({ ...c, type: "loop" })));
 console.log(`${PW.length} park walks`);
 // ---------- gaps: trails no hike uses yet; the biggest get an out-and-back from the nearest trailhead ----------
-const GAP_MIN = 400, GAP_REACH = 4 * 1609.344, GAP_CAP = 800, GAP_PER_START = 5;
+const GAP_MIN = 400, GAP_REACH = 4 * 1609.344, GAP_CAP = 2000, GAP_PER_START = 5;
 const STREETY = /\b(street|st|ave|avenue|blvd|boulevard|avenida|calle|lane|ln|court|ct|place|pl|highway|hwy|sidewalk|walk of fame|promenade|boardwalk|pier|plaza|mall|parking)\b/i;
-const UNOFFICIAL = /\b(unofficial|unmaintained|abandoned|closed|decommissioned|social trail|use trail)\b/i;
+const UNOFFICIAL = /\b(unofficial|unmaintained|abandoned|closed|decommissioned|social trail|use trail|border patrol|service road|access road|sdg&e|ohv|atv|4x4|jeep|motorcycle)\b|^(blm|sv)\s?\d*\b/i;
+const OHV_AREA = /vehicular recreation|\bohv\b|\bsvra\b|off[- ]highway/i;
 const streetName = (n, e) => STREETY.test(n) || /^via\s/i.test(n) || UNOFFICIAL.test(n) || /\b(road|rd|drive|dr|way)\b/i.test(n) && !((EF.get(e) || 0) & 256);
 const gapHikes = [], coverage = [];
 {
@@ -376,8 +378,10 @@ const gapHikes = [], coverage = [];
       const ids = []; for (let u = far; u >= 0; u = par[u]) { ids.push(u); if (u === S[si].node) break; } ids.reverse();
       let fresh = 0, m = 0, fire = 0; const nm = new Map();
       for (let i = 1; i < ids.length; i++) { const e = ek(ids[i - 1], ids[i]), d = hav(NODES[ids[i - 1]], NODES[ids[i]]); m += d; if ((EF.get(e) || 0) & 256) fire += d;
+        if ((EF.get(e) || 0) & 512) { fresh = -1e9; break; }   // open to off-road vehicles: not a Scout hike
         if (!used.has(e)) { const n = NAME.get(e); if (n && streetName(n, e)) continue; fresh += d; if (n && !/^\d/.test(n)) nm.set(n, (nm.get(n) || 0) + d); } }
       if (fresh < GAP_MIN || fresh < 0.3 * m) continue;
+      { const ar = areaAt(NODES[far]) || S[si].park; if (ar && OHV_AREA.test(ar.name) || S[si].park && OHV_AREA.test(S[si].park.name)) continue; }
       { const line = hav(S[si].ll, NODES[far]); if (line < 1200 && m > Math.max(3.5 * line, line + 1200)) continue; }   // the long way round: skip
       const top = [...nm].sort((a, b) => b[1] - a[1])[0], end = NODES[far];
       const nearD = D.filter(d => hav(d.ll, end) < 400).sort((a, b) => hav(a.ll, end) - hav(b.ll, end))[0], area = areaAt(end) || S[si].park;
