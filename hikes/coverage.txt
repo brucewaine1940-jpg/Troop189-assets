@@ -1,0 +1,56 @@
+Trail coverage: 42371.2 mi of trail in the network; 10681.1 mi within 4 trail miles of a trailhead.
+Used by a hike: 4364.1 mi (41%) before gap hikes, 5528.6 mi (52%) after 800 gap hikes.
+
+Named trails with the most unused miles (within reach of a trailhead):
+- Norco Horse Trail | (outside named parks): 21.3 mi
+- Cleghorn Ridge Road | (outside named parks): 4.7 mi
+- West Side Trail | Cuyamaca Rancho State Park: 4.5 mi
+- US Border Patrol Road | (outside named parks): 4.5 mi
+- Black Mountain Road | Santa Rosa and San Jacinto Mountains National Monument: 4.3 mi
+- Mount Lowe Motorway | Angeles National Forest: 4.1 mi
+- Fish Creek Meadows | Sand to Snow National Monument: 3.8 mi
+- Sawtooth Loop | (outside named parks): 3.6 mi
+- Schabarum-Skyline Trail | (outside named parks): 3.6 mi
+- Ranger Trail | Cleveland National Forest: 3.6 mi
+- Cow Trail | Hungry Valley State Vehicular Recreation Area: 3.2 mi
+- SV2578 | (outside named parks): 3.1 mi
+- Sunset Ridge Fire Road | Angeles National Forest: 3.1 mi
+- SV2671 | (outside named parks): 3.1 mi
+- Main Road | Channel Islands National Park: 3.0 mi
+- White Sage Trail | North Ranch Open Space: 3.0 mi
+- Black Bear | (outside named parks): 3.0 mi
+- Zuni Road | (outside named parks): 3.0 mi
+- Toptimator | (outside named parks): 2.9 mi
+- Wildhorse Meadow Road | (outside named parks): 2.9 mi
+- Cheeseboro Canyon Trail | Palo Comado and Cheeseboro Canyons: 2.9 mi
+- Idyllwild Control Road | (outside named parks): 2.9 mi
+- Santa Clara Divide Road | Angeles National Forest: 2.9 mi
+- SDG&E Service Road | (outside named parks): 2.9 mi
+- Arroyo Trabuco Trail | (outside named parks): 2.8 mi
+- Oats Peak Trail | Montaña de Oro State Park: 2.8 mi
+- Arrastre Creek Road | (outside named parks): 2.8 mi
+- BLM LH4007 | (outside named parks): 2.8 mi
+- Strawberry Ridge Road | (outside named parks): 2.7 mi
+- Hyduke Road | (outside named parks): 2.7 mi
+
+Areas with the most unused trail miles:
+- (outside named parks): 2411.5 mi
+- Angeles National Forest: 94.6 mi
+- Santa Monica Mountains National Recreation Area: 33.9 mi
+- San Diego National Wildlife Refuge: 30.9 mi
+- Griffith Park: 29.8 mi
+- Joshua Tree National Park: 26.2 mi
+- Los Peñasquitos Canyon Preserve: 25.7 mi
+- Santa Rosa and San Jacinto Mountains National Monument: 25.3 mi
+- Cleveland National Forest: 24.8 mi
+- Chino Hills State Park: 21.1 mi
+- San Onofre State Beach: 20.4 mi
+- Santa Ana River Wildlife Area: 20.2 mi
+- Montaña de Oro State Park: 19.3 mi
+- Jack and Laura Dangermond Preserve: 18.9 mi
+- Vail Lake: 18.7 mi
+- Balboa Park: 18.5 mi
+- Upper Las Virgenes Open Space Preserve: 18.3 mi
+- Point Mugu State Park: 17.7 mi
+- Hungry Valley State Vehicular Recreation Area: 17.4 mi
+- Cuyamaca Rancho State Park: 17.3 mi
