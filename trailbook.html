@@ -301,6 +301,8 @@ details.sample summary{cursor:pointer;font-weight:700}
     <aside class="filters" aria-label="Filters">
       <div><label for="q">Search</label><input type="search" id="q" placeholder="forge, caves, kayak…"></div>
       <button class="btn" id="moreF" type="button" aria-expanded="false">Show filters</button>
+      <div class="fx"><label for="month">When are you going?</label>
+        <select id="month"><option value="">Any month</option></select></div>
       <div class="fx"><span class="flabel">Type</span><div class="chips" id="catChips"></div></div>
       <div class="fx"><label for="ter">Setting</label>
         <select id="ter"><option value="">Any setting</option><option>Mountain</option><option>Forest</option><option>Desert</option><option>Coast</option><option>Island</option><option>Lake &amp; River</option><option value="City">City / indoors</option></select></div>
@@ -310,8 +312,6 @@ details.sample summary{cursor:pointer;font-weight:700}
         <select id="stay"><option value="">Any</option><option value="Campout">Campout</option><option value="Overnight">Unique overnight (ship, zoo)</option><option value="Day">Day trip</option></select></div>
       <div class="fx"><label for="cost">Cost per person</label>
         <select id="cost"><option value="">Any cost</option><option value="Free">Free</option><option value="$">$ or less (under $15)</option><option value="$$">$$ or less (under $60)</option><option value="$$$">$$$ · anything</option></select></div>
-      <div class="fx"><label for="month">Good in this month</label>
-        <select id="month"><option value="">Any month</option></select></div>
       <div class="fx"><label for="drive">Max drive: <span id="driveOut"></span></label><input type="range" id="drive" min="15" max="240" step="15" value="240"></div>
       <div class="fx"><label for="noa">National Outdoor Badge</label>
         <select id="noa"><option value="">Any segment</option><option>Camping</option><option>Hiking</option><option>Aquatics</option><option>Conservation</option><option>Riding</option><option>Adventure</option></select></div>
