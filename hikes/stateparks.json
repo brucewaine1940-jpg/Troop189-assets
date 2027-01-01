@@ -5,8 +5,8 @@
  "parks": 873,
  "routes": 4224,
  "trailhead_lots": 362,
- "hikes": 1072,
- "off_map_25": 237,
+ "hikes": 1168,
+ "off_map_25": 268,
  "no_trail_map": [
   "Agua Caliente County Park (ABDSP)",
   "California Citrus State Historic Park",
@@ -20,7 +20,6 @@
   "Picacho State Recreation Area",
   "Placerita Canyon State Park",
   "Rio de Los Angeles State Park State Recreation Area",
-  "Santa Monica State Beach",
   "Verdugo Mountains",
   "Will Rogers State Beach"
  ]

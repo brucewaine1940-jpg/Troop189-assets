@@ -1,7 +1,7 @@
-Hike list check: 6331 hikes in, 6197 kept, 134 dropped, 111 flagged for a look.
+Hike list check: 7545 hikes in, 7397 kept, 148 dropped, 120 flagged for a look.
 
 Dropped:
-- near-duplicate of another hike: 134
+- near-duplicate of another hike: 148
     e.g. Point 55 from Cuyamaca Rancho State Park parking (3.4 mi)
     e.g. Point 44 from Cuyamaca Rancho State Park parking (3.4 mi)
     e.g. Point 57 from Cuyamaca Rancho State Park parking (3.4 mi)
@@ -10,14 +10,14 @@ Dropped:
     e.g. Point 44 from Cuyamaca Rancho State Park parking (4.5 mi)
 
 Flagged (kept, with a warning on the card):
-- goes the long way to a nearby place: 113
+- goes the long way to a nearby place: 119
     e.g. Tecate Peak from Kuchamaa Area of Critical Environmental Concern entrance (2.8 mi)
     e.g. Bayside Trail from Cabrillo National Monument (1.1 mi)
     e.g. Sweetwater Park Trail from Rohr Park parking (1.2 mi)
     e.g. South Rueda Canyon Trail (East Fork) from Roadrunner Park entrance (1.6 mi)
     e.g. Quartz Crystal Cave (blocked with concrete) from Big Rock Trail (1.9 mi)
     e.g. Louis Stelzer County Park Trail from Louis Stelzer County Park parking (1.1 mi)
-- start point over 200 m from where the route begins: 14
+- start point over 200 m from where the route begins: 17
     e.g. Bahia Azul Group Campsite from Two Harbors (boats leave San Pedro) (0.2 mi)
     e.g. Two Harbors Campground from Two Harbors (boats leave San Pedro) (0.3 mi)
     e.g. Point 31 from Two Harbors (boats leave San Pedro) (0.3 mi)
