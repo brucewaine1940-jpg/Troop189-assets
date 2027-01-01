@@ -322,6 +322,7 @@ nav.tabs a.navlink{font-family:var(--display);font-size:18px;font-weight:600;let
     <aside class="filters" aria-label="Filters">
       <div><label for="q">Search</label><input type="search" id="q" placeholder="dinosaurs, trains, ships…"></div>
       <button class="btn" id="moreF" type="button" aria-expanded="false">Show filters</button>
+      <div class="fx"><label for="month">When are you going?</label><select id="month"><option value="">Any month</option></select></div>
       <div class="fx"><span class="flabel">Type</span><div class="chips" id="catChips"></div></div>
       <div class="fx"><label for="stay">Trip style</label>
         <select id="stay"><option value="">Any</option><option value="Overnight">Unique overnight (ship, zoo, aquarium)</option><option value="Campout">Pack campout</option><option value="Day">Day trip</option></select></div>
@@ -329,7 +330,6 @@ nav.tabs a.navlink{font-family:var(--display);font-size:18px;font-weight:600;let
         <select id="age"><option value="">All trips</option><option value="all">Good for all Cubs (5+)</option></select></div>
       <div class="fx"><label for="cost">Cost per person</label>
         <select id="cost"><option value="">Any cost</option><option value="Free">Free</option><option value="$">$ or less (under $15)</option><option value="$$">$$ or less (under $60)</option><option value="$$$">Anything</option></select></div>
-      <div class="fx"><label for="month">Good in this month</label><select id="month"><option value="">Any month</option></select></div>
       <div class="fx"><label for="drive">Max drive: <span id="driveOut"></span></label><input type="range" id="drive" min="15" max="240" step="15" value="240"></div>
       <button class="btn fx" id="reset">Clear filters</button>
       <button type="button" id="showRes" class="fx">Show trips</button>
