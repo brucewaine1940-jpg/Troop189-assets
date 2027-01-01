@@ -77,6 +77,9 @@ jobs:
           RIDB_API_KEY: ${{ secrets.RIDB_API_KEY }}
         run: node tools/ridb-camps.mjs hikes/ridb-camps.json || echo "::warning::Recreation.gov details not refreshed this week"
 
+      - name: Official USGS place names (summits, falls, springs, saddles OpenStreetMap is missing; public domain)
+        run: python3 tools/gnis-names.py || echo "::warning::USGS place names not refreshed this week"
+
       - name: Find the hikes
         env:
           HM_DEBUG: "Melveny|Bronson|Mount Lee|Burbank Peak|Cahuenga Peak|Wonder View"
