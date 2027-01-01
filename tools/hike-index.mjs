@@ -189,6 +189,20 @@ for (const p of points) {
   const k = DEST(t);
   if (k && t.name && !/^(private|no)$/.test(t.access || "")) { const n = nearest(p.ll, SNAP_DEST_M); if (n) dests.push({ ll: p.ll, node: n.i, name: t.name, k, ele: parseFloat(t.ele) || null, am: k === "camp" ? campInfo(t) : undefined }); }
 }
+// official USGS place names (tools/gnis-names.py, public domain) for summits, falls, springs and saddles OpenStreetMap
+// doesn't have: only when OSM has nothing by that name within 1 km, no OSM destination of the same kind within 300 m,
+// and a trail passes within 200 m (no cross-country summits)
+{ let G = []; try { G = JSON.parse(fs.readFileSync(path.join(path.dirname(OUT), "gnis.json"), "utf8")).n || []; } catch (e) {}
+  const norm = n => String(n).toLowerCase().replace(/\bmount\b/g, "mt").replace(/\bsaint\b/g, "st").replace(/[^a-z0-9]/g, "");
+  const GC = 0.02, gk = ll => Math.floor(ll[0] / GC) + "," + Math.floor(ll[1] / GC), put = (M, ll, v) => (M.get(gk(ll)) || M.set(gk(ll), []).get(gk(ll))).push(v);
+  const around = (M, ll) => { const y = Math.floor(ll[0] / GC), x = Math.floor(ll[1] / GC), o = []; for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) o.push(...(M.get((y + a) + "," + (x + b)) || [])); return o; };
+  const PN = new Map(), DG = new Map(); for (const p of points) if (p.t.name) put(PN, p.ll, p); for (const d of dests) put(DG, d.ll, d);
+  let add = 0; const ex = [];
+  for (const [name, lat, lon, k] of G) { const ll = [lat, lon];
+    if (around(PN, ll).some(p => norm(p.t.name) === norm(name) && hav(p.ll, ll) < 1000) || around(DG, ll).some(d => d.k === k && hav(d.ll, ll) < 300)) continue;
+    const n = nearest(ll, SNAP_DEST_M); if (!n) continue;
+    dests.push({ ll, node: n.i, name, k, ele: null, usgs: 1 }); add++; if (ex.length < 12 && k === "peak") ex.push(name); }
+  if (G.length) console.log(`${add} destinations added from USGS place names (${G.length} available), e.g. peaks: ${ex.join(", ")}`); }
 // every named peak, for the skyline view (hike-master-peaks.html): [name, lat, lon, elevation m or null]
 {
   const seen = new Set(), pk = [];
@@ -285,7 +299,7 @@ S.forEach((s, si) => {
     .forEach(([j, m]) => cands.push({ si, j, m, ids: pathTo(prev, s.node, D[j].node) }));
   // named trails: walk each named trail reached from here to its far end (within 4 mi)
   const farOn = new Map();
-  for (const [v, m] of real) { if (m > TRAIL_MAX || m < MIN_ONE_WAY_M) continue; const u = prev.get(v); if (u == null) continue; const nm = NAME.get(ek(u, v)); if (!nm || /^\d|\b(road|rd|street|st|ave|avenue|blvd|drive|dr|sidewalk)\b/i.test(nm)) continue;
+  for (const [v, m] of real) { if (m > TRAIL_MAX || m < MIN_ONE_WAY_M) continue; const u = prev.get(v); if (u == null) continue; const nm = NAME.get(ek(u, v)); if (!nm || /^\d|\b(street|st|ave|avenue|blvd|sidewalk)\b/i.test(nm) || /\b(road|rd|drive|dr)\b/i.test(nm) && !((EF.get(ek(u, v)) || 0) & 256)) continue;
     const b = farOn.get(nm); if (!b || m > b[1]) farOn.set(nm, [v, m]); }
   [...farOn].sort((a, b) => a[1][1] - b[1][1]).slice(0, 8).forEach(([nm, [v, m]]) => {
     const ids = pathTo(prev, s.node, v); let on = 0; for (let i = 1; i < ids.length; i++) if (NAME.get(ek(ids[i - 1], ids[i])) === nm) on += hav(NODES[ids[i - 1]], NODES[ids[i]]);
@@ -326,6 +340,67 @@ S.forEach((s, si) => {
 });
 hikes = hikes.map(c => ({ ...c, type: "dest" })).concat(TR.map(c => ({ ...c, type: "trail" })), PW.map(c => ({ ...c, type: "trail" })), LP.map(c => ({ ...c, type: "loop" })));
 console.log(`${PW.length} park walks`);
+// ---------- gaps: trails no hike uses yet; the biggest get an out-and-back from the nearest trailhead ----------
+const GAP_MIN = 400, GAP_REACH = 4 * 1609.344, GAP_CAP = 800, GAP_PER_START = 5;
+const STREETY = /\b(street|st|ave|avenue|blvd|boulevard|avenida|calle|lane|ln|court|ct|place|pl|highway|hwy|sidewalk|walk of fame|promenade|boardwalk|pier|plaza|mall|parking)\b/i;
+const UNOFFICIAL = /\b(unofficial|unmaintained|abandoned|closed|decommissioned|social trail|use trail)\b/i;
+const streetName = (n, e) => STREETY.test(n) || /^via\s/i.test(n) || UNOFFICIAL.test(n) || /\b(road|rd|drive|dr|way)\b/i.test(n) && !((EF.get(e) || 0) & 256);
+const gapHikes = [], coverage = [];
+{
+  const N = NODES.length, used = new Set(), useIds = ids => { for (let i = 1; i < ids.length; i++) used.add(ek(ids[i - 1], ids[i])); };
+  hikes.forEach(c => useIds(c.ids));
+  const EA = [], EB = [], EM = []; for (let a = 0; a < N; a++) for (let k = 0; k < ADJ[a].length; k += 3) { const b = ADJ[a][k]; if (a < b) { EA.push(a); EB.push(b); EM.push(ADJ[a][k + 1]); } }
+  // one search from every trailhead at once: the nearest trailhead (by trail) for every point, and the way back to it
+  const dist = new Float64Array(N).fill(Infinity), par = new Int32Array(N).fill(-1), own = new Int32Array(N).fill(-1), h = [];
+  const push = x => { h.push(x); let i = h.length - 1; while (i) { const p = (i - 1) >> 1; if (h[p][0] <= h[i][0]) break; [h[p], h[i]] = [h[i], h[p]]; i = p; } };
+  const pop = () => { const t = h[0], l = h.pop(); if (h.length) { h[0] = l; let i = 0; for (;;) { let m = i; const a = 2 * i + 1, b = a + 1; if (a < h.length && h[a][0] < h[m][0]) m = a; if (b < h.length && h[b][0] < h[m][0]) m = b; if (m === i) break; [h[m], h[i]] = [h[i], h[m]]; i = m; } } return t; };
+  S.forEach((s, si) => { if (dist[s.node] > 0) { dist[s.node] = 0; own[s.node] = si; push([0, s.node]); } });
+  while (h.length) { const [d, u] = pop(); if (d > dist[u] || d > GAP_REACH) continue;
+    const a = ADJ[u]; for (let k = 0; k < a.length; k += 3) { const v = a[k], nd = d + a[k + 1]; if (nd < dist[v]) { dist[v] = nd; par[v] = u; own[v] = own[u]; push([nd, v]); } } }
+  const reachable = i => dist[EA[i]] <= GAP_REACH || dist[EB[i]] <= GAP_REACH;
+  const sum = f => { let m = 0; for (let i = 0; i < EA.length; i++) if (f(i)) m += EM[i]; return m; };
+  const isUsed = i => used.has(EA[i] + "_" + EB[i]);
+  const totM = sum(() => true), reachM = sum(reachable), before = sum(i => reachable(i) && isUsed(i));
+  const perStart = new Map();
+  for (let pass = 0; pass < 3; pass++) {
+    // stretches of unused trail: pieces joined where unused edges meet
+    const P = new Int32Array(N); for (let i = 0; i < N; i++) P[i] = i; const fd = i => { while (P[i] !== i) i = P[i] = P[P[i]]; return i; };
+    for (let i = 0; i < EA.length; i++) if (!isUsed(i) && reachable(i)) { const x = fd(EA[i]), y = fd(EB[i]); if (x !== y) P[x] = y; }
+    const comp = new Map(); for (let i = 0; i < EA.length; i++) if (!isUsed(i) && reachable(i)) { const r = fd(EA[i]); const c = comp.get(r) || comp.set(r, { m: 0, nodes: new Set() }).get(r); c.m += EM[i]; c.nodes.add(EA[i]); c.nodes.add(EB[i]); }
+    const list = [...comp.values()].filter(c => c.m >= GAP_MIN).sort((a, b) => b.m - a.m);
+    for (const c of list) {
+      if (gapHikes.length >= GAP_CAP) break;
+      let far = -1; for (const v of c.nodes) if (dist[v] <= GAP_REACH && own[v] >= 0 && (far < 0 || dist[v] > dist[far])) far = v;
+      if (far < 0 || dist[far] < MIN_ONE_WAY_M) continue;
+      const si = own[far]; if ((perStart.get(si) || 0) >= GAP_PER_START) continue;
+      const ids = []; for (let u = far; u >= 0; u = par[u]) { ids.push(u); if (u === S[si].node) break; } ids.reverse();
+      let fresh = 0, m = 0, fire = 0; const nm = new Map();
+      for (let i = 1; i < ids.length; i++) { const e = ek(ids[i - 1], ids[i]), d = hav(NODES[ids[i - 1]], NODES[ids[i]]); m += d; if ((EF.get(e) || 0) & 256) fire += d;
+        if (!used.has(e)) { const n = NAME.get(e); if (n && streetName(n, e)) continue; fresh += d; if (n && !/^\d/.test(n)) nm.set(n, (nm.get(n) || 0) + d); } }
+      if (fresh < GAP_MIN || fresh < 0.3 * m) continue;
+      { const line = hav(S[si].ll, NODES[far]); if (line < 1200 && m > Math.max(3.5 * line, line + 1200)) continue; }   // the long way round: skip
+      const top = [...nm].sort((a, b) => b[1] - a[1])[0], end = NODES[far];
+      const nearD = D.filter(d => hav(d.ll, end) < 400).sort((a, b) => hav(a.ll, end) - hav(b.ll, end))[0], area = areaAt(end) || S[si].park;
+      let name = top && top[1] >= 0.4 * fresh ? top[0] : nearD ? `Toward ${nearD.name}` : `${area ? area.name : "Unnamed"} ${fire > 0.6 * m ? "fire road" : "trail"}${top ? " via " + top[0] : ""}`;
+      name = name[0].toUpperCase() + name.slice(1);
+      gapHikes.push({ si, nm: name, m, ids, gap: 1 }); useIds(ids); perStart.set(si, (perStart.get(si) || 0) + 1);
+    }
+  }
+  const after = sum(i => reachable(i) && isUsed(i));
+  // what is still missing: named trails and areas with the most unused trail within reach of a trailhead
+  const missNm = new Map(), missArea = new Map();
+  for (let i = 0; i < EA.length; i++) { if (!reachable(i) || isUsed(i)) continue; const e = EA[i] + "_" + EB[i], n = NAME.get(e), mid = NODES[EA[i]];
+    if (n && streetName(n, e)) continue;
+    const k = areaAt(mid), an = k ? k.name : "(outside named parks)";
+    missArea.set(an, (missArea.get(an) || 0) + EM[i]); if (n) { const key = n + " | " + an; missNm.set(key, (missNm.get(key) || 0) + EM[i]); } }
+  const mi = m => (m / 1609.344).toFixed(1), pc = (a, b) => Math.round(100 * a / Math.max(1, b));
+  coverage.push(`Trail coverage: ${mi(totM)} mi of trail in the network; ${mi(reachM)} mi within 4 trail miles of a trailhead.`,
+    `Used by a hike: ${mi(before)} mi (${pc(before, reachM)}%) before gap hikes, ${mi(after)} mi (${pc(after, reachM)}%) after ${gapHikes.length} gap hikes.`, "",
+    "Named trails with the most unused miles (within reach of a trailhead):", ...[...missNm].sort((a, b) => b[1] - a[1]).slice(0, 30).map(([k, m]) => `- ${k}: ${mi(m)} mi`), "",
+    "Areas with the most unused trail miles:", ...[...missArea].sort((a, b) => b[1] - a[1]).slice(0, 20).map(([k, m]) => `- ${k}: ${mi(m)} mi`));
+  console.log(coverage.slice(0, 2).join("\n"));
+}
+hikes = hikes.concat(gapHikes.map(c => ({ ...c, type: "trail" })));
 console.log(`${hikes.length} hikes found (${TR.length} named trails, ${LP.length} loops)`);
 
 // ---------- climb: sample the terrain along each route ----------
@@ -441,7 +516,7 @@ for (const c of hikes) {
   out.push({ id: (s.tb || key(s.ll)) + "|" + c.type + "|" + destName + "|" + Math.round(c.m / 100), n: destName, k: d.k, s: startName, tb: s.tb || undefined, pk: parkName || undefined, lp: loop ? 1 : undefined, w,
     sl: [r5(s.ll[0]), r5(s.ll[1])], dl: [r5(d.ll[0]), r5(d.ll[1])],
     mi: Math.round(mi * 10) / 10, up: up != null ? Math.round(up * 3.28084) : undefined, dn: down != null ? Math.round(down * 3.28084) : undefined, hi: high != null ? Math.round(high * 3.28084) : undefined,
-    r: rating ?? undefined, via: via ? via[0] : undefined, tn: [...len.entries()].sort((x, y) => y[1] - x[1]).map(e => e[0]).slice(0, 8), p: enc(simplify(ll, 8)), e: prof ? encNums(prof) : undefined, am: d.am, ...tags });
+    r: rating ?? undefined, via: via ? via[0] : undefined, tn: [...len.entries()].sort((x, y) => y[1] - x[1]).map(e => e[0]).slice(0, 8), p: enc(simplify(ll, 8)), e: prof ? encNums(prof) : undefined, am: d.am, us: d.usgs || undefined, ...tags });
   { const h = out[out.length - 1], g = h.up == null ? null : loop ? h.up : h.up + h.dn;
     // stroller / wheelchair: nearly all smooth, no steps, gentle
     if (tags._smooth && (g == null || g / Math.max(rtMi, 0.3) < 150)) h.a = (h.a || "") + "s"; delete h._smooth;
@@ -462,7 +537,9 @@ const idOf = s => { let h = 2166136261; for (const ch of s) { h ^= ch.charCodeAt
 out.forEach(h => h.id = idOf(h.id));
 // check every hike: drop ones that can't be right, flag ones that need a look, write a report
 { const r = checkHikes(out); out.length = 0; out.push(...r.hikes);
-  fs.mkdirSync(path.dirname(OUT), { recursive: true }); fs.writeFileSync(path.join(path.dirname(OUT), "check.txt"), r.report + "\n"); console.log(r.report);
+  fs.mkdirSync(path.dirname(OUT), { recursive: true }); fs.writeFileSync(path.join(path.dirname(OUT), "check.txt"), r.report + "\n");
+  fs.writeFileSync(path.join(path.dirname(OUT), "coverage.txt"), coverage.join("\n") + "\n");
+  if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, "### Missing hikes check\n" + coverage.map(l => l.startsWith("-") || !l ? l : "**" + l + "**").join("\n") + "\n"); console.log(r.report);
   if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, "## Hike list check\n\n```\n" + r.report + "\n```\n"); }
 out.sort((a, b) => a.n.localeCompare(b.n) || a.mi - b.mi);
 const tb = TB.map(t => ({ tb: t.id, n: t.name, s: t.at, sl: [r5(t.ll[0]), r5(t.ll[1])], trip: 1 }));
