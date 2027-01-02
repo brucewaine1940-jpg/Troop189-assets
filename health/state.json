@@ -1,9 +1,9 @@
 {
- "checked": "2027-01-01T18:11:15.568Z",
+ "checked": "2027-01-02T16:56:28.870Z",
  "counts": {
-  "ok": 295,
-  "blocked": 62,
-  "error": 13,
+  "ok": 281,
+  "blocked": 61,
+  "error": 28,
   "broken": 2
  },
  "links": {
@@ -133,8 +133,8 @@
   "https://www.bodie.com/plan/common-questions/": {
    "kind": "error",
    "code": "UND_ERR_CONNECT_TIMEOUT",
-   "streak": 1,
-   "reported": false
+   "streak": 2,
+   "reported": true
   },
   "https://www.nps.gov/depo/planyourvisit/hours.htm": {
    "kind": "ok",
@@ -208,7 +208,7 @@
   "https://www.history.navy.mil/content/history/museums/seabee/visit-us.html": {
    "kind": "error",
    "code": "UNABLE_TO_VERIFY_LEAF_SIGNATURE",
-   "streak": 54,
+   "streak": 55,
    "reported": true
   },
   "https://www.independent.com/2026/09/23/overnight-camping-to-resume-on-portions-of-santa-rosa-island-on-october-14/": {
@@ -312,10 +312,9 @@
    "reported": false
   },
   "https://lamitopsail.org/about/": {
-   "kind": "ok",
-   "code": 202,
-   "moved": "",
-   "streak": 0,
+   "kind": "error",
+   "code": "UND_ERR_CONNECT_TIMEOUT",
+   "streak": 1,
    "reported": false
   },
   "https://fieldtrips.oceaninstitute.org/before-the-mast-overnight/": {
@@ -341,7 +340,7 @@
   "https://islandpackers.com/whale-watching-tours": {
    "kind": "broken",
    "code": 404,
-   "streak": 54,
+   "streak": 55,
    "reported": true
   },
   "https://visitmdr.com/?p=5029": {
@@ -587,10 +586,9 @@
    "reported": false
   },
   "https://mtwilson.edu/": {
-   "kind": "ok",
-   "code": 202,
-   "moved": "",
-   "streak": 0,
+   "kind": "error",
+   "code": "UND_ERR_CONNECT_TIMEOUT",
+   "streak": 1,
    "reported": false
   },
   "https://www.laas.org/activities-1": {
@@ -636,17 +634,16 @@
    "reported": false
   },
   "https://adamsforge.org/": {
-   "kind": "ok",
-   "code": 202,
-   "moved": "",
-   "streak": 0,
+   "kind": "error",
+   "code": "UND_ERR_CONNECT_TIMEOUT",
+   "streak": 1,
    "reported": false
   },
   "https://www.ocblacksmith.com/Intro-to-Blacksmithing.html": {
    "kind": "error",
-   "code": 472,
-   "streak": 1,
-   "reported": false
+   "code": 467,
+   "streak": 2,
+   "reported": true
   },
   "https://www.timeout.com/los-angeles/things-to-do/free-archery-lessons": {
    "kind": "ok",
@@ -723,10 +720,9 @@
    "reported": false
   },
   "https://www.parks.ca.gov/?page_id=630": {
-   "kind": "ok",
-   "code": 200,
-   "moved": "",
-   "streak": 0,
+   "kind": "error",
+   "code": "AbortError",
+   "streak": 1,
    "reported": false
   },
   "https://www.parks.ca.gov/?page_id=616": {
@@ -737,10 +733,9 @@
    "reported": false
   },
   "https://www.parks.ca.gov/?page_id=614": {
-   "kind": "ok",
-   "code": 200,
-   "moved": "",
-   "streak": 0,
+   "kind": "error",
+   "code": "AbortError",
+   "streak": 1,
    "reported": false
   },
   "https://www.parks.ca.gov/?page_id=629": {
@@ -765,17 +760,15 @@
    "reported": false
   },
   "https://www.parks.ca.gov/?page_id=637": {
-   "kind": "ok",
-   "code": 200,
-   "moved": "",
-   "streak": 0,
+   "kind": "error",
+   "code": "AbortError",
+   "streak": 1,
    "reported": false
   },
   "https://www.parks.ca.gov/?page_id=638": {
-   "kind": "ok",
-   "code": 200,
-   "moved": "",
-   "streak": 0,
+   "kind": "error",
+   "code": "AbortError",
+   "streak": 1,
    "reported": false
   },
   "https://www.blm.gov/visit/alabama-hills-national-scenic-area": {
@@ -842,10 +835,9 @@
    "reported": false
   },
   "https://www.parks.ca.gov/?page_id=598": {
-   "kind": "ok",
-   "code": 200,
-   "moved": "",
-   "streak": 0,
+   "kind": "error",
+   "code": "AbortError",
+   "streak": 1,
    "reported": false
   },
   "https://tarpits.org/": {
@@ -891,10 +883,9 @@
    "reported": false
   },
   "https://www.bigmorongo.org/": {
-   "kind": "ok",
-   "code": 202,
-   "moved": "",
-   "streak": 0,
+   "kind": "error",
+   "code": "UND_ERR_CONNECT_TIMEOUT",
+   "streak": 1,
    "reported": false
   },
   "https://www.getty.edu/visit/center/": {
@@ -963,7 +954,7 @@
   "https://glendorahistoricalsociety.org/Castle.html": {
    "kind": "broken",
    "code": 404,
-   "streak": 22,
+   "streak": 23,
    "reported": true
   },
   "https://www.jmdc.org/dinosaur-dig": {
@@ -1022,10 +1013,9 @@
    "reported": false
   },
   "https://www.parks.ca.gov/?page_id=631": {
-   "kind": "ok",
-   "code": 200,
-   "moved": "",
-   "streak": 0,
+   "kind": "error",
+   "code": "AbortError",
+   "streak": 1,
    "reported": false
   },
   "https://www.uponarriving.com/carrizo-plain-national-monument": {
@@ -1110,8 +1100,8 @@
   "https://californiathroughmylens.com/?p=12784": {
    "kind": "error",
    "code": 520,
-   "streak": 1,
-   "reported": false
+   "streak": 2,
+   "reported": true
   },
   "https://tahquitzcanyon.com/hours": {
    "kind": "blocked",
@@ -1161,10 +1151,9 @@
    "reported": false
   },
   "https://lyonairmuseum.org/group-tours/": {
-   "kind": "ok",
-   "code": 202,
-   "moved": "",
-   "streak": 0,
+   "kind": "error",
+   "code": "UND_ERR_CONNECT_TIMEOUT",
+   "streak": 1,
    "reported": false
   },
   "https://palmspringsairmuseum.org/school-and-youth-tours/": {
@@ -1215,8 +1204,8 @@
   "https://greatruns.com/ventura-river-ojai-valley-trail/": {
    "kind": "error",
    "code": 520,
-   "streak": 1,
-   "reported": false
+   "streak": 2,
+   "reported": true
   },
   "https://en.wikipedia.org/wiki/Cucamonga_Peak": {
    "kind": "ok",
@@ -1453,9 +1442,10 @@
    "reported": false
   },
   "https://sfvaudubon.org/venue/sepulveda-basin-wildlife-area/": {
-   "kind": "error",
-   "code": "UND_ERR_CONNECT_TIMEOUT",
-   "streak": 1,
+   "kind": "ok",
+   "code": 200,
+   "moved": "",
+   "streak": 0,
    "reported": false
   },
   "https://lafd.org/safety/education/public-education": {
@@ -1583,10 +1573,9 @@
    "reported": false
   },
   "https://www.parks.ca.gov/?page_id=647": {
-   "kind": "ok",
-   "code": 200,
-   "moved": "",
-   "streak": 0,
+   "kind": "error",
+   "code": "AbortError",
+   "streak": 1,
    "reported": false
   },
   "https://greaterlascouting.org/firestone-scout-reservation/": {
@@ -1618,10 +1607,9 @@
    "reported": false
   },
   "https://www.parks.ca.gov/?page_id=578": {
-   "kind": "ok",
-   "code": 200,
-   "moved": "",
-   "streak": 0,
+   "kind": "error",
+   "code": "AbortError",
+   "streak": 1,
    "reported": false
   },
   "https://www.recreation.gov/permits/445859": {
@@ -1658,15 +1646,16 @@
    "reported": false
   },
   "https://bucketlisters.com/experience/warner-bros-studio-tour-hollywood": {
-   "kind": "blocked",
-   "code": 403,
+   "kind": "ok",
+   "code": 200,
+   "moved": "",
    "streak": 0,
    "reported": false
   },
   "https://uypprod.films.apps.nbcuni.com/programs/student-backlot-tour/": {
    "kind": "error",
    "code": "UND_ERR_CONNECT_TIMEOUT",
-   "streak": 22,
+   "streak": 23,
    "reported": true
   },
   "https://www.lacsd.org/community-outreach/tours-speaker-s-bureau/tours-program": {
@@ -1678,7 +1667,7 @@
   "https://www.gdscc.nasa.gov/index.php/tours": {
    "kind": "error",
    "code": "ERR_TLS_CERT_ALTNAME_INVALID",
-   "streak": 54,
+   "streak": 55,
    "reported": true
   },
   "https://dornsife.usc.edu/hyperbaric/chamber-tours/": {
@@ -1805,7 +1794,7 @@
   "https://flightpathmuseum.com/": {
    "kind": "error",
    "code": "ERR_SSL_TLSV1_ALERT_INTERNAL_ERROR",
-   "streak": 54,
+   "streak": 55,
    "reported": true
   },
   "https://www.museumofflying.com/": {
@@ -1850,9 +1839,8 @@
    "reported": false
   },
   "https://www.pasadenanow.com/weekendr/kidspace-childrens-museum-opens-doors-free-on-february-6/": {
-   "kind": "ok",
-   "code": 200,
-   "moved": "",
+   "kind": "blocked",
+   "code": 403,
    "streak": 0,
    "reported": false
   },
@@ -1907,8 +1895,8 @@
   "https://www.campemeraldbay.org/scout-programs/high-adventures/": {
    "kind": "error",
    "code": 520,
-   "streak": 1,
-   "reported": false
+   "streak": 2,
+   "reported": true
   },
   "https://en.wikipedia.org/wiki/Camp_Cherry_Valley": {
    "kind": "ok",
@@ -1941,8 +1929,8 @@
   "https://www.campwhitsett.org/scout-programs/": {
    "kind": "error",
    "code": 520,
-   "streak": 1,
-   "reported": false
+   "streak": 2,
+   "reported": true
   },
   "https://scoutingevent.com/027-2026campchawanakee": {
    "kind": "ok",
@@ -1982,8 +1970,8 @@
   "https://campjosepho.org/": {
    "kind": "error",
    "code": 520,
-   "streak": 1,
-   "reported": false
+   "streak": 2,
+   "reported": true
   },
   "https://scoutingevent.com/033-HESRSummerCamp": {
    "kind": "ok",
@@ -2056,8 +2044,9 @@
    "reported": false
   },
   "https://www.cajuncountry.org/blog/post/high-adventure-in-the-heart-of-the-atchafalaya-basin/": {
-   "kind": "blocked",
-   "code": 403,
+   "kind": "ok",
+   "code": 200,
+   "moved": "",
    "streak": 0,
    "reported": false
   },
@@ -2078,7 +2067,7 @@
   "https://scoutcampsnw.org/camps/camp-meriwether/": {
    "kind": "error",
    "code": 526,
-   "streak": 54,
+   "streak": 55,
    "reported": true
   },
   "https://en.wikipedia.org/wiki/Goshen_Scout_Reservation": {
@@ -2265,17 +2254,15 @@
    "reported": false
   },
   "https://www.parks.ca.gov/?page_id=650": {
-   "kind": "ok",
-   "code": 200,
-   "moved": "",
-   "streak": 0,
+   "kind": "error",
+   "code": "AbortError",
+   "streak": 1,
    "reported": false
   },
   "https://www.parks.ca.gov/?page_id=636": {
-   "kind": "ok",
-   "code": 200,
-   "moved": "",
-   "streak": 0,
+   "kind": "error",
+   "code": "AbortError",
+   "streak": 1,
    "reported": false
   },
   "https://www.parks.ca.gov/?page_id=657": {
@@ -2383,10 +2370,9 @@
    "reported": false
   },
   "https://www.mtwilson.edu/": {
-   "kind": "ok",
-   "code": 202,
-   "moved": "",
-   "streak": 0,
+   "kind": "error",
+   "code": "UND_ERR_CONNECT_TIMEOUT",
+   "streak": 1,
    "reported": false
   },
   "https://www.jpl.nasa.gov/events/tours/": {
@@ -2537,27 +2523,6 @@
  },
  "alerts": [
   {
-   "id": "03E01708-8895-49AC-86EA-78DC2357AF1A",
-   "park": "deva",
-   "category": "Danger",
-   "title": "Jan. 1: Severe Weather; Widespread Road Closures",
-   "url": "https://www.nps.gov/deva/planyourvisit/conditions.htm"
-  },
-  {
-   "id": "9554D54F-86A9-40EA-9A5C-9CED0DA3F1B4",
-   "park": "chis",
-   "category": "Park Closure",
-   "title": "Visitor Center Closed January 1 Due to Severe Weather",
-   "url": "https://www.nps.gov/chis/planyourvisit/conditions.htm"
-  },
-  {
-   "id": "D41873A5-E2D2-4F37-8F26-3B4B2DB0CF4F",
-   "park": "seki",
-   "category": "Park Closure",
-   "title": "Portion of Generals Highway Temporarily Closed Due to Storm Impacts",
-   "url": "https://www.nps.gov/seki/planyourvisit/conditions.htm"
-  },
-  {
    "id": "7DA64569-8EC5-4EF7-94B6-092E9B387E58",
    "park": "chis",
    "category": "Park Closure",
@@ -2565,11 +2530,53 @@
    "url": "https://www.nps.gov/chis/planyourvisit/conditions.htm"
   },
   {
-   "id": "560024A1-8820-4A4E-AFC9-674C8A09C85A",
-   "park": "samo",
+   "id": "3C790456-4912-44DE-AD41-5CB7480E4FE8",
+   "park": "seki",
+   "category": "Park Closure",
+   "title": "Generals Highway Is Temporarily Closed Between Hospital Rock and the Junction With Highway 180",
+   "url": "https://www.nps.gov/seki/planyourvisit/road-conditions.htm"
+  },
+  {
+   "id": "799E3625-E580-47D2-A899-30B1F9A8AC7E",
+   "park": "pinn",
+   "category": "Danger",
+   "title": "Potentially Deadly Poisoning Linked to the Consumption of Wild Mushrooms",
+   "url": "https://www.cdph.ca.gov/chc/deodc/ehib/eis/poisonous-mushrooms/"
+  },
+  {
+   "id": "90ADD106-BCDF-406A-A792-80F70C399E41",
+   "park": "jotr",
+   "category": "Park Closure",
+   "title": "Road Closures",
+   "url": "https://www.nps.gov/jotr/planyourvisit/conditions.htm"
+  },
+  {
+   "id": "240C350A-8972-4A85-9D09-5A448C130446",
+   "park": "pinn",
    "category": "Caution",
-   "title": "Parking Lot and Visitor Center Closures Due to Severe Weather (Dec 30-Jan1)",
-   "url": "https://www.nps.gov/samo/planyourvisit/conditions.htm"
+   "title": "Wet Weather Hazards",
+   "url": "https://www.nps.gov/pinn/planyourvisit/conditions.htm"
+  },
+  {
+   "id": "6CEF7059-58D0-4A3A-9209-76E22927E1DA",
+   "park": "jotr",
+   "category": "Danger",
+   "title": "Heavy Rain and Flooding 1/1/2027",
+   "url": "https://www.nps.gov/jotr/planyourvisit/conditions.htm"
+  },
+  {
+   "id": "30EAB4A6-F069-40A6-887C-900B7A540FFB",
+   "park": "jotr",
+   "category": "Park Closure",
+   "title": "Cottonwood Area Temporarily Closed",
+   "url": "https://www.nps.gov/jotr/planyourvisit/conditions.htm"
+  },
+  {
+   "id": "03E01708-8895-49AC-86EA-78DC2357AF1A",
+   "park": "deva",
+   "category": "Danger",
+   "title": "Jan. 1: All Park Roads Closed, shelter in place",
+   "url": "https://www.nps.gov/deva/planyourvisit/conditions.htm"
   },
   {
    "id": "AE68A6AB-31A2-4945-AE1D-88B9C15916FF",
